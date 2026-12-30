@@ -2,7 +2,7 @@
 
 [English](README.md) | **简体中文** | [日本語](README.ja.md) | [Español](README.es.md)
 
-**HulTV**（`v1.0.61`）是一款面向 **Apple TV（tvOS）** 与 **Android TV** 的纯净、无广告 IPTV 播放器。本仓库同时发布 tvOS 与 Android TV 双端，不再单独发布 32 位版本。
+**HulTV**（`v1.0.62`）是一款面向 **Apple TV（tvOS）** 与 **Android TV** 的纯净、无广告 IPTV 播放器。本仓库同时发布 tvOS 与 Android TV 双端，不再单独发布 32 位版本。
 
 > **许可与声明**  
 > - **HulTV 应用**：采用 **[PolyForm Noncommercial 1.0.0 协议](LICENSE)**，免费供个人使用、学习与非盈利分享，**严禁任何形式的商业使用**。  

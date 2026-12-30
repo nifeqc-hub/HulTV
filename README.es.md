@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) | **Español**
 
-**HulTV** (`v1.0.61`) es un reproductor IPTV limpio y sin anuncios diseñado para **Apple TV (tvOS)** y **Android TV**. Ambas plataformas se publican juntas en este repositorio (no se publica una versión de 32 bits por separado).
+**HulTV** (`v1.0.62`) es un reproductor IPTV limpio y sin anuncios diseñado para **Apple TV (tvOS)** y **Android TV**. Ambas plataformas se publican juntas en este repositorio (no se publica una versión de 32 bits por separado).
 
 > **Licencia y aviso legal**  
 > - **Aplicación HulTV**: Distribuida bajo la **[Licencia PolyForm Noncommercial 1.0.0](LICENSE)** — gratuita para uso personal, aprendizaje y distribución no comercial. **El uso comercial está estrictamente prohibido.**  
