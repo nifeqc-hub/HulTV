@@ -1,0 +1,23 @@
+<resources>
+    <string name="translation_help_0">許可済みのサービスを優先順に切り替えます。無料枠は各社が設定します。</string>
+    <string name="translation_help_1">モデルをダウンロードしてテレビでオフライン翻訳するか、自前のサーバーに接続します。</string>
+    <string name="translation_help_2">翻訳サービスを1つ選び、提供元の指示に従って設定します。料金がかかる場合があります。</string>
+    <string name="translation_help_3">クラウドまたは自前の言語モデルを使用。速度と料金はサービスによって異なります。</string>
+    <string name="translation_help_4">自動を推奨します。遅延を増やすと音声と字幕が合いやすくなりますが、再生開始が遅れ、ライブとの差も広がります。</string>
+    <string name="speech_help_0">速度優先。複雑な音声は誤認識する場合があります</string>
+    <string name="speech_help_1">速度と精度を両立</string>
+    <string name="speech_help_2">精度優先。処理に時間がかかる場合があります</string>
+    <string name="speech_help_3">負荷は最小。細部を聞き逃しやすくなります</string>
+    <string name="speech_help_4">本体メモリ</string>
+    <string name="minimal_title">シンプルモード</string>
+    <string name="minimal_standard">標準</string>
+    <string name="minimal_single">一覧あり</string>
+    <string name="minimal_none">一覧なし</string>
+    <string name="minimal_summary">無効になる機能を確認し、チャンネル一覧の表示を選択</string>
+    <string name="minimal_off_features">どちらも字幕、翻訳、番組ルール、起動音をオフにします。</string>
+    <string name="minimal_automatic">配信元タブ、チャンネルと番組のカード、プレーヤーと配信経路の手動切替を隠します。</string>
+    <string name="minimal_restore">解除すると元の設定に戻ります</string>
+    <string name="minimal_single_hint">左で1列の一覧を表示し、上下で選局</string>
+    <string name="minimal_none_hint">左で一覧を開かず、上下で選局</string>
+    <string name="minimal_off_slim">どちらも字幕、番組ルール、起動音をオフにします。</string>
+</resources>

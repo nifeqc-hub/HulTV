@@ -1,0 +1,21 @@
+<resources>
+    <string name="settings_captions">Sous-titres et traduction</string>
+    <string name="subtitle_summary">Choisir la source, la taille et la position des sous-titres</string>
+    <string name="translation_summary">Choisir le service et le raccourci de traduction d’écran</string>
+    <string name="diagnostic_summary">Tester la reconnaissance et la traduction avec des extraits</string>
+    <string name="nav_style">Menu des chaînes</string>
+    <string name="nav_auto">Automatique</string>
+    <string name="nav_channels">Chaînes seules</string>
+    <string name="nav_simple">Compact</string>
+    <string name="nav_full">Complet</string>
+    <string name="nav_auto_hint">Deux ou trois colonnes selon les catégories</string>
+    <string name="nav_channels_hint">Toutes les chaînes dans une seule liste</string>
+    <string name="nav_simple_hint">Afficher les sous-catégories et les chaînes uniquement</string>
+    <string name="nav_full_hint">Toujours afficher catégories, sous-catégories et chaînes</string>
+    <string name="engine_switch">Changement de lecteur</string>
+    <string name="source_switch">Changement de flux</string>
+    <string name="engine_switch_hint">En manuel, changer de lecteur par chaîne en cours de lecture</string>
+    <string name="source_switch_hint">En manuel, fixer un flux par chaîne en cours de lecture</string>
+    <string name="agent_hint">Modifier uniquement si le flux exige un identifiant précis</string>
+    <string name="headline_ocr">Lire aussi les titres en haut de l’écran</string>
+</resources>

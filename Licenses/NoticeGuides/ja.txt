@@ -1,0 +1,12 @@
+第三者ソフトウェアに関する通知
+
+IPTV は、再生、音声認識、字幕翻訳などに第三者のライブラリやリソースを使用しています。同梱の THIRD-PARTY-NOTICES.txt には、各コンポーネントに適用されるライセンスと権利表示を記載しています。
+
+ファイル内で対象のコンポーネントを探し、項目に記載された Document 番号からライセンス本文、著作権表示、該当する上流プロジェクトの NOTICE をご確認ください。ソースコードの提供が必要な場合は、その入手方法も対象の項目に記載しています。プロジェクト名、著作権表示、ライセンス本文、上流プロジェクトの通知は原文で掲載しています。
+
+ファイル内の見出し
+- Native libraries and bundled assets：ネイティブライブラリと同梱リソース
+- IPTV Core Rust dependencies：IPTV Core の Rust 依存ライブラリ
+- TVEngine Rust dependencies：TVEngine の Rust 依存ライブラリ
+- Android Java APK runtime：Android/build.sh でビルドした APK の実行用コンポーネント
+- License texts and upstream notices：ライセンス本文と上流プロジェクトの通知

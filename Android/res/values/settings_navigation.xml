@@ -1,0 +1,21 @@
+<resources>
+    <string name="settings_captions">Subtitles &amp; translation</string>
+    <string name="subtitle_summary">Choose the subtitle source, size and position</string>
+    <string name="translation_summary">Choose a service and set the screen translation shortcut</string>
+    <string name="diagnostic_summary">Check recognition and translation with sample clips</string>
+    <string name="nav_style">Channel menu layout</string>
+    <string name="nav_auto">Automatic</string>
+    <string name="nav_channels">Channels only</string>
+    <string name="nav_simple">Compact</string>
+    <string name="nav_full">Full</string>
+    <string name="nav_auto_hint">Show two or three columns based on the categories</string>
+    <string name="nav_channels_hint">Combine all categories into one channel list</string>
+    <string name="nav_simple_hint">Show subcategories and channels, hiding main categories</string>
+    <string name="nav_full_hint">Always show categories, subcategories and channels</string>
+    <string name="engine_switch">Player switching</string>
+    <string name="source_switch">Stream switching</string>
+    <string name="engine_switch_hint">Manual lets you change the player per channel in playback controls</string>
+    <string name="source_switch_hint">Manual lets you pin a stream per channel in playback controls</string>
+    <string name="agent_hint">Change only if the stream requires a specific player identifier</string>
+    <string name="headline_ocr">Also read headlines at the top of the screen</string>
+</resources>

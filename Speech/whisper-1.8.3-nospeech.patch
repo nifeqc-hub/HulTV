@@ -1,0 +1,26 @@
+--- a/src/whisper.cpp
++++ b/src/whisper.cpp
+@@ -7142,6 +7142,10 @@
+                 whisper_kv_cache_clear(state->kv_self);
+ 
+                 whisper_batch_prep_legacy(state->batch, prompt.data(), prompt.size(), 0, 0);
++                // Request both the SOT row (no-speech) and the last prompt
++                // row (decoding). An initial prompt can shift SOT past row 0.
++                const size_t sot_idx = prompt.size() - prompt_init.size();
++                state->batch.logits[sot_idx] = 1;
+ 
+                 if (!whisper_decode_internal(*ctx, *state, state->batch, params.n_threads, false, params.abort_callback, params.abort_callback_user_data)) {
+                     WHISPER_LOG_ERROR("%s: failed to decode\n", __func__);
+@@ -7155,8 +7159,10 @@
+                     std::vector<float> logprobs(n_logits);
+                     std::vector<float> probs(n_logits);
+ 
+-                    whisper_compute_logprobs(state->logits, n_logits, logprobs);
+-                    whisper_compute_probs(state->logits, n_logits, logprobs, probs);
++                    const auto first = state->logits.begin() + sot_idx * n_logits;
++                    const std::vector<float> sot_logits(first, first + n_logits);
++                    whisper_compute_logprobs(sot_logits, n_logits, logprobs);
++                    whisper_compute_probs(sot_logits, n_logits, logprobs, probs);
+                     state->no_speech_prob = probs[whisper_token_nosp(ctx)];
+                 }
+ 

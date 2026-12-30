@@ -1,0 +1,12 @@
+Avisos de terceros
+
+IPTV utiliza bibliotecas y recursos de terceros, incluidos componentes de reproducción, reconocimiento de voz y traducción de subtítulos. El archivo THIRD-PARTY-NOTICES.txt, incluido con la aplicación, indica las licencias y atribuciones aplicables a cada componente.
+
+Busque el componente en el archivo y consulte el número Document de su entrada para leer el texto de la licencia, la atribución de derechos de autor y el aviso NOTICE del proyecto, si procede. Cuando deba ponerse a disposición el código fuente, la entrada también explica cómo obtenerlo. Los nombres de proyectos, las atribuciones, los textos de licencia y los avisos originales se presentan en su idioma original.
+
+Encabezados del archivo
+- Native libraries and bundled assets: bibliotecas nativas y recursos incluidos
+- IPTV Core Rust dependencies: dependencias Rust de IPTV Core
+- TVEngine Rust dependencies: dependencias Rust de TVEngine
+- Android Java APK runtime: componentes de ejecución del APK generado con Android/build.sh
+- License texts and upstream notices: textos de licencia y avisos de los proyectos originales

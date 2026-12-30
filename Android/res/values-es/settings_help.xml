@@ -1,0 +1,23 @@
+<resources>
+    <string name="translation_help_0">Alterna los servicios autorizados por prioridad. Cada proveedor fija su cuota gratuita.</string>
+    <string name="translation_help_1">Descarga un modelo para traducir sin conexión en el televisor o usa tu servidor.</string>
+    <string name="translation_help_2">Elige un servicio y sigue sus instrucciones. Puede tener coste.</string>
+    <string name="translation_help_3">Usa un modelo de lenguaje en la nube o propio. La velocidad y el precio varían.</string>
+    <string name="translation_help_4">Se recomienda Automático. Más retardo facilita la sincronización de los subtítulos, pero retrasa el inicio y aleja la imagen del directo.</string>
+    <string name="speech_help_0">Prioriza la velocidad. Puede fallar con audio complejo.</string>
+    <string name="speech_help_1">Equilibra velocidad y precisión</string>
+    <string name="speech_help_2">Prioriza la precisión. Puede tardar más.</string>
+    <string name="speech_help_3">Consumo mínimo. Puede omitir detalles.</string>
+    <string name="speech_help_4">RAM del dispositivo</string>
+    <string name="minimal_title">Modo mínimo</string>
+    <string name="minimal_standard">Estándar</string>
+    <string name="minimal_single">Con lista</string>
+    <string name="minimal_none">Sin lista</string>
+    <string name="minimal_summary">Consulta qué se desactiva y decide si deseas mantener la lista</string>
+    <string name="minimal_off_features">Ambos modos desactivan los subtítulos, la traducción, las reglas de programas y el sonido de inicio.</string>
+    <string name="minimal_automatic">Se ocultan las pestañas de fuentes, las tarjetas y los controles manuales de reproductor y señal.</string>
+    <string name="minimal_restore">Restaurar los ajustes anteriores al salir del modo mínimo</string>
+    <string name="minimal_single_hint">Izquierda abre una lista. Arriba y Abajo cambian de canal.</string>
+    <string name="minimal_none_hint">Izquierda ya no abre la lista. Arriba y Abajo cambian de canal.</string>
+    <string name="minimal_off_slim">Ambos modos desactivan los subtítulos, las reglas de programas y el sonido de inicio.</string>
+</resources>

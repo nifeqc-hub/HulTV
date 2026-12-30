@@ -1,0 +1,23 @@
+<resources>
+    <string name="translation_help_0">허용한 서비스를 우선순위에 따라 전환합니다. 무료 한도는 제공업체가 정합니다.</string>
+    <string name="translation_help_1">모델을 내려받아 TV에서 오프라인으로 번역하거나 자체 서버에 연결합니다.</string>
+    <string name="translation_help_2">번역 서비스 하나를 선택해 안내에 따라 설정합니다. 요금이 부과될 수 있습니다.</string>
+    <string name="translation_help_3">클라우드 또는 자체 언어 모델을 사용합니다. 속도와 비용은 서비스마다 다릅니다.</string>
+    <string name="translation_help_4">자동을 권장합니다. 지연이 길수록 음성과 자막을 맞추기 쉽지만, 재생이 늦게 시작되고 실시간 방송과의 차이도 커집니다.</string>
+    <string name="speech_help_0">속도 우선. 복잡한 음성은 잘못 인식할 수 있음</string>
+    <string name="speech_help_1">속도와 정확도 균형</string>
+    <string name="speech_help_2">정확도 우선. 처리가 느릴 수 있음</string>
+    <string name="speech_help_3">리소스 사용 최소. 세부 내용이 누락될 수 있음</string>
+    <string name="speech_help_4">기기 메모리</string>
+    <string name="minimal_title">간편 모드</string>
+    <string name="minimal_standard">표준</string>
+    <string name="minimal_single">목록 표시</string>
+    <string name="minimal_none">목록 숨기기</string>
+    <string name="minimal_summary">꺼지는 기능을 확인하고 채널 목록 표시 여부 선택</string>
+    <string name="minimal_off_features">두 모드 모두 자막, 번역, 프로그램 규칙과 시작음을 끕니다.</string>
+    <string name="minimal_automatic">소스 탭, 채널 및 프로그램 카드, 플레이어와 스트림 수동 전환 버튼을 숨깁니다.</string>
+    <string name="minimal_restore">간편 모드 종료 시 이전 설정 복원</string>
+    <string name="minimal_single_hint">왼쪽 키로 한 열의 목록 표시, 위아래 키로 채널 전환</string>
+    <string name="minimal_none_hint">왼쪽 키로 목록을 열지 않고 위아래 키로 채널 전환</string>
+    <string name="minimal_off_slim">두 모드 모두 자막, 프로그램 규칙과 시작음을 끕니다.</string>
+</resources>

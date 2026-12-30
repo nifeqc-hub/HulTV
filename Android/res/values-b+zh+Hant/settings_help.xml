@@ -1,0 +1,23 @@
+<resources>
+    <string name="translation_help_0">依優先順序切換已授權的服務。免費額度由服務商決定。</string>
+    <string name="translation_help_1">下載模型在電視上離線翻譯，或連接自架服務。</string>
+    <string name="translation_help_2">指定一家翻譯服務，依服務商要求設定，可能收費。</string>
+    <string name="translation_help_3">使用雲端或自架的大型語言模型，速度和費用依服務而異。</string>
+    <string name="translation_help_4">建議選自動。延遲越長，語音字幕越容易同步，但開播等待更久，畫面也更晚。</string>
+    <string name="speech_help_0">速度優先，複雜語音可能辨識錯誤</string>
+    <string name="speech_help_1">兼顧速度與準確度</string>
+    <string name="speech_help_2">準確度優先，處理可能較慢</string>
+    <string name="speech_help_3">資源用量最少，容易漏掉細節</string>
+    <string name="speech_help_4">裝置記憶體</string>
+    <string name="minimal_title">極簡模式</string>
+    <string name="minimal_standard">標準模式</string>
+    <string name="minimal_single">極簡 · 僅頻道</string>
+    <string name="minimal_none">極簡 · 隱藏導覽</string>
+    <string name="minimal_summary">查看將關閉的功能，再選擇是否保留頻道清單</string>
+    <string name="minimal_off_features">兩種極簡模式都會關閉字幕、翻譯、節目規則和開機音效。</string>
+    <string name="minimal_automatic">隱藏直播源標籤、頻道和節目卡片，以及手動切換播放器和線路的入口。</string>
+    <string name="minimal_restore">退出極簡模式時，恢復開啟前的設定</string>
+    <string name="minimal_single_hint">按左鍵開啟單欄頻道清單，按上下鍵換台</string>
+    <string name="minimal_none_hint">左鍵不再開啟頻道清單，仍可按上下鍵換台</string>
+    <string name="minimal_off_slim">兩種極簡模式都會關閉字幕、節目規則和開機音效。</string>
+</resources>

@@ -1,0 +1,23 @@
+<resources>
+    <string name="translation_help_0">按优先级切换已授权的服务。免费额度以服务商为准。</string>
+    <string name="translation_help_1">下载模型在电视上离线翻译，或连接自建服务。</string>
+    <string name="translation_help_2">指定一家翻译服务，按服务商要求配置，可能收费。</string>
+    <string name="translation_help_3">使用云端或自建的大语言模型，速度和费用取决于服务。</string>
+    <string name="translation_help_4">建议选自动。延迟越长，语音字幕越容易同步，但开播等待更久，画面也更晚。</string>
+    <string name="speech_help_0">速度优先，复杂语音可能听错</string>
+    <string name="speech_help_1">兼顾速度和准确率</string>
+    <string name="speech_help_2">准确率优先，处理可能更慢</string>
+    <string name="speech_help_3">占用最少，易漏听细节</string>
+    <string name="speech_help_4">设备内存</string>
+    <string name="minimal_title">极简模式</string>
+    <string name="minimal_standard">标准模式</string>
+    <string name="minimal_single">极简 · 仅频道</string>
+    <string name="minimal_none">极简 · 隐藏导航</string>
+    <string name="minimal_summary">查看将关闭的功能，再选择是否保留频道列表</string>
+    <string name="minimal_off_features">两种极简模式都会关闭字幕、翻译、节目规则和开机音效。</string>
+    <string name="minimal_automatic">隐藏直播源标签、频道和节目卡片，以及手动切换播放器和线路的入口。</string>
+    <string name="minimal_restore">退出极简模式时，恢复开启前的设置</string>
+    <string name="minimal_single_hint">按左键打开单列频道列表，按上下键换台</string>
+    <string name="minimal_none_hint">左键不再打开频道列表，仍可按上下键换台</string>
+    <string name="minimal_off_slim">两种极简模式都会关闭字幕、节目规则和开机音效。</string>
+</resources>

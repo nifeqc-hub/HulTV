@@ -1,0 +1,7 @@
+.build/
+.gradle/
+.swiftpm/
+build/
+target/
+local.properties
+.DS_Store

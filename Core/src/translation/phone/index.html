@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>HulTV · Translation</title>
+<style>
+:root{color-scheme:light dark;--bg:#f3f3f8;--panel:white;--fg:#191a1e;--sub:#62636b;--line:#dedee5;--blue:#0068d8}
+@media(prefers-color-scheme:dark){:root{--bg:#090a0c;--panel:#1d1e22;--fg:#fafafa;--sub:#b4b6bf;--line:#38393e;--blue:#358aff}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+main{max-width:480px;margin:auto;padding:36px 22px}h1{font-size:27px;margin:6px 0 20px}p,small{display:block;color:var(--sub);font-size:14px}
+section,details{padding:2px 16px;border-radius:17px;background:var(--panel);margin:14px 0}
+label,summary{display:block;padding:12px 0}summary{display:list-item;cursor:pointer}label+label{border-top:1px solid var(--line)}
+input,select,button{font:inherit;color:inherit;border:none;background:transparent}input:not([type=checkbox]),select{display:block;width:100%;min-height:44px;margin:5px 0 0;padding:7px 10px;border:1px solid var(--line);border-radius:8px}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+input[type=checkbox]{width:22px;height:22px;vertical-align:middle;margin:0 8px 0 0;accent-color:var(--blue)}
+button{width:100%;background:var(--blue);border-radius:14px;color:white;padding:14px;font-weight:600;margin-top:10px}button:disabled{opacity:.6}
+a{color:var(--blue);text-decoration:none}output{display:block;margin-top:16px}
+</style>
+<main><small id="caption"></small><h1></h1><form autocomplete="off" hidden><section id="credentials"></section>
+<a id="portal" target="_blank" rel="noopener noreferrer" hidden></a><p id="tip"></p>
+<section id="consent" hidden></section><details hidden><summary></summary></details>
+<p id="privacy"></p><p id="confirm"></p><button type="submit"></button></form><output aria-live="polite"></output></main>
+<script>/*NACL*/</script>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), provider="PROVIDER_ID";
+const _nl=(navigator.language||'en').replace('_','-').toLowerCase();
+const _lang=_nl.startsWith('zh')?((_nl.includes('hant')||_nl.includes('-tw')||_nl.includes('-hk')||_nl.includes('-mo'))?'zh-Hant':'zh-Hans'):(['ja','ko','de','es','fr','it'].find(k=>_nl.startsWith(k))||'en');
+document.documentElement.lang=_lang;
+const _I={
+ 'Send to TV':{'zh-Hant':'傳送到電視',ja:'テレビに送信',ko:'TV로 전송',de:'An TV senden',es:'Enviar al TV',fr:'Envoyer sur la TV',it:'Invia alla TV'},
+ 'Sending…':{'zh-Hant':'正在傳送…',ja:'送信中…',ko:'전송 중…',de:'Wird gesendet…',es:'Enviando…',fr:'Envoi…',it:'Invio…'},
+ 'Sent. Review and confirm on TV.':{'zh-Hant':'已傳送，請在電視上核對並確認。',ja:'送信しました。テレビで確認してください。',ko:'전송됨. TV에서 확인해 주세요.',de:'Gesendet. Bitte am TV prüfen und bestätigen.',es:'Enviado. Revisa y confirma en el TV.',fr:'Envoyé. Vérifiez et confirmez sur la TV.',it:'Inviato. Controlla e conferma sulla TV.'},
+ 'Could not send. Scan a new code.':{'zh-Hant':'傳送失敗，請重新掃碼。',ja:'送信できませんでした。新しいコードを読み取ってください。',ko:'전송 실패. 새 코드를 스캔하세요.',de:'Senden fehlgeschlagen. Neuen Code scannen.',es:'No se pudo enviar. Escanea un nuevo código.',fr:'Échec de l’envoi. Scannez un nouveau code.',it:'Invio non riuscito. Scansiona un nuovo codice.'},
+ 'Scan a new code':{'zh-Hant':'請重新掃碼',ja:'新しいコードを読み取ってください',ko:'새 코드를 스캔하세요',de:'Neuen Code scannen',es:'Escanea un nuevo código',fr:'Scannez un nouveau code',it:'Scansiona un nuovo codice'},
+ 'After sending, review and confirm on the TV.':{'zh-Hant':'傳送後，請在電視上核對並確認儲存。',ja:'送信後、テレビ画面で確認して保存してください。',ko:'전송 후 TV에서 확인하고 저장하세요.',de:'Nach dem Senden am TV prüfen und speichern.',es:'Tras enviar, revisa y confirma en el TV.',fr:'Après l’envoi, vérifiez et confirmez sur la TV.',it:'Dopo l’invio, controlla e conferma sulla TV.'},
+ 'API key':{'zh-Hant':'API 金鑰',ja:'API キー',ko:'API 키',de:'API-Schlüssel',es:'Clave API',fr:'Clé API',it:'Chiave API'},
+ 'Model name (optional)':{'zh-Hant':'模型名稱（選填）',ja:'モデル名（任意）',ko:'모델 이름 (선택)',de:'Modellname (optional)',es:'Nombre del modelo (opcional)',fr:'Nom du modèle (facultatif)',it:'Nome del modello (facoltativo)'},
+ 'Get API key from console ↗':{'zh-Hant':'前往官方主控台取得金鑰 ↗',ja:'公式コンソールでキーを取得 ↗',ko:'공식 콘솔에서 키 발급 ↗',de:'API-Schlüssel in der Konsole abrufen ↗',es:'Obtener clave API en la consola ↗',fr:'Obtenir une clé API sur la console ↗',it:'Ottieni chiave API dalla console ↗'},
+ 'HulTV  /  Subtitles':{'zh-Hant':'HulTV  /  字幕翻譯',ja:'HulTV  /  字幕翻訳',ko:'HulTV  /  자막 번역',de:'HulTV  /  Untertitel',es:'HulTV  /  Subtítulos',fr:'HulTV  /  Sous-titres',it:'HulTV  /  Sottotitoli'}
+};
+const t=(z,e)=>_lang==='zh-Hans'?z:((_I[e]&&_I[e][_lang])||e);
+const providers={
+ azure:['Microsoft Azure · F0',2000000,'https://portal.azure.com/',1],
+ google:['Google Cloud',500000,'https://console.cloud.google.com/apis/credentials',2],
+ aliyun:[t('阿里云 · 通用版','Alibaba Cloud'),1000000,'https://ram.console.aliyun.com/',3],
+ baidu:[t('百度翻译','Baidu Translate'),50000,'https://fanyi-api.baidu.com/manage/developer',4],
+ deepl:['DeepL API Free',500000,'https://www.deepl.com/your-account/keys',5],
+ hunyuan:['Tencent HY-MT'],chat:['Chat Completions'],libre:['LibreTranslate'],deeplx:[t('自定义翻译接口','Custom Translate API')],
+ lingdong:[t('灵动翻译','Lingdong Translate')],
+ generic:[t('通用 JSON API','Generic JSON API')],speech_mirror:[t('语音模型镜像','Speech model mirror')]
+};
+const aiProviders={
+ openai:['OpenAI','gpt-4o-mini','https://platform.openai.com/api-keys'],
+ gemini:['Google Gemini','gemini-2.5-flash-lite','https://aistudio.google.com/apikey'],
+ claude:['Anthropic Claude','claude-haiku-4-5','https://console.anthropic.com/settings/keys'],
+ deepseek:['DeepSeek','deepseek-chat','https://platform.deepseek.com/api_keys'],
+ grok:['xAI Grok','grok-3-mini','https://console.x.ai/'],
+ mistral:['Mistral AI','mistral-small-latest','https://console.mistral.ai/api-keys/'],
+ groq:['Groq','llama-3.3-70b-versatile','https://console.groq.com/keys'],
+ openrouter:['OpenRouter','openai/gpt-4o-mini','https://openrouter.ai/keys'],
+ qwen:[t('通义千问 (Qwen)','Alibaba Qwen'),'qwen-turbo','https://dashscope.console.aliyun.com/apiKey'],
+ zhipu:[t('智谱 GLM','Zhipu GLM'),'glm-4-flash','https://open.bigmodel.cn/usercenter/apikeys']
+};
+const aiSpec=aiProviders[provider];
+const [name,cap,portal,priority]=aiSpec?[aiSpec[0],0,aiSpec[2],0]:providers[provider];
+const token=location.hash.slice(1);
+history.replaceState(null,'',location.pathname);
+const form=$('form'),out=$('output');
+$('#caption').textContent=t('HulTV  /  字幕翻译','HulTV  /  Subtitles');
+$('h1').textContent=name;
+const field=(parent,name,label,type,value='',hint='')=>{
+ const row=document.createElement('label'),input=document.createElement('input');
+ input.name=name;input.type=type;input.value=value;input.placeholder=hint;input.spellcheck=false;
+ input.autocapitalize='none';input.autocomplete='off';input.required=type!=='checkbox'&&name!=='region';
+ if(type==='checkbox')row.append(input,label);else row.append(label,input);
+ $(parent).append(row);return input;
+};
+if(aiSpec){
+ field('#credentials','key',t('API 密钥','API key'),'password');
+ const model=field('#credentials','model',t('模型名称（可留空使用默认）','Model name (optional)'),'text',aiSpec[1],aiSpec[1]);
+ model.required=false;
+ const link=$('#portal');link.hidden=false;link.href=portal;link.textContent=t('前往官方控制台获取密钥 ↗','Get API key from console ↗');
+ $('details').hidden=false;$('summary').textContent=t('自定义接口地址（可选）','Custom HTTPS endpoint (optional)');
+ const origin=field('details','origin',t('自定义 HTTPS 地址（留空用官方地址）','Custom HTTPS URL (blank uses official)'),'url','','https://');
+ origin.required=false;
+ $('#privacy').textContent=t('仅将当前字幕短句发往所选 AI 服务商用于实时翻译，不保存或共享字幕。','Only the active subtitle line is sent to your chosen AI provider for live translation.');
+}else if(cap){
+ if(['baidu','aliyun'].includes(provider))field('#credentials','id',provider==='baidu'?'APP ID':'AccessKey ID','text');
+ field('#credentials','key',provider==='aliyun'?'AccessKey Secret':t('服务密钥','API key'),'password');
+ if(provider==='azure')field('#credentials','region',t('区域（全球资源留空）','Region (blank for global)'),'text','','eastus');
+ const link=$('#portal');link.hidden=false;link.href=portal;link.textContent=t('前往官方控制台 ↗','Open provider console ↗');
+ $('#tip').textContent=({
+  baidu:t('默认标准版 5 万字符。个人认证版可在下方改为 100 万，企业版 200 万。','Default 50,000. Adjust below for verified accounts (1M personal, 2M enterprise).'),
+  aliyun:t('仅用限制为通用翻译的 RAM 子账号，请勿使用主账号密钥。','Use a RAM user limited to TranslateGeneral. Never enter a root key.'),
+  deepl:t('仅限已有免费版密钥。','Existing API Free keys only.')
+ })[provider]||t('请确认已开通相应的免费额度。','Confirm that your plan includes the free allowance.');
+ $('#consent').hidden=false;
+ field('#consent','auto',t('允许免费自动切换使用此服务','Allow in free auto-switch'),'checkbox');
+ $('details').hidden=false;$('summary').textContent=t('额度和顺序','Allowance and priority');
+ const limit=field('details','limit',t('每月字符额度','Monthly characters'),'number',cap);
+ limit.min=1;limit.max=provider==='baidu'?2000000:cap;
+ const rank=field('details','priority',t('优先级（1 最先）','Priority (1 first)'),'number',priority);
+ rank.min=1;rank.max=99;
+ $('#privacy').textContent=t('本机预留 10% 额度，不含其他设备用量。超额可能收费。只在可信家庭网络配置。','10% is reserved locally. Usage elsewhere can incur charges. Use a trusted home network only.');
+}else if(provider==='lingdong'){
+ const label=document.createElement('label'),select=document.createElement('select');
+ select.name='model';
+ for(const [value,title] of [['youdao',t('有道','Youdao')],['google','Google']]){
+  const option=document.createElement('option');option.value=value;option.textContent=title;select.append(option);
+ }
+ label.append(t('翻译引擎','Translation engine'),select);$('#credentials').append(label);
+ const key=field('#credentials','key',t('API 密钥','API key'),'password');
+ key.maxLength=512;
+ $('#privacy').textContent=t('字幕文字发往灵动翻译，费用按服务商账户用量计算。','Subtitle text is sent to Lingdong Translate. Usage is charged to your provider account.');
+}else if(provider==='generic'){
+ field('#credentials','origin',t('HTTPS 接口地址','HTTPS endpoint'),'url','','https://example.com/translate');
+ const key=field('#credentials','key',t('密钥（可选）','API token (optional)'),'password');key.required=false;key.maxLength=512;
+ $('details').hidden=false;$('summary').textContent=t('字段映射和认证','Field mapping and authentication');
+ const header=field('details','auth_header',t('密钥请求头（留空使用 Bearer）','API-key header (blank uses Bearer)'),'text','','X-API-Key');
+ header.required=false;
+ for(const [name,label,value] of [
+  ['text_field',t('原文 JSON 字段','Source text field'),'text'],
+  ['source_field',t('源语言 JSON 字段','Source language field'),'source'],
+  ['target_field',t('目标语言 JSON 字段','Target language field'),'target'],
+  ['result_path',t('译文路径（用点分隔）','Translation path (dot-separated)'),'translation']
+ ]){field('details',name,label,'text',value).required=false;}
+ $('#privacy').textContent=t('电视以 HTTPS POST 发送字幕文字，不会跟随重定向。只使用可信服务。','The TV sends subtitle text by HTTPS POST and does not follow redirects. Use a trusted service.');
+}else if(provider==='speech_mirror'){
+ field('#credentials','origin',t('模型文件的 HTTPS 直链','Direct HTTPS model file URL'),'url','','https://example.com/model.bin');
+ const label=document.createElement('label'),select=document.createElement('select');
+ select.name='model';
+ for(const [value,title] of [['base','Base'],['small','Small'],['turbo','Large-v3-Turbo']]){
+  const option=document.createElement('option');option.value=value;option.textContent=title;select.append(option);
+ }
+ label.append(t('模型版本','Model tier'),select);$('#credentials').append(label);
+ $('#privacy').textContent=t('镜像必须提供所选版本的原始模型文件，电视仍会检查固定大小和 SHA-256。','The mirror must provide the original file for the selected tier. The TV checks the pinned size and SHA-256.');
+}else{
+ field('#credentials','origin',provider==='deeplx'?t('翻译接口地址','Translate API URL'):t('服务根地址','Server origin'),'url','',provider==='deeplx'?'https://.../translate':'https://');
+ if(!['libre','deeplx'].includes(provider))field('#credentials','model',t('模型名称','Model name'),'text',provider==='hunyuan'?'hy-mt':'');
+ $('#privacy').textContent=provider==='deeplx'?t('粘贴完整自托管翻译接口地址，无需填写密钥。','Paste your self-hosted translate API URL. No API key needed.'):t('请仅填写可信的 HTTPS 服务地址。','Use only a trusted HTTPS server.');
+}
+$('#confirm').textContent=t('发送后，请在电视上核对并确认保存。','After sending, review and confirm on the TV.');
+$('button').textContent=t('发送到电视','Send to TV');
+if(token.length===43) form.hidden=false;else out.textContent=t('请重新扫码','Scan a new code');
+form.onsubmit=async event=>{
+ event.preventDefault();$('button').disabled=true;out.textContent=t('正在发送…','Sending…');
+ try{
+  const p={};for(const f of form.elements)if(f.name)p[f.name]=f.type==='number'?f.valueAsNumber:f.type==='checkbox'?f.checked:f.value.trim();
+  const key=Uint8Array.from(atob(token.replace(/-/g,'+').replace(/_/g,'/')+'='),ch=>ch.charCodeAt(0));
+  const nonce=crypto.getRandomValues(new Uint8Array(24));
+  const sealed=nacl.secretbox(new TextEncoder().encode(JSON.stringify([provider,p])),nonce,key);
+  const data=btoa(String.fromCharCode(...nonce,...sealed)).split('=')[0].replaceAll('+','-').replaceAll('/','_');
+  key.fill(0);
+  const reply=await fetch(location.pathname,{method:'POST',headers:{'X-IPTV':'upload'},body:data,redirect:'error',credentials:'omit'});
+  if(!reply.ok)throw Error();
+  out.textContent=t('已发送，请在电视上核对并确认。','Sent. Review and confirm on TV.');
+ }catch{out.textContent=t('发送失败，请重新扫码。','Could not send. Scan a new code.')}
+ form.reset(); form.hidden=true;
+};
+</script></html>

@@ -1,0 +1,73 @@
+{
+  "user_pack_name": "个人节目规则",
+  "user_favorites_category": "个人收藏",
+  "trim_chars": ["：", ":", "-", "—", "–", "·", "|", " ", "\t"],
+  "bracket_pairs": [
+    ["(", ")"],
+    ["（", "）"],
+    ["[", "]"],
+    ["【", "】"]
+  ],
+  "broadcast_suffixes": ["直播", "重播", "录播", "回看", "集锦", "精华", "HD", "4K", "高清"],
+  "suffix_delimiters": [" ", "-", "·", "：", ":"],
+  "noise_tags": [
+    "直播", "重播", "录播", "首播", "回看", "高清", "超清",
+    "live", "replay", "hd", "uhd", "4k", "new"
+  ],
+  "episode_prefix": "第",
+  "episode_suffixes": ["期", "集", "轮", "场"],
+  "title_prefix_seps": ["：", ":", "—", "|"],
+  "team_seps": [" vs. ", " vs ", " v ", "vs.", "vs", "对阵", " - ", "—", "–", "-"],
+  "year_seps": ["-", "/", "—", "–"],
+  "season_units": ["赛季", "年度", "年"],
+  "stage_markers": [
+    "第", "1/8决赛", "1/4决赛", "八分之一决赛", "四分之一决赛",
+    "半决赛", "总决赛", "决赛", "小组赛", "淘汰赛", "附加赛"
+  ],
+  "team_trim_end_chars": [" ", "\t", "（", "(", "【", "["],
+  "test_sports_cases": [
+    {
+      "input": "NBA常规赛：湖人 vs 勇士",
+      "expected": ["NBA常规赛", "湖人", "勇士", "NBA常规赛：湖人 vs 勇士"]
+    },
+    {
+      "input": "2026英超第28轮 阿森纳VS切尔西",
+      "expected": ["英超", "阿森纳", "切尔西", "2026英超第28轮 阿森纳VS切尔西"]
+    },
+    {
+      "input": "2026中超联赛第12轮：上海海港-北京国安",
+      "expected": ["中超联赛", "上海海港", "北京国安", "2026中超联赛第12轮：上海海港-北京国安"]
+    },
+    {
+      "input": "欧冠1/4决赛次回合 皇马 - 拜仁",
+      "expected": ["欧冠", "皇马", "拜仁", "欧冠1/4决赛次回合 皇马 - 拜仁"]
+    },
+    {
+      "input": "CBA季后赛: 广东男篮对阵辽宁男篮",
+      "expected": ["CBA季后赛", "广东男篮", "辽宁男篮", "CBA季后赛: 广东男篮对阵辽宁男篮"]
+    }
+  ],
+  "test_simple_cases": [
+    {
+      "input": "新闻联播",
+      "expected": ["新闻联播"]
+    },
+    {
+      "input": "焦点访谈 (重播)",
+      "expected": ["焦点访谈", "焦点访谈 (重播)"]
+    },
+    {
+      "input": "天下足球(第12期)",
+      "expected": ["天下足球", "天下足球(第12期)"]
+    }
+  ],
+  "test_store": {
+    "news_title": "新闻联播",
+    "focus_title": "焦点访谈",
+    "region_hk": "香港",
+    "region_mainland": "中国大陆",
+    "region_intl": "国际",
+    "provider_general": "综合",
+    "provider_sports": "体育"
+  }
+}

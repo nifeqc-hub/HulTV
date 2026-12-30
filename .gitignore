@@ -1,0 +1,11 @@
+.DS_Store
+.build/
+Core/target/
+xcuserdata/
+__pycache__/
+*.pyc
+
+# Local originals awaiting redistribution review
+/Rules/LocalArtwork/
+
+HulTV-OpenSource/

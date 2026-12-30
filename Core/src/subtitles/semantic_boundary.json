@@ -1,0 +1,93 @@
+{
+  "strong_end_stops": "?!。！？…",
+  "soft_end_stops": ".。！？!?,，、;；:：",
+  "open_pairs": [
+    ["(", ")"],
+    ["（", "）"],
+    ["「", "」"],
+    ["『", "』"],
+    ["《", "》"],
+    ["“", "”"]
+  ],
+  "numeric_prefixes": [
+    "$", "€", "£", "¥", "₩",
+    "by", "about", "around", "over", "under", "between", "from", "at", "of", "to", "for", "than",
+    "de", "por", "entre", "hasta", "desde", "unos", "unas",
+    "第", "约", "約", "共", "近", "超过", "超過", "至", "到", "약"
+  ],
+  "negation_tails": {
+    "zh": ["不", "没", "没有", "不是", "未", "并未", "无法", "不能", "不会", "不要", "并非", "绝不"],
+    "ja": ["ないで", "なくて", "ずに", "ず", "ないの", "わけでは", "ではな", "じゃな"],
+    "ko": ["안", "못", "않", "않고", "않는", "않아", "아니", "없이"],
+    "en": ["not", "no", "never", "neither", "nor", "without", "don't", "doesn't", "didn't", "won't", "can't", "cannot", "couldn't", "wouldn't", "shouldn't"],
+    "es": ["no", "nunca", "jamás", "tampoco", "ni", "sin"],
+    "fr": ["ne", "pas", "jamais", "rien", "aucun", "aucune", "sans", "ni"],
+    "de": ["nicht", "kein", "keine", "keinen", "keinem", "keiner", "keines", "nie", "niemals", "ohne", "weder", "noch"],
+    "it": ["non", "mai", "nessuno", "nessuna", "nessun", "senza", "né"]
+  },
+  "clause_connectors": {
+    "zh": [
+      "因为", "由于", "如果", "要是", "假如", "虽然", "尽管", "但是", "但", "不过", "然而",
+      "而且", "并且", "或者", "还是", "以及", "关于", "对于", "通过", "根据", "按照", "为了",
+      "以至于", "以便", "只要", "只有", "除非", "无论", "不管", "即使", "哪怕",
+      "的", "地", "得", "在", "把", "被", "将", "向", "从", "对", "为", "与", "和", "跟"
+    ],
+    "ja": [
+      "ので", "から", "ため", "ために", "について", "に対して", "によって", "として",
+      "けれど", "けれども", "けど", "ながら", "のに", "たら", "れば", "なら",
+      "ては", "では", "には", "とは", "のは", "のが", "のを",
+      "は", "が", "を", "に", "へ", "と", "で", "の", "も", "や", "て"
+    ],
+    "ko": [
+      "은", "는", "이", "가", "을", "를", "에", "에서", "으로", "로",
+      "고", "며", "지만", "는데", "서", "면", "니까", "위해", "대한", "대해",
+      "때문에", "그러나", "하지만", "그리고", "또한", "그래서", "만약"
+    ],
+    "en": [
+      "a", "an", "the", "in", "on", "to", "for", "of", "with", "from", "at", "by", "as",
+      "into", "about", "between", "through", "during", "without", "against", "under", "over",
+      "after", "before", "across", "around", "including", "due", "because", "if", "when",
+      "while", "unless", "although", "though", "since", "until", "where", "which", "who",
+      "whom", "whose", "whether", "than", "that", "this", "these", "those",
+      "and", "but", "or", "so", "however", "therefore",
+      "my", "your", "his", "her", "its", "our", "their",
+      "is", "are", "was", "were", "be", "been", "being",
+      "have", "has", "had", "do", "does", "did",
+      "will", "would", "could", "should", "can", "may", "might", "must",
+      "very", "quite", "just", "also", "still", "more", "most", "some", "any", "every", "each", "all", "both", "such"
+    ],
+    "es": [
+      "el", "la", "los", "las", "un", "una", "unos", "unas", "lo",
+      "de", "del", "al", "en", "con", "sin", "por", "para", "a", "hacia", "desde", "sobre", "entre", "hasta", "según", "durante",
+      "que", "quien", "quienes", "donde", "cuando", "como", "porque", "aunque", "si", "mientras", "pero", "sino", "y", "e", "o", "u",
+      "su", "sus", "mi", "mis", "tu", "tus", "nuestro", "nuestra",
+      "es", "son", "era", "fue", "fueron", "ha", "han", "había", "está", "están", "muy", "más", "menos", "debido"
+    ],
+    "fr": [
+      "le", "la", "les", "un", "une", "des", "de", "du", "au", "aux",
+      "dans", "en", "pour", "avec", "sur", "sans", "par", "vers", "entre", "chez", "sous", "après", "avant", "à",
+      "que", "qui", "dont", "où", "quand", "comme", "parce", "puisque", "bien", "si", "mais", "et", "ou", "donc", "car",
+      "son", "sa", "ses", "leur", "leurs", "ce", "cet", "cette", "ces"
+    ],
+    "de": [
+      "der", "die", "das", "den", "dem", "des", "ein", "eine", "einen", "einem", "einer", "eines",
+      "in", "im", "auf", "mit", "für", "von", "vom", "zu", "zum", "zur", "an", "am", "bei", "nach", "aus", "über", "unter", "durch", "gegen", "ohne", "um",
+      "und", "oder", "aber", "denn", "dass", "weil", "obwohl", "wenn", "als", "wie", "wo", "wer", "was", "welche", "welcher", "welches"
+    ],
+    "it": [
+      "il", "lo", "la", "i", "gli", "le", "un", "uno", "una",
+      "di", "del", "della", "dei", "delle", "in", "nel", "nella", "con", "per", "su", "sul", "da", "dal", "tra", "fra", "senza", "a", "al", "alla",
+      "che", "chi", "dove", "quando", "come", "perché", "sebbene", "se", "mentre", "ma", "e", "o", "oppure"
+    ]
+  },
+  "new_thought_heads": {
+    "zh": ["不过", "另外", "此外", "接下来", "下面", "现在", "今天", "好", "那么", "首先", "最后"],
+    "ja": ["では", "さて", "つぎに", "次に", "一方で", "ところで", "まず", "最後に"],
+    "ko": ["그런데", "한편", "다음으로", "먼저", "이제", "마지막으로"],
+    "en": ["however", "meanwhile", "next", "now", "well", "finally", "first", "second", "today", "in other news"],
+    "es": ["sin embargo", "mientras tanto", "ahora", "bueno", "finalmente", "primero", "hoy"],
+    "fr": ["cependant", "pendant ce temps", "maintenant", "ensuite", "enfin"],
+    "de": ["jedoch", "währenddessen", "nun", "jetzt", "schließlich"],
+    "it": ["tuttavia", "nel frattempo", "ora", "adesso", "infine"]
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "animation": {
+    "source": "ProgrammeCategory-animation.imageset/background.jpg",
+    "sha256": "d5bc39ce2ba35599b0c8a72febac31c480cb8572e5c40575212944f000d46bf9",
+    "rights": "unverified"
+  },
+  "baseball": {
+    "source": "ProgrammeCategory-baseball.imageset/background.jpg",
+    "sha256": "307d5c5d7b53b2def2f982c23cd10d80aea46a191538c327f444c9fe7269ff8b",
+    "rights": "unverified"
+  },
+  "basketball": {
+    "source": "ProgrammeCategory-basketball.imageset/background.jpg",
+    "sha256": "eb735aaec42eeb74c4278e1e5ad5a31eb803e1e55d8edd1056d9682697aef879",
+    "rights": "unverified"
+  },
+  "documentary": {
+    "source": "ProgrammeCategory-documentary.imageset/background.jpg",
+    "sha256": "d41ec33f2bb0bf968f19411e8d21342e4f9917c869f8d34fb32823291d4a4cbc",
+    "rights": "unverified"
+  },
+  "drama": {
+    "source": "ProgrammeCategory-drama.imageset/background.jpg",
+    "sha256": "abd20ad7076e3f011e330b302ddecd5f58e2b8c486117c7325bcdf44a51c4f97",
+    "rights": "unverified"
+  },
+  "economy": {
+    "source": "ProgrammeCategory-economy.imageset/background.jpg",
+    "sha256": "e4752978eea3a6b00b89e2d8597eca4c2acea7c1ab9acbf7f8512ae521503ad6",
+    "rights": "unverified"
+  },
+  "entertainment": {
+    "source": "ProgrammeCategory-entertainment.imageset/background.jpg",
+    "sha256": "461f903cc2b9faedc0dc494fbba6a15e89cb0b6801c4b2de49fa43615233434a",
+    "rights": "unverified"
+  },
+  "football": {
+    "source": "ProgrammeCategory-football.imageset/background.jpg",
+    "sha256": "4212b3592460fbe8e834e5a57f7f1b2f97c78efd1e135e3fd4b36a910c83c52c",
+    "rights": "unverified"
+  },
+  "generalSports": {
+    "source": "ProgrammeCategory-generalSports.imageset/background.jpg",
+    "sha256": "797c43d264a0d954dd14b8629d580d93ec5fb079ac2eb3ec04c4be583351ef66",
+    "rights": "unverified"
+  },
+  "golf": {
+    "source": "ProgrammeCategory-golf.imageset/background.jpg",
+    "sha256": "e9a01fbb7b99a66a0f6d8354b901acd54bad321ccb9a0cf67c8e8ede3ea2c89b",
+    "rights": "unverified"
+  },
+  "inDepthNews": {
+    "source": "ProgrammeCategory-inDepthNews.imageset/background.jpg",
+    "sha256": "10ed3185a3925cb95e2168a3bb1cdfd0b521d7b63408ddf4ae00b64ca9c72d21",
+    "rights": "unverified"
+  },
+  "knowledge": {
+    "source": "ProgrammeCategory-knowledge.imageset/background.jpg",
+    "sha256": "109023c49705da195fb4b3d867f90bdf1d468b73918eb529d587162ee0cec8f6",
+    "rights": "unverified"
+  },
+  "liveNews": {
+    "source": "ProgrammeCategory-liveNews.imageset/background.jpg",
+    "sha256": "33920373e8bf4388c87b1be35c07dc7334c5fcaedb66a2b5855122b17f997f32",
+    "rights": "unverified"
+  },
+  "motorRacing": {
+    "source": "ProgrammeCategory-motorRacing.imageset/background.jpg",
+    "sha256": "868464cb727202469ffd519fd4aa2a71e0463a61636ae35e8dcae421a2f44096",
+    "rights": "unverified"
+  },
+  "science": {
+    "source": "ProgrammeCategory-science.imageset/background.jpg",
+    "sha256": "a9b6f702c168845e7f251343fb49aae7acf5d04cba5e97d1d3f5cc5f199444c8",
+    "rights": "unverified"
+  },
+  "tennis": {
+    "source": "ProgrammeCategory-tennis.imageset/background.jpg",
+    "sha256": "a0ab7acc93f0e1d51181ff3317b49bb8f3c6a6add94491fe7ab3665cd861957f",
+    "rights": "unverified"
+  }
+}

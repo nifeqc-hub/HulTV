@@ -1,0 +1,17 @@
+id: example
+name: 示例节目
+category: knowledge
+kind: programme
+match:
+  # 可选：指定仅在哪些频道上匹配；省略则全频道生效
+  # channels: [CCTV-5 体育]
+  exact:
+    - 示例节目
+  # prefix: [示例节目]
+  # contains: [示例关键词]
+  # exclude: [花絮, 集锦]
+descriptions:
+  zh-Hans: 这里填写节目介绍。
+tests:
+  match: [示例节目]
+  reject: [另一个示例节目]

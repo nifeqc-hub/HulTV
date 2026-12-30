@@ -1,0 +1,38 @@
+<!doctype html><html lang="en"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>HulTV</title>
+<style>
+:root{--bg:#f2f2f7;--card:#fff;--text:#1c1c1e;--sub:#6e6e73;--blue:#007aff;--green:#34c759;--line:rgba(60,60,67,.12)}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--text:#f5f5f7;--sub:#8e8e93;--blue:#0a84ff;--green:#30d158;--line:rgba(84,84,88,.45)}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:-apple-system-body;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC",sans-serif;padding:28px 20px}
+main{max-width:460px;margin:0 auto}h1{font-size:24px;font-weight:700;margin:0 0 18px}
+.card{background:var(--card);border-radius:16px;padding:18px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+input[type=file]{width:100%;font-size:15px;margin-bottom:14px;color:var(--text)}
+button{width:100%;border:0;border-radius:12px;height:48px;background:var(--blue);color:#fff;font-size:16px;font-weight:600;cursor:pointer}
+button:disabled{opacity:.4}output{display:block;margin-top:14px;font-size:15px;color:var(--sub)}
+output.ok{color:var(--green);font-weight:600}
+</style>
+<main><h1>HulTV</h1><div class=card><form><input type=file required><button type=submit id=btn>Send to TV</button></form><output></output></div></main>
+<script>
+const L={
+ en:['Send to TV','Sending…','✓ Sent — confirm on your TV','Failed to send. Please try again.'],
+ 'zh-Hans':['发送到电视','正在发送…','✓ 已发送，请在电视上确认','发送失败，请重试'],
+ 'zh-Hant':['傳送到電視','正在傳送…','✓ 已傳送，請在電視上確認','傳送失敗，請重試'],
+ ja:['テレビに送信','送信中…','✓ 送信しました。テレビで確認してください','送信に失敗しました。もう一度お試しください'],
+ ko:['TV로 전송','전송 중…','✓ 전송됨 — TV에서 확인해 주세요','전송 실패. 다시 시도해 주세요'],
+ de:['An TV senden','Wird gesendet…','✓ Gesendet — am TV bestätigen','Senden fehlgeschlagen. Bitte erneut versuchen.'],
+ es:['Enviar al TV','Enviando…','✓ Enviado — confirma en tu TV','Error al enviar. Inténtalo de nuevo.'],
+ fr:['Envoyer sur la TV','Envoi…','✓ Envoyé — confirmez sur la TV','Échec de l’envoi. Veuillez réessayer.'],
+ it:['Invia alla TV','Invio…','✓ Inviato — conferma sulla TV','Invio non riuscito. Riprova.']
+};
+function pick(raw){
+ const s=(raw||'').replace('_','-').toLowerCase();
+ if(s.startsWith('zh'))return(s.includes('hant')||s.includes('-tw')||s.includes('-hk')||s.includes('-mo'))?'zh-Hant':'zh-Hans';
+ for(const k of['ja','ko','de','es','fr','it'])if(s.startsWith(k))return k;
+ return 'en';
+}
+const lang=pick(navigator.language);document.documentElement.lang=lang;
+const t=L[lang]||L.en;const form=document.querySelector('form'),out=document.querySelector('output'),btn=document.getElementById('btn');
+btn.textContent=t[0];
+form.onsubmit=async e=>{e.preventDefault();let file=form[0].files[0];out.className='';out.value=t[1];
+try{if(!file||!file.size||file.size>8388608)throw Error();let r=await fetch(location.pathname,{method:'POST',body:file,headers:{'X-IPTV':'upload'}});
+if(!r.ok)throw Error();form.hidden=true;out.className='ok';out.value=t[2]}catch{out.value=t[3]}};
+</script></html>

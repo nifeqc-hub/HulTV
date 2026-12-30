@@ -1,0 +1,190 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hultv.local/schemas/programmes.v3.schema.json",
+  "title": "HulTV Programme Rule Pack (v3)",
+  "description": "Unified programme and sports-event recognition rules with optional channel scoping, exclusions, descriptions, and artwork digests.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "kind", "id", "name", "categories", "programmes"],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Optional JSON Schema reference for IDE and AI validation."
+    },
+    "version": {
+      "const": 3,
+      "description": "Rule schema version (must be 3)."
+    },
+    "kind": {
+      "const": "programme",
+      "description": "Rule pack domain (must be \"programme\")."
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,63}$",
+      "description": "Stable pack identifier (never use \"builtin.programmes\")."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Human-readable pack name."
+    },
+    "contentVersion": {
+      "type": "string",
+      "maxLength": 128,
+      "description": "Optional content revision string (auto-derived from SHA-256 when omitted)."
+    },
+    "categories": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 256,
+      "description": "Category definitions referenced by programme.category.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "path"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,63}$",
+            "description": "Readable category slug (e.g. \"sports\", \"documentary\", \"news\")."
+          },
+          "path": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 2,
+            "items": { "type": "string", "minLength": 1, "maxLength": 256 },
+            "description": "1- or 2-level display path (e.g. [\"体育\", \"足球\"])."
+          },
+          "sports": {
+            "type": "boolean",
+            "default": false,
+            "description": "Set true for sports categories."
+          },
+          "background": {
+            "$ref": "#/$defs/artwork"
+          }
+        }
+      }
+    },
+    "programmes": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4096,
+      "description": "Programme and event matching rules.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "category"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,63}$",
+            "description": "Stable programme identifier."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "description": "Canonical programme display name."
+          },
+          "category": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Must match an id in categories."
+          },
+          "kind": {
+            "enum": ["programme", "event"],
+            "default": "programme",
+            "description": "\"programme\" (default) or \"event\" for live sports/competitions."
+          },
+          "match": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Unified matching conditions. Omit to exact-match name against title. Set channels to scope matching to specific stations.",
+            "properties": {
+              "channels": {
+                "type": "array",
+                "maxItems": 32,
+                "items": { "type": "string", "minLength": 1, "maxLength": 256 },
+                "description": "Optional station names to restrict matching (e.g. [\"CCTV-5 体育\"]). Omit for global matching."
+              },
+              "fields": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": { "enum": ["title", "subtitle", "description", "channelOriginalName"] },
+                "default": ["title"],
+                "description": "EPG fields to search for global rules (defaults to [\"title\"])."
+              },
+              "exact": {
+                "type": "array",
+                "maxItems": 96,
+                "items": { "type": "string", "minLength": 1, "maxLength": 256 },
+                "description": "Full-string match terms."
+              },
+              "prefix": {
+                "type": "array",
+                "maxItems": 96,
+                "items": { "type": "string", "minLength": 2, "maxLength": 256 },
+                "description": "Prefix match terms (enforces ASCII word boundaries)."
+              },
+              "contains": {
+                "type": "array",
+                "maxItems": 96,
+                "items": { "type": "string", "minLength": 2, "maxLength": 256 },
+                "description": "Substring match terms (enforces ASCII word boundaries)."
+              },
+              "exclude": {
+                "type": "array",
+                "maxItems": 32,
+                "items": { "type": "string", "minLength": 1, "maxLength": 256 },
+                "description": "Optional negative terms: if title contains any of these, this rule will not match."
+              }
+            }
+          },
+          "descriptions": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "zh-Hans": { "type": "string", "minLength": 1, "maxLength": 4096 },
+              "zh-Hant": { "type": "string", "minLength": 1, "maxLength": 4096 },
+              "en": { "type": "string", "minLength": 1, "maxLength": 4096 },
+              "de": { "type": "string", "minLength": 1, "maxLength": 4096 },
+              "fr": { "type": "string", "minLength": 1, "maxLength": 4096 },
+              "es": { "type": "string", "minLength": 1, "maxLength": 4096 },
+              "it": { "type": "string", "minLength": 1, "maxLength": 4096 },
+              "ja": { "type": "string", "minLength": 1, "maxLength": 4096 },
+              "ko": { "type": "string", "minLength": 1, "maxLength": 4096 }
+            }
+          },
+          "cover": { "$ref": "#/$defs/artwork" },
+          "background": { "$ref": "#/$defs/artwork" },
+          "discovery": {
+            "type": "object",
+            "description": "Optional event discovery keywords for sports competitions."
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "artwork": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["preview", "full"],
+      "properties": {
+        "preview": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "full": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    }
+  }
+}

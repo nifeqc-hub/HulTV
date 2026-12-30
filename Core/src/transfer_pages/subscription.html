@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="{{HTML_LANG}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{{TITLE}}</title>
+<style>
+:root{
+  --bg:#f2f2f7;--card:#ffffff;--fill:rgba(118,118,128,.12);--fill-strong:rgba(118,118,128,.20);
+  --text:#1c1c1e;--sub:#6e6e73;--blue:#007aff;--blue-soft:rgba(0,122,255,.12);
+  --green:#34c759;--green-soft:rgba(52,199,89,.14);--line:rgba(60,60,67,.12);
+  --seg-active:#ffffff;--shadow:0 1px 3px rgba(0,0,0,.08);
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#000000;--card:#1c1c1e;--fill:rgba(118,118,128,.24);--fill-strong:rgba(118,118,128,.34);
+    --text:#f5f5f7;--sub:#8e8e93;--blue:#0a84ff;--blue-soft:rgba(10,132,255,.18);
+    --green:#30d158;--green-soft:rgba(48,209,88,.18);--line:rgba(84,84,88,.45);
+    --seg-active:#3a3a3c;--shadow:0 1px 4px rgba(0,0,0,.35);
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue",sans-serif;
+  -webkit-font-smoothing:antialiased;
+  padding:max(24px,env(safe-area-inset-top)) 18px max(32px,env(safe-area-inset-bottom));
+}
+main{max-width:480px;margin:0 auto}
+header{margin-bottom:20px;padding:0 4px}
+h1{margin:0 0 6px;font-size:28px;font-weight:700;letter-spacing:-.02em}
+.status{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--sub)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--green);flex:none}
+.seg{
+  display:grid;grid-template-columns:1fr 1fr;gap:4px;
+  background:var(--fill);padding:3px;border-radius:12px;margin-bottom:22px;
+}
+.seg button{
+  border:0;background:transparent;color:var(--text);font:600 15px/1 inherit;
+  height:36px;border-radius:9px;cursor:pointer;transition:background .18s,box-shadow .18s;
+}
+.seg button.active{background:var(--seg-active);box-shadow:var(--shadow)}
+.panel{display:none}.panel.active{display:block}
+.section-label{
+  font-size:13px;font-weight:600;color:var(--sub);margin:20px 0 8px 12px;
+}
+.card{background:var(--card);border-radius:16px;padding:18px}
+.card+.card{margin-top:14px}
+.field-label{font-size:13px;font-weight:600;color:var(--sub);margin:0 0 8px 2px}
+.picker{
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;min-height:132px;padding:20px 16px;border-radius:14px;
+  background:var(--fill);cursor:pointer;transition:background .15s;
+}
+.picker:active{background:var(--fill-strong)}
+.picker input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.picker-icon{
+  width:44px;height:44px;border-radius:12px;background:var(--blue-soft);color:var(--blue);
+  display:flex;align-items:center;justify-content:center;margin-bottom:10px;font-size:22px;font-weight:600;
+}
+.picker-title{font-size:16px;font-weight:600;color:var(--text);word-break:break-all}
+.picker-sub{font-size:13px;color:var(--sub);margin-top:4px}
+.field-group{margin-top:16px}
+input[type=text]{
+  width:100%;height:46px;padding:0 14px;border:0;border-radius:12px;
+  background:var(--fill);color:var(--text);font-size:16px;outline:none;
+}
+input[type=text]:focus{box-shadow:0 0 0 2px var(--blue)}
+.btn{
+  display:flex;align-items:center;justify-content:center;width:100%;height:50px;
+  border:0;border-radius:13px;font-size:16px;font-weight:600;text-decoration:none;cursor:pointer;
+  transition:opacity .15s,transform .12s;
+}
+.btn:active{transform:scale(.985)}
+.btn.primary{background:var(--blue);color:#fff;margin-top:18px}
+.btn.primary:disabled{opacity:.35;cursor:default;transform:none}
+.btn.ghost{background:var(--fill);color:var(--text);margin-top:10px}
+.result{
+  display:none;padding:18px;border-radius:16px;background:var(--green-soft);text-align:center;
+}
+.result.show{display:block}
+.result-title{font-size:17px;font-weight:700;color:var(--green);margin-bottom:6px}
+.result-sub{font-size:14px;color:var(--text);opacity:.85}
+.err{display:none;margin-top:12px;font-size:14px;color:var(--sub);text-align:center}
+.err.show{display:block}
+.batch-title{font-size:18px;font-weight:700}
+.batch-sub{font-size:14px;color:var(--sub);margin-top:4px}
+.card.list{padding:0;overflow:hidden}
+.row{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:14px 16px;border-bottom:1px solid var(--line);
+}
+.row:last-child{border-bottom:0}
+.row-info{min-width:0;flex:1}
+.row-title{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row-sub{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--sub);margin-top:3px}
+.badge{
+  display:inline-block;padding:1px 6px;border-radius:5px;
+  background:var(--fill);color:var(--sub);font-size:11px;font-weight:600;
+}
+.row-btn{
+  flex:none;display:inline-flex;align-items:center;justify-content:center;
+  height:34px;padding:0 16px;border-radius:999px;background:var(--blue-soft);
+  color:var(--blue);font-size:14px;font-weight:600;text-decoration:none;
+}
+.row-btn.disabled{background:var(--fill);color:var(--sub);opacity:.65}
+.empty{text-align:center;padding:32px 20px}
+.empty-title{font-size:17px;font-weight:600;margin-bottom:6px}
+.empty-sub{font-size:14px;color:var(--sub);line-height:1.5}
+.foot{margin-top:20px;text-align:center;font-size:12px;color:var(--sub)}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>{{TITLE}}</h1>
+    <div class="status"><span class="dot"></span><span>{{CONNECTED}}</span></div>
+  </header>
+
+  <div class="seg" role="tablist">
+    <button type="button" class="active" data-tab="import" role="tab" aria-selected="true">{{TAB_IMPORT}}</button>
+    <button type="button" data-tab="export" role="tab" aria-selected="false">{{EXPORT_TAB_LABEL}}</button>
+  </div>
+
+  <section id="panel-import" class="panel active">
+    <div id="import-form-card" class="card">
+      <div class="field-label">{{STEP_FILE}}</div>
+      <label class="picker" id="picker">
+        <input id="file" type="file" accept=".m3u,.m3u8,.txt,audio/x-mpegurl,application/vnd.apple.mpegurl,text/plain">
+        <div class="picker-icon">↑</div>
+        <div class="picker-title" id="file-title">{{PICK_TITLE}}</div>
+        <div class="picker-sub" id="file-sub">{{PICK_SUB}}</div>
+      </label>
+
+      <div class="field-group">
+        <div class="field-label">{{STEP_NAME}}</div>
+        <input id="name" type="text" maxlength="128" placeholder="{{NAME_PLACEHOLDER}}" autocomplete="off">
+      </div>
+
+      <button id="send" type="button" class="btn primary" disabled>{{SEND}}</button>
+      <div id="err" class="err"></div>
+    </div>
+
+    <div id="import-ok" class="result">
+      <div class="result-title">{{OK_TITLE}}</div>
+      <div class="result-sub">{{OK_SUB}}</div>
+      <button id="again" type="button" class="btn ghost">{{AGAIN}}</button>
+    </div>
+  </section>
+
+  <section id="panel-export" class="panel">
+    {{EXPORT_PANEL}}
+  </section>
+
+  <div class="foot">{{FOOTER}}</div>
+</main>
+<script>
+const MSG={pickTitle:"{{JS_PICK_TITLE}}",pickSub:"{{JS_PICK_SUB}}",reselect:"{{JS_RESELECT}}",errSize:"{{JS_ERR_SIZE}}",sending:"{{JS_SENDING}}",errSend:"{{JS_ERR_SEND}}",send:"{{JS_SEND}}"};
+const tabs=document.querySelectorAll('.seg button');
+tabs.forEach(btn=>btn.onclick=()=>{
+  tabs.forEach(b=>{b.classList.remove('active');b.setAttribute('aria-selected','false');});
+  btn.classList.add('active');btn.setAttribute('aria-selected','true');
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('panel-'+btn.dataset.tab).classList.add('active');
+});
+const fileInput=document.getElementById('file'),nameInput=document.getElementById('name'),
+      titleEl=document.getElementById('file-title'),subEl=document.getElementById('file-sub'),
+      sendBtn=document.getElementById('send'),errEl=document.getElementById('err'),
+      formCard=document.getElementById('import-form-card'),okCard=document.getElementById('import-ok'),
+      againBtn=document.getElementById('again');
+function fmtSize(n){return n>=1048576?(n/1048576).toFixed(2)+' MB':Math.max(1,Math.round(n/1024))+' KB';}
+function stripExt(s){return s.replace(/\.(m3u8?|txt)$/i,'').trim();}
+fileInput.onchange=()=>{
+  errEl.classList.remove('show');
+  const f=fileInput.files&&fileInput.files[0];
+  if(!f){titleEl.textContent=MSG.pickTitle;subEl.textContent=MSG.pickSub;sendBtn.disabled=true;return;}
+  titleEl.textContent=f.name;
+  subEl.textContent=fmtSize(f.size)+' · '+MSG.reselect;
+  if(!nameInput.value.trim())nameInput.value=stripExt(f.name);
+  sendBtn.disabled=false;
+};
+sendBtn.onclick=async()=>{
+  const f=fileInput.files&&fileInput.files[0];
+  if(!f)return;
+  errEl.classList.remove('show');
+  if(!f.size||f.size>8388608){errEl.textContent=MSG.errSize;errEl.classList.add('show');return;}
+  sendBtn.disabled=true;sendBtn.textContent=MSG.sending;
+  try{
+    const headers={'X-IPTV':'upload'};
+    const label=(nameInput.value.trim()||stripExt(f.name)).slice(0,128);
+    if(label)headers['X-IPTV-Name']=encodeURIComponent(label);
+    const r=await fetch(location.pathname,{method:'POST',body:f,headers});
+    if(!r.ok)throw Error();
+    formCard.style.display='none';okCard.classList.add('show');
+  }catch{
+    errEl.textContent=MSG.errSend;errEl.classList.add('show');
+    sendBtn.disabled=false;
+  }finally{
+    sendBtn.textContent=MSG.send;
+  }
+};
+againBtn.onclick=()=>{
+  okCard.classList.remove('show');formCard.style.display='block';
+  fileInput.value='';nameInput.value='';
+  titleEl.textContent=MSG.pickTitle;subEl.textContent=MSG.pickSub;
+  sendBtn.disabled=true;
+};
+</script>
+</body>
+</html>

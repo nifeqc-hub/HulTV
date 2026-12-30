@@ -1,0 +1,484 @@
+{
+  "schema_version": 1,
+  "models": [
+    {
+      "id": "remote_openai_audio",
+      "name": "LAN / OpenAI Audio API",
+      "execution": "remote_api",
+      "backend": "remote_openai_chat_audio",
+      "platforms": [
+        "tvos",
+        "android"
+      ],
+      "min_ram_gb": 0,
+      "min_ram_with_local_nmt_gb": 0,
+      "size_mb": 0,
+      "languages": [
+        "zh",
+        "ja",
+        "en",
+        "es",
+        "ko",
+        "fr",
+        "de",
+        "it"
+      ],
+      "supports_auto_language": true,
+      "streaming": false,
+      "window_min_ms": 1600,
+      "window_max_ms": 3200,
+      "priority": 100
+    },
+    {
+      "id": "remote_dashscope_qwen_asr",
+      "name": "DashScope Qwen3-ASR API",
+      "execution": "remote_api",
+      "backend": "remote_dashscope",
+      "platforms": [
+        "tvos",
+        "android"
+      ],
+      "min_ram_gb": 0,
+      "min_ram_with_local_nmt_gb": 0,
+      "size_mb": 0,
+      "languages": [
+        "zh",
+        "ja",
+        "en",
+        "es",
+        "ko",
+        "fr",
+        "de",
+        "it"
+      ],
+      "supports_auto_language": true,
+      "streaming": false,
+      "window_min_ms": 1600,
+      "window_max_ms": 3200,
+      "priority": 98
+    },
+    {
+      "id": "cohere_2b_coreml",
+      "name": "Cohere Transcribe 2 (2B ANE)",
+      "execution": "local",
+      "backend": "coreml_ane",
+      "platforms": [
+        "tvos"
+      ],
+      "min_ram_gb": 8,
+      "min_ram_with_local_nmt_gb": 8,
+      "size_mb": 3900,
+      "languages": [
+        "zh",
+        "ja",
+        "en",
+        "es",
+        "ko",
+        "fr",
+        "de",
+        "it"
+      ],
+      "supports_auto_language": true,
+      "streaming": false,
+      "window_min_ms": 1600,
+      "window_max_ms": 3200,
+      "priority": 97
+    },
+    {
+      "id": "cohere_nano_coreml",
+      "name": "Cohere Transcribe 2 Nano (ANE)",
+      "execution": "local",
+      "backend": "coreml_ane",
+      "platforms": [
+        "tvos"
+      ],
+      "min_ram_gb": 4,
+      "min_ram_with_local_nmt_gb": 4,
+      "size_mb": 602,
+      "languages": [
+        "zh",
+        "ja",
+        "en",
+        "es",
+        "ko",
+        "fr",
+        "de",
+        "it"
+      ],
+      "supports_auto_language": true,
+      "streaming": false,
+      "window_min_ms": 1600,
+      "window_max_ms": 3200,
+      "priority": 95
+    },
+    {
+      "id": "qwen3_asr_17b_q8_gguf",
+      "name": "Qwen3-ASR 1.7B Q8 (GGUF)",
+      "execution": "local",
+      "backend": "gguf_audio",
+      "platforms": [
+        "tvos",
+        "android"
+      ],
+      "min_ram_gb": 6,
+      "min_ram_with_local_nmt_gb": 8,
+      "size_mb": 2404,
+      "languages": [
+        "zh",
+        "ja",
+        "en",
+        "es",
+        "ko",
+        "fr",
+        "de",
+        "it"
+      ],
+      "supports_auto_language": true,
+      "streaming": false,
+      "window_min_ms": 1600,
+      "window_max_ms": 3200,
+      "priority": 90,
+      "default_visible": false,
+      "model_file": "Qwen3-ASR-1.7B-Q8_0.gguf",
+      "mmproj_file": "mmproj-Qwen3-ASR-1.7B-Q8_0.gguf",
+      "model_size": 2165035232,
+      "mmproj_size": 355709376,
+      "model_url": "https://huggingface.co/ggml-org/Qwen3-ASR-1.7B-GGUF/resolve/main/Qwen3-ASR-1.7B-Q8_0.gguf",
+      "mmproj_url": "https://huggingface.co/ggml-org/Qwen3-ASR-1.7B-GGUF/resolve/main/mmproj-Qwen3-ASR-1.7B-Q8_0.gguf"
+    },
+    {
+      "id": "rumble_2_flash_gguf",
+      "name": "Rumble 2 Flash Q5 (GGUF)",
+      "execution": "local",
+      "backend": "gguf_audio",
+      "platforms": [
+        "tvos",
+        "android"
+      ],
+      "min_ram_gb": 4,
+      "min_ram_with_local_nmt_gb": 4,
+      "size_mb": 475,
+      "languages": [
+        "zh",
+        "ja",
+        "en",
+        "es",
+        "ko",
+        "fr",
+        "de",
+        "it"
+      ],
+      "supports_auto_language": true,
+      "streaming": false,
+      "window_min_ms": 1600,
+      "window_max_ms": 3200,
+      "priority": 88,
+      "default_visible": true,
+      "model_file": "Rumble-2-Flash-AD-Q5_K_M.gguf",
+      "mmproj_file": "mmproj-Rumble-2-Flash-Q8_0.gguf",
+      "model_size": 283424640,
+      "mmproj_size": 214393024,
+      "model_url": "https://huggingface.co/AtomicChat/Rumble-2-Flash-GGUF/resolve/main/Rumble-2-Flash-AD-Q5_K_M.gguf",
+      "mmproj_url": "https://huggingface.co/AtomicChat/Rumble-2-Flash-GGUF/resolve/main/mmproj-Rumble-2-Flash-Q8_0.gguf"
+    },
+    {
+      "id": "qwen3_asr_06b_q4_gguf",
+      "name": "Qwen3-ASR 0.6B Q4 (GGUF)",
+      "execution": "local",
+      "backend": "gguf_audio",
+      "platforms": [
+        "tvos",
+        "android"
+      ],
+      "min_ram_gb": 4,
+      "min_ram_with_local_nmt_gb": 4,
+      "size_mb": 666,
+      "languages": [
+        "zh",
+        "ja",
+        "en",
+        "es",
+        "ko",
+        "fr",
+        "de",
+        "it"
+      ],
+      "supports_auto_language": true,
+      "streaming": false,
+      "window_min_ms": 2400,
+      "window_max_ms": 4000,
+      "priority": 86
+    },
+    {
+      "id": "qwen3_asr_06b_q8_gguf",
+      "name": "Qwen3-ASR 0.6B Q8 (GGUF)",
+      "execution": "local",
+      "backend": "gguf_audio",
+      "platforms": [
+        "tvos",
+        "android"
+      ],
+      "min_ram_gb": 4,
+      "min_ram_with_local_nmt_gb": 4,
+      "size_mb": 971,
+      "languages": [
+        "zh",
+        "ja",
+        "en",
+        "es",
+        "ko",
+        "fr",
+        "de",
+        "it"
+      ],
+      "supports_auto_language": true,
+      "streaming": false,
+      "window_min_ms": 1600,
+      "window_max_ms": 3200,
+      "priority": 84,
+      "default_visible": true,
+      "model_file": "Qwen3-ASR-0.6B-Q8_0.gguf",
+      "mmproj_file": "mmproj-Qwen3-ASR-0.6B-Q8_0.gguf",
+      "model_size": 804749536,
+      "mmproj_size": 214392544,
+      "model_url": "https://huggingface.co/ggml-org/Qwen3-ASR-0.6B-GGUF/resolve/main/Qwen3-ASR-0.6B-Q8_0.gguf",
+      "mmproj_url": "https://huggingface.co/ggml-org/Qwen3-ASR-0.6B-GGUF/resolve/main/mmproj-Qwen3-ASR-0.6B-Q8_0.gguf"
+    },
+    {
+      "id": "cohere_nano_onnx",
+      "name": "Cohere Transcribe 2 Nano (ONNX)",
+      "execution": "local",
+      "backend": "onnx_asr",
+      "platforms": [
+        "android"
+      ],
+      "min_ram_gb": 6,
+      "min_ram_with_local_nmt_gb": 6,
+      "size_mb": 520,
+      "languages": [
+        "zh",
+        "ja",
+        "en",
+        "es",
+        "ko",
+        "fr",
+        "de",
+        "it"
+      ],
+      "supports_auto_language": true,
+      "streaming": false,
+      "window_min_ms": 1600,
+      "window_max_ms": 3200,
+      "priority": 85
+    },
+    {
+      "id": "parakeet_tdt_v3_onnx",
+      "name": "Parakeet TDT v3 (ONNX)",
+      "execution": "local",
+      "backend": "onnx_asr",
+      "platforms": [
+        "android"
+      ],
+      "min_ram_gb": 4,
+      "min_ram_with_local_nmt_gb": 4,
+      "size_mb": 640,
+      "languages": [
+        "en",
+        "es",
+        "fr",
+        "de",
+        "it"
+      ],
+      "supports_auto_language": false,
+      "streaming": false,
+      "window_min_ms": 1600,
+      "window_max_ms": 3200,
+      "priority": 82
+    },
+    {
+      "id": "parakeet_tdt_v3_coreml",
+      "name": "Parakeet TDT v3 (Core ML)",
+      "execution": "local",
+      "backend": "coreml_ane",
+      "platforms": [
+        "tvos"
+      ],
+      "min_ram_gb": 4,
+      "min_ram_with_local_nmt_gb": 4,
+      "size_mb": 640,
+      "languages": [
+        "en",
+        "es",
+        "fr",
+        "de",
+        "it"
+      ],
+      "supports_auto_language": false,
+      "streaming": false,
+      "window_min_ms": 1600,
+      "window_max_ms": 3200,
+      "priority": 82
+    },
+    {
+      "id": "moonshine_v2_onnx",
+      "name": "Moonshine v2 Streaming (ONNX)",
+      "execution": "local",
+      "backend": "onnx_asr",
+      "platforms": [
+        "android",
+        "tvos"
+      ],
+      "min_ram_gb": 2,
+      "min_ram_with_local_nmt_gb": 2,
+      "size_mb": 245,
+      "languages": [
+        "en",
+        "es"
+      ],
+      "supports_auto_language": false,
+      "streaming": true,
+      "window_min_ms": 1600,
+      "window_max_ms": 3200,
+      "priority": 78
+    },
+    {
+      "id": "nemotron_35_coreml",
+      "name": "Nemotron 3.5 Lite (ANE Windowed)",
+      "execution": "local",
+      "integration_mode": "external_window",
+      "backend": "coreml_ane",
+      "platforms": [
+        "tvos"
+      ],
+      "min_ram_gb": 4,
+      "min_ram_with_local_nmt_gb": 4,
+      "size_mb": 664,
+      "languages": [
+        "en",
+        "es",
+        "fr",
+        "de",
+        "it",
+        "ko",
+        "zh",
+        "ja"
+      ],
+      "supports_auto_language": true,
+      "streaming": true,
+      "window_min_ms": 560,
+      "window_max_ms": 3200,
+      "priority": 76
+    },
+    {
+      "id": "whisper_turbo",
+      "name": "Whisper Large-v3-Turbo Q5",
+      "execution": "local",
+      "backend": "whisper_cpp",
+      "platforms": [
+        "tvos",
+        "android"
+      ],
+      "min_ram_gb": 4,
+      "min_ram_with_local_nmt_gb": 4,
+      "size_mb": 574,
+      "languages": [
+        "zh",
+        "ja",
+        "en",
+        "es",
+        "ko",
+        "fr",
+        "de",
+        "it"
+      ],
+      "supports_auto_language": true,
+      "streaming": false,
+      "window_min_ms": 1600,
+      "window_max_ms": 3200,
+      "priority": 70
+    },
+    {
+      "id": "whisper_small",
+      "name": "Whisper Small Q5",
+      "execution": "local",
+      "backend": "whisper_cpp",
+      "platforms": [
+        "tvos",
+        "android"
+      ],
+      "min_ram_gb": 3,
+      "min_ram_with_local_nmt_gb": 3,
+      "size_mb": 190,
+      "languages": [
+        "zh",
+        "ja",
+        "en",
+        "es",
+        "ko",
+        "fr",
+        "de",
+        "it"
+      ],
+      "supports_auto_language": true,
+      "streaming": false,
+      "window_min_ms": 1600,
+      "window_max_ms": 3200,
+      "priority": 60
+    },
+    {
+      "id": "whisper_base",
+      "name": "Whisper Base Q5",
+      "execution": "local",
+      "backend": "whisper_cpp",
+      "platforms": [
+        "tvos",
+        "android"
+      ],
+      "min_ram_gb": 1,
+      "min_ram_with_local_nmt_gb": 1,
+      "size_mb": 60,
+      "languages": [
+        "zh",
+        "ja",
+        "en",
+        "es",
+        "ko",
+        "fr",
+        "de",
+        "it"
+      ],
+      "supports_auto_language": true,
+      "streaming": false,
+      "window_min_ms": 1600,
+      "window_max_ms": 3200,
+      "priority": 50
+    },
+    {
+      "id": "whisper_tiny",
+      "name": "Whisper Tiny Q5",
+      "execution": "local",
+      "backend": "whisper_cpp",
+      "platforms": [
+        "android"
+      ],
+      "min_ram_gb": 1,
+      "min_ram_with_local_nmt_gb": 1,
+      "size_mb": 32,
+      "languages": [
+        "zh",
+        "ja",
+        "en",
+        "es",
+        "ko",
+        "fr",
+        "de",
+        "it"
+      ],
+      "supports_auto_language": true,
+      "streaming": false,
+      "window_min_ms": 1600,
+      "window_max_ms": 3200,
+      "priority": 40
+    }
+  ]
+}

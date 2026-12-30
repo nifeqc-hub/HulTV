@@ -1,0 +1,5610 @@
+[
+  {
+    "key": "builtin.cn.cctv.paid.health",
+    "name": "卫生健康",
+    "aliases": [
+      "CCTV-Health",
+      "CCTV卫生健康",
+      "CCTV健康",
+      "央视健康",
+      "央视卫生健康",
+      "CCTV卫生健康频道",
+      "卫生健康频道",
+      "CCTV Health Channel",
+      "CCTV健康频道",
+      "CCTV衞生健康"
+    ],
+    "region": "中国大陆",
+    "group": "生活",
+    "provider": "央视"
+  },
+  {
+    "key": "builtin.cn.cctv.paid.soccer",
+    "name": "风云足球",
+    "aliases": [
+      "CCTV-Storm Football",
+      "CCTV风云足球",
+      "央视风云足球"
+    ],
+    "region": "中国大陆",
+    "group": "体育",
+    "provider": "央视"
+  },
+  {
+    "key": "builtin.cn.cctv.paid.music",
+    "name": "风云音乐",
+    "aliases": [
+      "CCTV-Storm Music",
+      "CCTV风云音乐",
+      "央视风云音乐"
+    ],
+    "region": "中国大陆",
+    "group": "音乐",
+    "provider": "央视"
+  },
+  {
+    "key": "builtin.cn.cctv.paid.weapon",
+    "name": "兵器科技",
+    "aliases": [
+      "CCTV-Weapon & Technology",
+      "CCTV兵器科技"
+    ],
+    "region": "中国大陆",
+    "group": "国防军事",
+    "provider": "央视"
+  },
+  {
+    "key": "builtin.cn.cctv.paid.geography",
+    "name": "世界地理",
+    "aliases": [
+      "CCTV-World Geography",
+      "CCTV世界地理"
+    ],
+    "region": "中国大陆",
+    "group": "纪实",
+    "provider": "央视"
+  },
+  {
+    "key": "builtin.cn.cctv.paid.fashion",
+    "name": "女性时尚",
+    "aliases": [
+      "CCTV-Women's Fashion",
+      "CCTV女性时尚"
+    ],
+    "region": "中国大陆",
+    "group": "生活",
+    "provider": "央视"
+  },
+  {
+    "key": "builtin.cn.cctv.paid.billiards",
+    "name": "央视台球",
+    "aliases": [
+      "CCTV-Billiards",
+      "CCTV台球"
+    ],
+    "region": "中国大陆",
+    "group": "体育",
+    "provider": "央视"
+  },
+  {
+    "key": "builtin.cn.cctv.paid.culture",
+    "name": "央视文化精品",
+    "aliases": [
+      "CCTV-Culture of Quality",
+      "CCTV文化精品"
+    ],
+    "region": "中国大陆",
+    "group": "文化",
+    "provider": "央视"
+  },
+  {
+    "key": "builtin.cn.cctv.paid.guide",
+    "name": "电视指南",
+    "aliases": [
+      "CCTV-TV Guide",
+      "CCTV电视指南"
+    ],
+    "region": "中国大陆",
+    "group": "综合",
+    "provider": "央视"
+  },
+  {
+    "key": "builtin.cn.cctv.paid.story",
+    "name": "老故事",
+    "aliases": [
+      "CCTV老故事"
+    ],
+    "region": "中国大陆",
+    "group": "纪实",
+    "provider": "央视"
+  },
+  {
+    "key": "builtin.cn.cctv.paid.discovery",
+    "name": "发现之旅",
+    "aliases": [
+      "CCTV发现之旅"
+    ],
+    "region": "中国大陆",
+    "group": "纪实",
+    "provider": "央视"
+  },
+  {
+    "key": "builtin.special.7122471c5fc1fafe",
+    "name": "上海新闻综合",
+    "aliases": [
+      "上海·新闻综合",
+      "上海新闻综合频道",
+      "上视新闻综合"
+    ],
+    "region": "中国大陆",
+    "group": "上海地方台",
+    "position": 10
+  },
+  {
+    "key": "builtin.special.ad22231537528d36",
+    "name": "上海都市",
+    "aliases": [
+      "上海·都市",
+      "上海都市频道"
+    ],
+    "region": "中国大陆",
+    "group": "上海地方台",
+    "position": 20
+  },
+  {
+    "key": "builtin.special.997d967c58af50b4",
+    "name": "上海新纪实",
+    "aliases": [
+      "上海·新纪实",
+      "上海新纪实频道"
+    ],
+    "region": "中国大陆",
+    "group": "上海地方台",
+    "position": 60
+  },
+  {
+    "key": "builtin.special.4a7717f4eb8f4402",
+    "name": "上海魔都眼",
+    "aliases": [
+      "上海·魔都眼",
+      "上海魔都眼频道",
+      "魔都眼"
+    ],
+    "region": "中国大陆",
+    "group": "上海地方台"
+  },
+  {
+    "key": "builtin.special.c7943fac99a6c03c",
+    "name": "上海掌点财经",
+    "aliases": [
+      "上海·掌点财经",
+      "上海掌点财经频道"
+    ],
+    "region": "中国大陆",
+    "group": "上海地方台",
+    "position": 100
+  },
+  {
+    "key": "builtin.special.e3d7ebdbf1585d8c",
+    "name": "上海爱上海",
+    "aliases": [
+      "上海·爱上海",
+      "上海爱上海频道"
+    ],
+    "region": "中国大陆",
+    "group": "上海地方台"
+  },
+  {
+    "key": "builtin.special.3f2c27ec8c285490",
+    "name": "上海东方影视",
+    "aliases": [
+      "上海·东方影视",
+      "上海东方影视频道",
+      "东方影视",
+      "上视东方影视"
+    ],
+    "region": "中国大陆",
+    "group": "上海地方台",
+    "position": 50
+  },
+  {
+    "key": "builtin.special.87a1043bcfdacd19",
+    "name": "上海东方购物",
+    "aliases": [
+      "上海·东方购物",
+      "上海东方购物频道",
+      "东方购物"
+    ],
+    "region": "中国大陆",
+    "group": "上海地方台"
+  },
+  {
+    "key": "builtin.special.c3030aadacc1fe2c",
+    "name": "广东少儿",
+    "aliases": [
+      "广东·少儿",
+      "广东少儿频道",
+      "广东少儿1",
+      "广东少儿2"
+    ],
+    "region": "中国大陆",
+    "group": "广东地方台",
+    "position": 70
+  },
+  {
+    "key": "builtin.special.e6028d57aae05bd9",
+    "name": "广东影视",
+    "aliases": [
+      "广东·影视",
+      "广东影视频道",
+      "广东影视1",
+      "广东影视2"
+    ],
+    "region": "中国大陆",
+    "group": "广东地方台",
+    "position": 60
+  },
+  {
+    "key": "builtin.special.17cc402cd9c54fdd",
+    "name": "广东4K",
+    "aliases": [
+      "广东·4K",
+      "广东4K频道",
+      "广东4K超高清",
+      "广东4K超高清1",
+      "广东4K超高清2"
+    ],
+    "region": "中国大陆",
+    "group": "广东地方台",
+    "position": 80
+  },
+  {
+    "key": "builtin.special.9d8e88ebca5636d0",
+    "name": "广东经济",
+    "aliases": [
+      "广东·经济",
+      "广东经济频道"
+    ],
+    "region": "中国大陆",
+    "group": "广东地方台",
+    "position": 40
+  },
+  {
+    "key": "builtin.special.eccf6d3ce92a9b6c",
+    "name": "广东新闻",
+    "aliases": [
+      "广东·新闻",
+      "广东新闻频道",
+      "广东新闻1",
+      "广东新闻2"
+    ],
+    "region": "中国大陆",
+    "group": "广东地方台",
+    "position": 20
+  },
+  {
+    "key": "builtin.special.4d3465750d277a24",
+    "name": "广东民生",
+    "aliases": [
+      "广东·民生",
+      "广东民生频道",
+      "广东民生1",
+      "广东民生2"
+    ],
+    "region": "中国大陆",
+    "group": "广东地方台",
+    "position": 50
+  },
+  {
+    "key": "builtin.special.6b57daad1e292961",
+    "name": "广东岭南戏曲",
+    "aliases": [
+      "广东·岭南戏曲",
+      "广东岭南戏曲频道"
+    ],
+    "region": "中国大陆",
+    "group": "广东地方台"
+  },
+  {
+    "key": "builtin.special.b5c523a09e5fc2aa",
+    "name": "江苏城市",
+    "aliases": [
+      "江苏·城市",
+      "江苏城市频道"
+    ],
+    "region": "中国大陆",
+    "group": "江苏地方台",
+    "position": 10
+  },
+  {
+    "key": "builtin.special.ca1dcae669e31f5a",
+    "name": "江苏国际",
+    "aliases": [
+      "江苏·国际",
+      "江苏国际频道"
+    ],
+    "region": "中国大陆",
+    "group": "江苏地方台",
+    "position": 50
+  },
+  {
+    "key": "builtin.special.694e2d34503e6e01",
+    "name": "江苏教育",
+    "aliases": [
+      "江苏·教育",
+      "江苏教育频道"
+    ],
+    "region": "中国大陆",
+    "group": "江苏地方台",
+    "position": 40
+  },
+  {
+    "key": "builtin.special.d5823e028886b8a6",
+    "name": "江苏影视",
+    "aliases": [
+      "江苏·影视",
+      "江苏影视频道"
+    ],
+    "region": "中国大陆",
+    "group": "江苏地方台",
+    "position": 30
+  },
+  {
+    "key": "builtin.special.30de9397c9ea7926",
+    "name": "江苏综艺",
+    "aliases": [
+      "江苏·综艺",
+      "江苏综艺频道"
+    ],
+    "region": "中国大陆",
+    "group": "江苏地方台",
+    "position": 20
+  },
+  {
+    "key": "builtin.special.a50e75f6dd473410",
+    "name": "湖北综合",
+    "aliases": [
+      "湖北·综合",
+      "湖北综合频道"
+    ],
+    "region": "中国大陆",
+    "group": "湖北地方台"
+  },
+  {
+    "key": "builtin.special.8ef1d83a2c1597c0",
+    "name": "湖北经视",
+    "aliases": [
+      "湖北·经视",
+      "湖北经视频道"
+    ],
+    "region": "中国大陆",
+    "group": "湖北地方台"
+  },
+  {
+    "key": "builtin.special.ae912bb61358ea1e",
+    "name": "湖北教育",
+    "aliases": [
+      "湖北·教育",
+      "湖北教育频道"
+    ],
+    "region": "中国大陆",
+    "group": "湖北地方台"
+  },
+  {
+    "key": "builtin.special.8a9fc676fc4d58c1",
+    "name": "湖北影视",
+    "aliases": [
+      "湖北·影视",
+      "湖北影视频道"
+    ],
+    "region": "中国大陆",
+    "group": "湖北地方台"
+  },
+  {
+    "key": "builtin.special.0cef84c5ea775602",
+    "name": "湖北生活",
+    "aliases": [
+      "湖北·生活",
+      "湖北生活频道"
+    ],
+    "region": "中国大陆",
+    "group": "湖北地方台"
+  },
+  {
+    "key": "builtin.special.9598210ffc420093",
+    "name": "湖北公共新闻",
+    "aliases": [
+      "湖北·公共新闻",
+      "湖北公共新闻频道"
+    ],
+    "region": "中国大陆",
+    "group": "湖北地方台"
+  },
+  {
+    "key": "builtin.special.762c81a566774a5a",
+    "name": "湖北垄上",
+    "aliases": [
+      "湖北·垄上",
+      "湖北垄上频道",
+      "湖北·垄上频道"
+    ],
+    "region": "中国大陆",
+    "group": "湖北地方台"
+  },
+  {
+    "key": "builtin.special.667fd1aac5040b96",
+    "name": "广西综艺旅游",
+    "aliases": [
+      "广西·综艺旅游",
+      "广西综艺旅游频道",
+      "Guangxi Variety & Travel Channel"
+    ],
+    "region": "中国大陆",
+    "group": "广西地方台",
+    "position": 30
+  },
+  {
+    "key": "builtin.special.6501c613d533df84",
+    "name": "广西都市",
+    "aliases": [
+      "广西·都市",
+      "广西都市频道"
+    ],
+    "region": "中国大陆",
+    "group": "广西地方台",
+    "position": 20
+  },
+  {
+    "key": "builtin.special.564cf61d2a0a7fad",
+    "name": "广西影视",
+    "aliases": [
+      "广西·影视",
+      "广西影视频道"
+    ],
+    "region": "中国大陆",
+    "group": "广西地方台"
+  },
+  {
+    "key": "builtin.special.78704b67c12b5675",
+    "name": "广西新闻",
+    "aliases": [
+      "广西·新闻",
+      "广西新闻频道"
+    ],
+    "region": "中国大陆",
+    "group": "广西地方台",
+    "position": 10
+  },
+  {
+    "key": "builtin.special.82dedf169e27779d",
+    "name": "广西国际",
+    "aliases": [
+      "广西·国际",
+      "广西国际频道"
+    ],
+    "region": "中国大陆",
+    "group": "广西地方台"
+  },
+  {
+    "key": "builtin.special.471c0b885c6c15c2",
+    "name": "广西乐思购",
+    "aliases": [
+      "广西·乐思购",
+      "广西乐思购频道"
+    ],
+    "region": "中国大陆",
+    "group": "广西地方台"
+  },
+  {
+    "key": "builtin.special.8fe027d7d5dbf8fd",
+    "name": "广西移动数字",
+    "aliases": [
+      "广西·移动数字",
+      "广西移动数字频道"
+    ],
+    "region": "中国大陆",
+    "group": "广西地方台"
+  },
+  {
+    "key": "builtin.special.cc295c25a921bb3c",
+    "name": "黑龙江文体",
+    "aliases": [
+      "黑龙江·文体",
+      "黑龙江文体频道"
+    ],
+    "region": "中国大陆",
+    "group": "黑龙江地方台"
+  },
+  {
+    "key": "builtin.special.726e5bb1328a8cfd",
+    "name": "黑龙江都市",
+    "aliases": [
+      "黑龙江·都市",
+      "黑龙江都市频道"
+    ],
+    "region": "中国大陆",
+    "group": "黑龙江地方台"
+  },
+  {
+    "key": "builtin.special.0300672f57f6d517",
+    "name": "黑龙江新闻法治",
+    "aliases": [
+      "黑龙江·新闻法治",
+      "黑龙江新闻法治频道"
+    ],
+    "region": "中国大陆",
+    "group": "黑龙江地方台"
+  },
+  {
+    "key": "builtin.special.ca9889ac71ab6d8d",
+    "name": "黑龙江影视",
+    "aliases": [
+      "黑龙江·影视",
+      "黑龙江影视频道"
+    ],
+    "region": "中国大陆",
+    "group": "黑龙江地方台"
+  },
+  {
+    "key": "builtin.special.e69286ebcaf644ad",
+    "name": "黑龙江农业科教",
+    "aliases": [
+      "黑龙江·农业科教",
+      "黑龙江农业科教频道"
+    ],
+    "region": "中国大陆",
+    "group": "黑龙江地方台"
+  },
+  {
+    "key": "builtin.special.36ed23e3a65f655b",
+    "name": "黑龙江少儿",
+    "aliases": [
+      "黑龙江·少儿",
+      "黑龙江少儿频道"
+    ],
+    "region": "中国大陆",
+    "group": "黑龙江地方台"
+  },
+  {
+    "key": "builtin.special.6b2ccc9a4f3ceb48",
+    "name": "浙江钱江",
+    "aliases": [
+      "浙江·钱江",
+      "浙江钱江频道",
+      "钱江都市",
+      "浙江钱江都市",
+      "浙江钱江都市频道"
+    ],
+    "region": "中国大陆",
+    "group": "浙江地方台",
+    "position": 10
+  },
+  {
+    "key": "builtin.special.23b6ee28dbc1e99f",
+    "name": "浙江经济生活",
+    "aliases": [
+      "浙江·经济生活",
+      "浙江经济生活频道"
+    ],
+    "region": "中国大陆",
+    "group": "浙江地方台",
+    "position": 30
+  },
+  {
+    "key": "builtin.special.b8554da9bc61d906",
+    "name": "浙江科教",
+    "aliases": [
+      "浙江·科教",
+      "浙江科教频道",
+      "浙江教科影视",
+      "浙江教科影视频道"
+    ],
+    "region": "中国大陆",
+    "group": "浙江地方台",
+    "position": 50
+  },
+  {
+    "key": "builtin.special.c93b6d4936e7d63b",
+    "name": "浙江民生",
+    "aliases": [
+      "浙江·民生",
+      "浙江民生频道",
+      "浙江民生休闲",
+      "民生休闲",
+      "浙江民生休闲频道"
+    ],
+    "region": "中国大陆",
+    "group": "浙江地方台",
+    "position": 40
+  },
+  {
+    "key": "builtin.special.b27312d9c522cea6",
+    "name": "浙江新闻",
+    "aliases": [
+      "浙江·新闻",
+      "浙江新闻频道"
+    ],
+    "region": "中国大陆",
+    "group": "浙江地方台",
+    "position": 20
+  },
+  {
+    "key": "builtin.special.43f9c2ce130fc6e3",
+    "name": "浙江少儿",
+    "aliases": [
+      "浙江·少儿",
+      "浙江少儿频道"
+    ],
+    "region": "中国大陆",
+    "group": "浙江地方台"
+  },
+  {
+    "key": "builtin.special.aa3ae5929f91caef",
+    "name": "浙江国际",
+    "aliases": [
+      "浙江·国际",
+      "浙江国际频道",
+      "Zhejiang International Channel"
+    ],
+    "region": "中国大陆",
+    "group": "浙江地方台"
+  },
+  {
+    "key": "builtin.special.c741ffdcc47c2196",
+    "name": "浙江好易购",
+    "aliases": [
+      "浙江·好易购",
+      "浙江好易购频道"
+    ],
+    "region": "中国大陆",
+    "group": "浙江地方台"
+  },
+  {
+    "key": "builtin.special.f284d6949770d75b",
+    "name": "浙江之江纪录",
+    "aliases": [
+      "浙江之江记录",
+      "浙江·之江记录",
+      "浙江之江记录频道",
+      "之江纪录"
+    ],
+    "region": "中国大陆",
+    "group": "浙江地方台"
+  },
+  {
+    "key": "builtin.special.a2c5dc07d50d3686",
+    "name": "吉林生活",
+    "aliases": [
+      "吉林·生活",
+      "吉林生活频道",
+      "Jilin Lifestyle Channel"
+    ],
+    "region": "中国大陆",
+    "group": "吉林地方台",
+    "position": 30
+  },
+  {
+    "key": "builtin.special.785743aa0ad069ce",
+    "name": "吉林综艺文化",
+    "aliases": [
+      "吉林·综艺文化",
+      "吉林综艺文化频道",
+      "吉林综艺",
+      "吉林·综艺",
+      "吉林综艺频道"
+    ],
+    "region": "中国大陆",
+    "group": "吉林地方台"
+  },
+  {
+    "key": "builtin.special.c235a1d07151f8c5",
+    "name": "吉林乡村",
+    "aliases": [
+      "吉林·乡村",
+      "吉林乡村频道",
+      "Jilin Rural Channel"
+    ],
+    "region": "中国大陆",
+    "group": "吉林地方台"
+  },
+  {
+    "key": "builtin.special.bb51ca8d0ace5c23",
+    "name": "吉林影视",
+    "aliases": [
+      "吉林·影视",
+      "吉林影视频道",
+      "Jilin Movie Channel"
+    ],
+    "region": "中国大陆",
+    "group": "吉林地方台"
+  },
+  {
+    "key": "builtin.special.5a3af42b252ac8a8",
+    "name": "吉林都市",
+    "aliases": [
+      "吉林·都市",
+      "吉林都市频道",
+      "Jilin City Channel"
+    ],
+    "region": "中国大陆",
+    "group": "吉林地方台",
+    "position": 10
+  },
+  {
+    "key": "builtin.special.6dbaf23e7c4912e9",
+    "name": "吉林公共",
+    "aliases": [
+      "吉林·公共",
+      "吉林公共频道"
+    ],
+    "region": "中国大陆",
+    "group": "吉林地方台",
+    "position": 20
+  },
+  {
+    "key": "builtin.special.eba43add841aa004",
+    "name": "福建综合",
+    "aliases": [
+      "福建·综合",
+      "福建综合频道"
+    ],
+    "region": "中国大陆",
+    "group": "福建地方台"
+  },
+  {
+    "key": "builtin.special.0d7179440732cd5d",
+    "name": "福建新闻",
+    "aliases": [
+      "福建·新闻",
+      "福建新闻频道"
+    ],
+    "region": "中国大陆",
+    "group": "福建地方台"
+  },
+  {
+    "key": "builtin.special.2f31e745cffd9796",
+    "name": "福建电视剧",
+    "aliases": [
+      "福建·电视剧",
+      "福建电视剧频道"
+    ],
+    "region": "中国大陆",
+    "group": "福建地方台"
+  },
+  {
+    "key": "builtin.special.7a7e9b9d6bf0b2a0",
+    "name": "福建文旅·体育",
+    "aliases": [
+      "福建·文旅·体育",
+      "福建文旅·体育频道",
+      "福建文旅体育"
+    ],
+    "region": "中国大陆",
+    "group": "福建地方台"
+  },
+  {
+    "key": "builtin.special.0fe4b5b3b342e2d2",
+    "name": "福建少儿",
+    "aliases": [
+      "福建·少儿",
+      "福建少儿频道",
+      "Fujian Children's Channel"
+    ],
+    "region": "中国大陆",
+    "group": "福建地方台"
+  },
+  {
+    "key": "builtin.special.f535510051aedec1",
+    "name": "福建教育",
+    "aliases": [
+      "福建·教育",
+      "福建教育频道"
+    ],
+    "region": "中国大陆",
+    "group": "福建地方台"
+  },
+  {
+    "key": "builtin.special.e735f69ab1a14536",
+    "name": "河南都市",
+    "aliases": [
+      "河南·都市",
+      "河南都市频道"
+    ],
+    "region": "中国大陆",
+    "group": "河南地方台",
+    "position": 20
+  },
+  {
+    "key": "builtin.special.e8519e2e3a5d175c",
+    "name": "河南民生",
+    "aliases": [
+      "河南·民生",
+      "河南民生频道"
+    ],
+    "region": "中国大陆",
+    "group": "河南地方台",
+    "position": 30
+  },
+  {
+    "key": "builtin.special.2c7696ebcc463e86",
+    "name": "河南法治",
+    "aliases": [
+      "河南·法治",
+      "河南法治频道"
+    ],
+    "region": "中国大陆",
+    "group": "河南地方台"
+  },
+  {
+    "key": "builtin.special.e399808936d7ac89",
+    "name": "河南电视剧",
+    "aliases": [
+      "河南·电视剧",
+      "河南电视剧频道"
+    ],
+    "region": "中国大陆",
+    "group": "河南地方台"
+  },
+  {
+    "key": "builtin.special.ea38a9238d89f6b1",
+    "name": "河南新闻",
+    "aliases": [
+      "河南·新闻",
+      "河南新闻频道"
+    ],
+    "region": "中国大陆",
+    "group": "河南地方台",
+    "position": 10
+  },
+  {
+    "key": "builtin.special.48e15c703c71f0f9",
+    "name": "河南公共",
+    "aliases": [
+      "河南·公共",
+      "河南公共频道"
+    ],
+    "region": "中国大陆",
+    "group": "河南地方台"
+  },
+  {
+    "key": "builtin.special.7081caed732fd40f",
+    "name": "河南乡村",
+    "aliases": [
+      "河南·乡村",
+      "河南乡村频道"
+    ],
+    "region": "中国大陆",
+    "group": "河南地方台"
+  },
+  {
+    "key": "builtin.special.2559947c056872b2",
+    "name": "河南国际",
+    "aliases": [
+      "河南·国际",
+      "河南国际频道"
+    ],
+    "region": "中国大陆",
+    "group": "河南地方台"
+  },
+  {
+    "key": "builtin.special.bd0eb0b10fe4bcbb",
+    "name": "河南文物宝库",
+    "aliases": [
+      "河南·文物宝库",
+      "河南文物宝库频道"
+    ],
+    "region": "中国大陆",
+    "group": "河南地方台"
+  },
+  {
+    "key": "builtin.special.46a0553ba568758f",
+    "name": "河南睛彩中原",
+    "aliases": [
+      "河南·睛彩中原",
+      "河南睛彩中原频道"
+    ],
+    "region": "中国大陆",
+    "group": "河南地方台"
+  },
+  {
+    "key": "builtin.special.6cbe00eb3afb9a0b",
+    "name": "河南移动戏曲",
+    "aliases": [
+      "河南·移动戏曲",
+      "河南移动戏曲频道"
+    ],
+    "region": "中国大陆",
+    "group": "河南地方台"
+  },
+  {
+    "key": "builtin.special.31e0c1d44a2b717d",
+    "name": "河南象视界",
+    "aliases": [
+      "河南·象视界",
+      "河南象视界频道"
+    ],
+    "region": "中国大陆",
+    "group": "河南地方台"
+  },
+  {
+    "key": "builtin.special.ea60c67794c72f93",
+    "name": "陕西银龄",
+    "aliases": [
+      "陕西·银龄",
+      "陕西银龄频道"
+    ],
+    "region": "中国大陆",
+    "group": "陕西地方台"
+  },
+  {
+    "key": "builtin.special.811d25e580acbb50",
+    "name": "陕西都市青春",
+    "aliases": [
+      "陕西·都市青春",
+      "陕西都市青春频道"
+    ],
+    "region": "中国大陆",
+    "group": "陕西地方台",
+    "position": 20
+  },
+  {
+    "key": "builtin.special.ae9ca26f3d1b1540",
+    "name": "陕西体育休闲",
+    "aliases": [
+      "陕西·体育休闲",
+      "陕西体育休闲频道"
+    ],
+    "region": "中国大陆",
+    "group": "陕西地方台",
+    "position": 30
+  },
+  {
+    "key": "builtin.special.1b705c3f8fc2ff5b",
+    "name": "陕西秦腔",
+    "aliases": [
+      "陕西·秦腔",
+      "陕西秦腔频道"
+    ],
+    "region": "中国大陆",
+    "group": "陕西地方台"
+  },
+  {
+    "key": "builtin.special.02a1e4875319fe04",
+    "name": "陕西新闻资讯",
+    "aliases": [
+      "陕西·新闻资讯",
+      "陕西新闻资讯频道"
+    ],
+    "region": "中国大陆",
+    "group": "陕西地方台",
+    "position": 10
+  },
+  {
+    "key": "builtin.special.f6341002254d062c",
+    "name": "陕西乐家购物",
+    "aliases": [
+      "陕西·乐家购物",
+      "陕西乐家购物频道"
+    ],
+    "region": "中国大陆",
+    "group": "陕西地方台"
+  },
+  {
+    "key": "builtin.special.536aefb7c6cef818",
+    "name": "陕西移动电视",
+    "aliases": [
+      "陕西·移动电视",
+      "陕西移动电视频道"
+    ],
+    "region": "中国大陆",
+    "group": "陕西地方台"
+  },
+  {
+    "key": "builtin.special.1642a64c97f8f60b",
+    "name": "山西经济",
+    "aliases": [
+      "山西·经济",
+      "山西经济频道"
+    ],
+    "region": "中国大陆",
+    "group": "山西地方台"
+  },
+  {
+    "key": "builtin.special.a3d329bf4265e2ce",
+    "name": "山西影视",
+    "aliases": [
+      "山西·影视",
+      "山西影视频道"
+    ],
+    "region": "中国大陆",
+    "group": "山西地方台"
+  },
+  {
+    "key": "builtin.special.b51d40f106941157",
+    "name": "山西社会法治",
+    "aliases": [
+      "山西·社会法治",
+      "山西社会法治频道"
+    ],
+    "region": "中国大陆",
+    "group": "山西地方台"
+  },
+  {
+    "key": "builtin.special.fabcd3aad7826390",
+    "name": "山西文体生活",
+    "aliases": [
+      "山西·文体生活",
+      "山西文体生活频道"
+    ],
+    "region": "中国大陆",
+    "group": "山西地方台"
+  },
+  {
+    "key": "builtin.special.c46a0ce0d00bccb3",
+    "name": "山西黄河",
+    "aliases": [
+      "山西·黄河",
+      "山西黄河频道"
+    ],
+    "region": "中国大陆",
+    "group": "山西地方台"
+  },
+  {
+    "key": "builtin.special.906d89b160c6add7",
+    "name": "西藏藏语",
+    "aliases": [
+      "西藏·藏语",
+      "西藏藏语频道",
+      "Xizang TV Tibetan",
+      "西藏藏语卫视"
+    ],
+    "region": "中国大陆",
+    "group": "西藏地方台"
+  },
+  {
+    "key": "builtin.special.16ad6977bbd19fd3",
+    "name": "西藏影视",
+    "aliases": [
+      "西藏·影视",
+      "西藏影视频道"
+    ],
+    "region": "中国大陆",
+    "group": "西藏地方台"
+  },
+  {
+    "key": "builtin.special.35a695bfc32adad1",
+    "name": "贵州公共",
+    "aliases": [
+      "贵州·公共",
+      "贵州公共频道"
+    ],
+    "region": "中国大陆",
+    "group": "贵州地方台"
+  },
+  {
+    "key": "builtin.special.c3b4219e1c29df1e",
+    "name": "贵州影视",
+    "aliases": [
+      "贵州·影视",
+      "贵州影视频道"
+    ],
+    "region": "中国大陆",
+    "group": "贵州地方台"
+  },
+  {
+    "key": "builtin.special.af7a0cc0bdb216d7",
+    "name": "贵州生活",
+    "aliases": [
+      "贵州·生活",
+      "贵州生活频道"
+    ],
+    "region": "中国大陆",
+    "group": "贵州地方台"
+  },
+  {
+    "key": "builtin.special.4e8873eb5eec1720",
+    "name": "贵州乡村",
+    "aliases": [
+      "贵州·乡村",
+      "贵州乡村频道"
+    ],
+    "region": "中国大陆",
+    "group": "贵州地方台"
+  },
+  {
+    "key": "builtin.special.f234dcd144fe63c6",
+    "name": "贵州科教",
+    "aliases": [
+      "贵州·科教",
+      "贵州科教频道"
+    ],
+    "region": "中国大陆",
+    "group": "贵州地方台"
+  },
+  {
+    "key": "builtin.special.1b12e0eef1656353",
+    "name": "贵州经济",
+    "aliases": [
+      "贵州·经济",
+      "贵州经济频道"
+    ],
+    "region": "中国大陆",
+    "group": "贵州地方台"
+  },
+  {
+    "key": "builtin.special.48d4f56cce2daba9",
+    "name": "贵州移动",
+    "aliases": [
+      "贵州·移动",
+      "贵州移动频道"
+    ],
+    "region": "中国大陆",
+    "group": "贵州地方台"
+  },
+  {
+    "key": "builtin.special.4c3f4eb9730c5470",
+    "name": "云南都市",
+    "aliases": [
+      "云南·都市",
+      "云南都市频道"
+    ],
+    "region": "中国大陆",
+    "group": "云南地方台"
+  },
+  {
+    "key": "builtin.special.ffcfca8433fb375d",
+    "name": "云南康旅",
+    "aliases": [
+      "云南·康旅",
+      "云南康旅频道"
+    ],
+    "region": "中国大陆",
+    "group": "云南地方台"
+  },
+  {
+    "key": "builtin.special.50f8c7edda2cff68",
+    "name": "云南娱乐",
+    "aliases": [
+      "云南·娱乐",
+      "云南娱乐频道"
+    ],
+    "region": "中国大陆",
+    "group": "云南地方台"
+  },
+  {
+    "key": "builtin.special.ef33a20c58790abb",
+    "name": "云南影视",
+    "aliases": [
+      "云南·影视",
+      "云南影视频道"
+    ],
+    "region": "中国大陆",
+    "group": "云南地方台"
+  },
+  {
+    "key": "builtin.special.3aa3af7b9f52ae11",
+    "name": "海南新闻",
+    "aliases": [
+      "海南·新闻",
+      "海南新闻频道",
+      "海南广播电视总台新闻频道"
+    ],
+    "region": "中国大陆",
+    "group": "海南地方台"
+  },
+  {
+    "key": "builtin.special.c6e393e3061da46b",
+    "name": "海南自贸",
+    "aliases": [
+      "海南·自贸",
+      "海南自贸频道",
+      "海南广播电视总台自贸频道"
+    ],
+    "region": "中国大陆",
+    "group": "海南地方台"
+  },
+  {
+    "key": "builtin.special.8b8aa7b24d5d9960",
+    "name": "海南社会与法",
+    "aliases": [
+      "海南·社会与法",
+      "海南社会与法频道",
+      "海南广播电视总台社会与法频道"
+    ],
+    "region": "中国大陆",
+    "group": "海南地方台"
+  },
+  {
+    "key": "builtin.special.78b3872b6a40355a",
+    "name": "海南文旅",
+    "aliases": [
+      "海南·文旅",
+      "海南文旅频道",
+      "海南广播电视总台文旅频道"
+    ],
+    "region": "中国大陆",
+    "group": "海南地方台"
+  },
+  {
+    "key": "builtin.special.6b636bfc6d7d551c",
+    "name": "海南少儿",
+    "aliases": [
+      "海南·少儿",
+      "海南少儿频道",
+      "海南广播电视总台少儿频道"
+    ],
+    "region": "中国大陆",
+    "group": "海南地方台"
+  },
+  {
+    "key": "builtin.special.6bf9351edb7d9b65",
+    "name": "海南公共",
+    "aliases": [
+      "海南·公共",
+      "海南公共频道",
+      "海南广播电视总台公共频道"
+    ],
+    "region": "中国大陆",
+    "group": "海南地方台"
+  },
+  {
+    "key": "builtin.special.a909631596f01564",
+    "name": "重庆影视剧",
+    "aliases": [
+      "重庆·影视剧",
+      "重庆影视剧频道"
+    ],
+    "region": "中国大陆",
+    "group": "重庆地方台"
+  },
+  {
+    "key": "builtin.special.b79296c454563509",
+    "name": "重庆红叶",
+    "aliases": [
+      "重庆·红叶",
+      "重庆红叶频道"
+    ],
+    "region": "中国大陆",
+    "group": "重庆地方台"
+  },
+  {
+    "key": "builtin.special.4a898e1edf26d798",
+    "name": "重庆社会与法",
+    "aliases": [
+      "重庆·社会与法",
+      "重庆社会与法频道"
+    ],
+    "region": "中国大陆",
+    "group": "重庆地方台"
+  },
+  {
+    "key": "builtin.special.e3186d3683cf9ca2",
+    "name": "重庆文体娱乐",
+    "aliases": [
+      "重庆·文体娱乐",
+      "重庆文体娱乐频道"
+    ],
+    "region": "中国大陆",
+    "group": "重庆地方台"
+  },
+  {
+    "key": "builtin.special.562c21103d5f4d6d",
+    "name": "重庆红岩文化",
+    "aliases": [
+      "重庆·红岩文化",
+      "重庆红岩文化频道"
+    ],
+    "region": "中国大陆",
+    "group": "重庆地方台"
+  },
+  {
+    "key": "builtin.special.19383decb07ae0dd",
+    "name": "重庆新农村",
+    "aliases": [
+      "重庆·新农村",
+      "重庆新农村频道"
+    ],
+    "region": "中国大陆",
+    "group": "重庆地方台"
+  },
+  {
+    "key": "builtin.special.e58190af7449d967",
+    "name": "重庆少儿",
+    "aliases": [
+      "重庆·少儿",
+      "重庆少儿频道"
+    ],
+    "region": "中国大陆",
+    "group": "重庆地方台"
+  },
+  {
+    "key": "builtin.special.69302ab111b0df19",
+    "name": "重庆汽摩",
+    "aliases": [
+      "重庆·汽摩",
+      "重庆汽摩频道"
+    ],
+    "region": "中国大陆",
+    "group": "重庆地方台"
+  },
+  {
+    "key": "builtin.special.9989ca2e8595c5b6",
+    "name": "深圳都市",
+    "aliases": [
+      "广东·深圳都市",
+      "深圳都市频道"
+    ],
+    "region": "中国大陆",
+    "group": "广东地方台"
+  },
+  {
+    "key": "builtin.special.da297bdefe66987c",
+    "name": "深圳电视剧",
+    "aliases": [
+      "广东·深圳电视剧",
+      "深圳电视剧频道"
+    ],
+    "region": "中国大陆",
+    "group": "广东地方台"
+  },
+  {
+    "key": "builtin.special.52e072a8b50436b9",
+    "name": "广州新闻",
+    "aliases": [
+      "广东·广州新闻",
+      "广州新闻频道"
+    ],
+    "region": "中国大陆",
+    "group": "广东地方台"
+  },
+  {
+    "key": "builtin.special.161261871dc1761d",
+    "name": "广州综合",
+    "aliases": [
+      "广东·广州综合",
+      "广州综合频道",
+      "广州电视台",
+      "Guangzhou TV"
+    ],
+    "region": "中国大陆",
+    "group": "广东地方台"
+  },
+  {
+    "key": "builtin.special.21516a5d2d85e8e2",
+    "name": "广州南国都市",
+    "aliases": [
+      "广东·广州南国都市",
+      "广州南国都市频道",
+      "南国都市"
+    ],
+    "region": "中国大陆",
+    "group": "广东地方台"
+  },
+  {
+    "key": "builtin.special.73fa1e8fb1f41035",
+    "name": "江门综合",
+    "aliases": [
+      "广东·江门综合",
+      "江门综合频道"
+    ],
+    "region": "中国大陆",
+    "group": "广东地方台"
+  },
+  {
+    "key": "builtin.special.39892249854c5513",
+    "name": "汕头综合",
+    "aliases": [
+      "广东·汕头综合",
+      "汕头综合频道"
+    ],
+    "region": "中国大陆",
+    "group": "广东地方台"
+  },
+  {
+    "key": "builtin.special.ed58b2675b4a6314",
+    "name": "汕头经济生活",
+    "aliases": [
+      "广东·汕头经济生活",
+      "汕头经济生活频道"
+    ],
+    "region": "中国大陆",
+    "group": "广东地方台"
+  },
+  {
+    "key": "builtin.special.a902eaa556cb078f",
+    "name": "黄石新闻综合",
+    "aliases": [
+      "湖北·黄石新闻综合",
+      "黄石新闻综合频道"
+    ],
+    "region": "中国大陆",
+    "group": "湖北地方台"
+  },
+  {
+    "key": "builtin.special.78a6e0cc8835aac4",
+    "name": "襄阳综合",
+    "aliases": [
+      "湖北·襄阳综合",
+      "襄阳综合频道"
+    ],
+    "region": "中国大陆",
+    "group": "湖北地方台"
+  },
+  {
+    "key": "builtin.special.fa84e768aae3c147",
+    "name": "孝感生活",
+    "aliases": [
+      "湖北·孝感生活",
+      "孝感生活频道"
+    ],
+    "region": "中国大陆",
+    "group": "湖北地方台"
+  },
+  {
+    "key": "builtin.special.e7de5b4d2a92a326",
+    "name": "荆州新闻综合",
+    "aliases": [
+      "湖北·荆州新闻综合",
+      "荆州新闻综合频道"
+    ],
+    "region": "中国大陆",
+    "group": "湖北地方台"
+  },
+  {
+    "key": "builtin.special.a09fff403348895c",
+    "name": "黄冈新闻综合",
+    "aliases": [
+      "湖北·黄冈新闻综合",
+      "黄冈新闻综合频道"
+    ],
+    "region": "中国大陆",
+    "group": "湖北地方台"
+  },
+  {
+    "key": "builtin.special.2a08cc016c414e60",
+    "name": "仙桃综合",
+    "aliases": [
+      "湖北·仙桃综合",
+      "仙桃综合频道"
+    ],
+    "region": "中国大陆",
+    "group": "湖北地方台"
+  },
+  {
+    "key": "builtin.special.750529ebaa85c6f1",
+    "name": "天门综合",
+    "aliases": [
+      "湖北·天门综合",
+      "天门综合频道"
+    ],
+    "region": "中国大陆",
+    "group": "湖北地方台"
+  },
+  {
+    "key": "builtin.special.e7ccad43c7116597",
+    "name": "十堰经济",
+    "aliases": [
+      "湖北·十堰经济",
+      "十堰经济频道"
+    ],
+    "region": "中国大陆",
+    "group": "湖北地方台"
+  },
+  {
+    "key": "builtin.special.740b85dd7bf38aad",
+    "name": "十堰新闻",
+    "aliases": [
+      "湖北·十堰新闻",
+      "十堰新闻频道"
+    ],
+    "region": "中国大陆",
+    "group": "湖北地方台"
+  },
+  {
+    "key": "builtin.special.787044b0e7db66ce",
+    "name": "潜江综合",
+    "aliases": [
+      "湖北·潜江综合",
+      "潜江综合频道"
+    ],
+    "region": "中国大陆",
+    "group": "湖北地方台"
+  },
+  {
+    "key": "builtin.special.99e5d7d2ab16e049",
+    "name": "南京新闻综合",
+    "aliases": [
+      "江苏·南京新闻综合",
+      "南京新闻综合频道"
+    ],
+    "region": "中国大陆",
+    "group": "江苏地方台",
+    "position": 60
+  },
+  {
+    "key": "builtin.special.427f8ed461174817",
+    "name": "南京教育科技",
+    "aliases": [
+      "江苏·南京教育科技",
+      "南京教育科技频道",
+      "南京教科频道",
+      "南京科教",
+      "南京教科"
+    ],
+    "region": "中国大陆",
+    "group": "江苏地方台"
+  },
+  {
+    "key": "builtin.special.d67362f7f3473c9a",
+    "name": "南京十八生活",
+    "aliases": [
+      "江苏·南京十八生活",
+      "南京十八生活频道",
+      "南京十八频道"
+    ],
+    "region": "中国大陆",
+    "group": "江苏地方台"
+  },
+  {
+    "key": "builtin.special.6f2255fd39ce2a36",
+    "name": "南京文旅纪录",
+    "aliases": [
+      "江苏·南京文旅纪录",
+      "南京文旅纪录频道"
+    ],
+    "region": "中国大陆",
+    "group": "江苏地方台"
+  },
+  {
+    "key": "builtin.special.cf915adc75220cb8",
+    "name": "苏州4K",
+    "aliases": [
+      "江苏·苏州4K",
+      "苏州4K频道"
+    ],
+    "region": "中国大陆",
+    "group": "江苏地方台"
+  },
+  {
+    "key": "builtin.special.d66bcdfb332185f9",
+    "name": "盐城新闻综合",
+    "aliases": [
+      "江苏·盐城新闻综合",
+      "盐城新闻综合频道"
+    ],
+    "region": "中国大陆",
+    "group": "江苏地方台"
+  },
+  {
+    "key": "builtin.special.01ed5c7831a7c4ef",
+    "name": "淮安新闻综合",
+    "aliases": [
+      "江苏·淮安新闻综合",
+      "淮安新闻综合频道"
+    ],
+    "region": "中国大陆",
+    "group": "江苏地方台"
+  },
+  {
+    "key": "builtin.special.1acedcaaeb9fe64d",
+    "name": "泰州新闻综合",
+    "aliases": [
+      "江苏·泰州新闻综合",
+      "泰州新闻综合频道"
+    ],
+    "region": "中国大陆",
+    "group": "江苏地方台"
+  },
+  {
+    "key": "builtin.special.9aff7b9ee99626f9",
+    "name": "连云港新闻综合",
+    "aliases": [
+      "江苏·连云港新闻综合",
+      "连云港新闻综合频道"
+    ],
+    "region": "中国大陆",
+    "group": "江苏地方台"
+  },
+  {
+    "key": "builtin.special.fad6aea953937202",
+    "name": "宿迁新闻综合",
+    "aliases": [
+      "江苏·宿迁新闻综合",
+      "宿迁新闻综合频道"
+    ],
+    "region": "中国大陆",
+    "group": "江苏地方台"
+  },
+  {
+    "key": "builtin.special.17ee8e645e76d6fe",
+    "name": "徐州新闻综合",
+    "aliases": [
+      "江苏·徐州新闻综合",
+      "徐州新闻综合频道"
+    ],
+    "region": "中国大陆",
+    "group": "江苏地方台"
+  },
+  {
+    "key": "builtin.special.be87253d7d88d787",
+    "name": "南通新闻综合",
+    "aliases": [
+      "江苏·南通新闻综合",
+      "南通新闻综合频道"
+    ],
+    "region": "中国大陆",
+    "group": "江苏地方台"
+  },
+  {
+    "key": "builtin.special.d5545b7c515a2fd0",
+    "name": "宜兴新闻综合",
+    "aliases": [
+      "江苏·宜兴新闻综合",
+      "宜兴新闻综合频道"
+    ],
+    "region": "中国大陆",
+    "group": "江苏地方台"
+  },
+  {
+    "key": "builtin.special.2fa8e7a2cc6f00d2",
+    "name": "溧水新闻综合",
+    "aliases": [
+      "江苏·溧水新闻综合",
+      "溧水新闻综合频道"
+    ],
+    "region": "中国大陆",
+    "group": "江苏地方台"
+  },
+  {
+    "key": "builtin.special.050cf3982ea48cc5",
+    "name": "镇江新闻综合",
+    "aliases": [
+      "江苏·镇江新闻综合",
+      "镇江新闻综合频道"
+    ],
+    "region": "中国大陆",
+    "group": "江苏地方台"
+  },
+  {
+    "key": "builtin.special.a3582229946f7a59",
+    "name": "杭州综合",
+    "aliases": [
+      "浙江·杭州综合",
+      "杭州综合频道"
+    ],
+    "region": "中国大陆",
+    "group": "浙江地方台"
+  },
+  {
+    "key": "builtin.special.a680d991004fa9ec",
+    "name": "西湖明珠",
+    "aliases": [
+      "浙江·西湖明珠",
+      "西湖明珠频道"
+    ],
+    "region": "中国大陆",
+    "group": "浙江地方台"
+  },
+  {
+    "key": "builtin.special.177a613d01b36c0d",
+    "name": "杭州生活",
+    "aliases": [
+      "浙江·杭州生活",
+      "杭州生活频道"
+    ],
+    "region": "中国大陆",
+    "group": "浙江地方台"
+  },
+  {
+    "key": "builtin.special.1424a9024d757fa1",
+    "name": "杭州影视",
+    "aliases": [
+      "浙江·杭州影视",
+      "杭州影视频道"
+    ],
+    "region": "中国大陆",
+    "group": "浙江地方台"
+  },
+  {
+    "key": "builtin.special.ee02f8fa6da311af",
+    "name": "杭州导视",
+    "aliases": [
+      "浙江·杭州导视",
+      "杭州导视频道"
+    ],
+    "region": "中国大陆",
+    "group": "浙江地方台"
+  },
+  {
+    "key": "builtin.special.e09434d32c1626a6",
+    "name": "富阳新闻",
+    "aliases": [
+      "浙江·富阳新闻",
+      "富阳新闻频道"
+    ],
+    "region": "中国大陆",
+    "group": "浙江地方台"
+  },
+  {
+    "key": "builtin.special.07aebd07bd9e66b7",
+    "name": "郑州新闻",
+    "aliases": [
+      "河南·郑州新闻",
+      "郑州新闻频道"
+    ],
+    "region": "中国大陆",
+    "group": "河南地方台"
+  },
+  {
+    "key": "builtin.special.0b30ec3717906cce",
+    "name": "开封新闻",
+    "aliases": [
+      "河南·开封新闻",
+      "开封新闻频道"
+    ],
+    "region": "中国大陆",
+    "group": "河南地方台"
+  },
+  {
+    "key": "builtin.special.8aefdccd96d5fd8c",
+    "name": "洛阳新闻",
+    "aliases": [
+      "河南·洛阳新闻",
+      "洛阳新闻频道"
+    ],
+    "region": "中国大陆",
+    "group": "河南地方台"
+  },
+  {
+    "key": "builtin.special.ecc782545c8ee3af",
+    "name": "平顶山新闻",
+    "aliases": [
+      "河南·平顶山新闻",
+      "平顶山新闻频道"
+    ],
+    "region": "中国大陆",
+    "group": "河南地方台"
+  },
+  {
+    "key": "builtin.special.85164a7e11ee2846",
+    "name": "安阳新闻",
+    "aliases": [
+      "河南·安阳新闻",
+      "安阳新闻频道"
+    ],
+    "region": "中国大陆",
+    "group": "河南地方台"
+  },
+  {
+    "key": "builtin.special.ef0890c3a8adbd6a",
+    "name": "鹤壁新闻",
+    "aliases": [
+      "河南·鹤壁新闻",
+      "鹤壁新闻频道"
+    ],
+    "region": "中国大陆",
+    "group": "河南地方台"
+  },
+  {
+    "key": "builtin.special.fc5091109fd9202d",
+    "name": "新乡新闻",
+    "aliases": [
+      "河南·新乡新闻",
+      "新乡新闻频道"
+    ],
+    "region": "中国大陆",
+    "group": "河南地方台"
+  },
+  {
+    "key": "builtin.special.aaee23d788ecb566",
+    "name": "焦作新闻",
+    "aliases": [
+      "河南·焦作新闻",
+      "焦作新闻频道"
+    ],
+    "region": "中国大陆",
+    "group": "河南地方台"
+  },
+  {
+    "key": "builtin.special.6735d1f31cc9d38f",
+    "name": "濮阳新闻",
+    "aliases": [
+      "河南·濮阳新闻",
+      "濮阳新闻频道"
+    ],
+    "region": "中国大陆",
+    "group": "河南地方台"
+  },
+  {
+    "key": "builtin.special.33a26a81fd389d50",
+    "name": "许昌新闻",
+    "aliases": [
+      "河南·许昌新闻",
+      "许昌新闻频道"
+    ],
+    "region": "中国大陆",
+    "group": "河南地方台"
+  },
+  {
+    "key": "builtin.special.7f250031030c53a3",
+    "name": "漯河新闻",
+    "aliases": [
+      "河南·漯河新闻",
+      "漯河新闻频道"
+    ],
+    "region": "中国大陆",
+    "group": "河南地方台"
+  },
+  {
+    "key": "builtin.special.627388d17e7f6e2e",
+    "name": "三门峡新闻",
+    "aliases": [
+      "河南·三门峡新闻",
+      "三门峡新闻频道"
+    ],
+    "region": "中国大陆",
+    "group": "河南地方台"
+  },
+  {
+    "key": "builtin.special.0054f435251f5c95",
+    "name": "南阳新闻",
+    "aliases": [
+      "河南·南阳新闻",
+      "南阳新闻频道"
+    ],
+    "region": "中国大陆",
+    "group": "河南地方台"
+  },
+  {
+    "key": "builtin.special.f9cb254bce841de0",
+    "name": "商丘新闻",
+    "aliases": [
+      "河南·商丘新闻",
+      "商丘新闻频道"
+    ],
+    "region": "中国大陆",
+    "group": "河南地方台"
+  },
+  {
+    "key": "builtin.special.c148ee6fa794f23e",
+    "name": "信阳新闻",
+    "aliases": [
+      "河南·信阳新闻",
+      "信阳新闻频道"
+    ],
+    "region": "中国大陆",
+    "group": "河南地方台"
+  },
+  {
+    "key": "builtin.special.7f87986d6d629f69",
+    "name": "周口新闻",
+    "aliases": [
+      "河南·周口新闻",
+      "周口新闻频道"
+    ],
+    "region": "中国大陆",
+    "group": "河南地方台"
+  },
+  {
+    "key": "builtin.special.84ba1c4f8e6c2b34",
+    "name": "驻马店新闻",
+    "aliases": [
+      "河南·驻马店新闻",
+      "驻马店新闻频道"
+    ],
+    "region": "中国大陆",
+    "group": "河南地方台"
+  },
+  {
+    "key": "builtin.special.d4715154753e1b0c",
+    "name": "济源新闻",
+    "aliases": [
+      "河南·济源新闻",
+      "济源新闻频道"
+    ],
+    "region": "中国大陆",
+    "group": "河南地方台"
+  },
+  {
+    "key": "builtin.special.e4d3e44ba0ce598d",
+    "name": "西安新闻",
+    "aliases": [
+      "陕西·西安新闻",
+      "西安新闻频道"
+    ],
+    "region": "中国大陆",
+    "group": "陕西地方台"
+  },
+  {
+    "key": "builtin.special.1e8f2764a07a6415",
+    "name": "西安都市",
+    "aliases": [
+      "陕西·西安都市",
+      "西安都市频道"
+    ],
+    "region": "中国大陆",
+    "group": "陕西地方台"
+  },
+  {
+    "key": "builtin.special.becbfafcbe40310e",
+    "name": "西安商务",
+    "aliases": [
+      "陕西·西安商务",
+      "西安商务频道"
+    ],
+    "region": "中国大陆",
+    "group": "陕西地方台"
+  },
+  {
+    "key": "builtin.special.ca56838c69f4a380",
+    "name": "西安影视",
+    "aliases": [
+      "陕西·西安影视",
+      "西安影视频道"
+    ],
+    "region": "中国大陆",
+    "group": "陕西地方台"
+  },
+  {
+    "key": "builtin.special.fa954f433dd31779",
+    "name": "西安丝路",
+    "aliases": [
+      "陕西·西安丝路",
+      "西安丝路频道"
+    ],
+    "region": "中国大陆",
+    "group": "陕西地方台"
+  },
+  {
+    "key": "builtin.special.fd3cb0d52e9c902e",
+    "name": "西安移动",
+    "aliases": [
+      "陕西·西安移动",
+      "西安移动频道"
+    ],
+    "region": "中国大陆",
+    "group": "陕西地方台"
+  },
+  {
+    "key": "builtin.special.5ce4cd64d0b74082",
+    "name": "太原新闻",
+    "aliases": [
+      "山西·太原新闻",
+      "太原新闻频道"
+    ],
+    "region": "中国大陆",
+    "group": "山西地方台"
+  },
+  {
+    "key": "builtin.special.b1ced7528ec27a15",
+    "name": "大同新闻",
+    "aliases": [
+      "山西·大同新闻",
+      "大同新闻频道"
+    ],
+    "region": "中国大陆",
+    "group": "山西地方台"
+  },
+  {
+    "key": "builtin.special.441fa7f6a38c97ad",
+    "name": "阳泉新闻",
+    "aliases": [
+      "山西·阳泉新闻",
+      "阳泉新闻频道"
+    ],
+    "region": "中国大陆",
+    "group": "山西地方台"
+  },
+  {
+    "key": "builtin.special.c047585e407491f2",
+    "name": "长治新闻",
+    "aliases": [
+      "山西·长治新闻",
+      "长治新闻频道"
+    ],
+    "region": "中国大陆",
+    "group": "山西地方台"
+  },
+  {
+    "key": "builtin.special.c733026a35014811",
+    "name": "晋城新闻",
+    "aliases": [
+      "山西·晋城新闻",
+      "晋城新闻频道"
+    ],
+    "region": "中国大陆",
+    "group": "山西地方台"
+  },
+  {
+    "key": "builtin.special.233dd363231b6b92",
+    "name": "朔州新闻",
+    "aliases": [
+      "山西·朔州新闻",
+      "朔州新闻频道"
+    ],
+    "region": "中国大陆",
+    "group": "山西地方台"
+  },
+  {
+    "key": "builtin.special.036d94ee6ea9c2de",
+    "name": "晋中综合",
+    "aliases": [
+      "山西·晋中综合",
+      "晋中综合频道"
+    ],
+    "region": "中国大陆",
+    "group": "山西地方台"
+  },
+  {
+    "key": "builtin.special.aac16059ae08610f",
+    "name": "运城新闻",
+    "aliases": [
+      "山西·运城新闻",
+      "运城新闻频道"
+    ],
+    "region": "中国大陆",
+    "group": "山西地方台"
+  },
+  {
+    "key": "builtin.special.e13db21a138bde46",
+    "name": "忻州综合",
+    "aliases": [
+      "山西·忻州综合",
+      "忻州综合频道"
+    ],
+    "region": "中国大陆",
+    "group": "山西地方台"
+  },
+  {
+    "key": "builtin.special.a7f501d92c550d5d",
+    "name": "临汾新闻",
+    "aliases": [
+      "山西·临汾新闻",
+      "临汾新闻频道"
+    ],
+    "region": "中国大陆",
+    "group": "山西地方台"
+  },
+  {
+    "key": "builtin.special.d6e29af1c13b49b4",
+    "name": "吕梁新闻",
+    "aliases": [
+      "山西·吕梁新闻",
+      "吕梁新闻频道"
+    ],
+    "region": "中国大陆",
+    "group": "山西地方台"
+  },
+  {
+    "key": "builtin.special.9416324241204e2c",
+    "name": "太原经济",
+    "aliases": [
+      "山西·太原经济",
+      "太原经济频道"
+    ],
+    "region": "中国大陆",
+    "group": "山西地方台"
+  },
+  {
+    "key": "builtin.special.f2400fd0be32c983",
+    "name": "太原社教",
+    "aliases": [
+      "山西·太原社教",
+      "太原社教频道"
+    ],
+    "region": "中国大陆",
+    "group": "山西地方台"
+  },
+  {
+    "key": "builtin.special.0142ec3b8fbebde4",
+    "name": "太原影视",
+    "aliases": [
+      "山西·太原影视",
+      "太原影视频道"
+    ],
+    "region": "中国大陆",
+    "group": "山西地方台"
+  },
+  {
+    "key": "builtin.special.f1a5a7fceb1a19ae",
+    "name": "太原文体",
+    "aliases": [
+      "山西·太原文体",
+      "太原文体频道"
+    ],
+    "region": "中国大陆",
+    "group": "山西地方台"
+  },
+  {
+    "key": "builtin.special.6d4cf090bde31f63",
+    "name": "太原城市",
+    "aliases": [
+      "山西·太原城市",
+      "太原城市频道"
+    ],
+    "region": "中国大陆",
+    "group": "山西地方台"
+  },
+  {
+    "key": "builtin.special.32cc2cf9f1873745",
+    "name": "太原教育",
+    "aliases": [
+      "山西·太原教育",
+      "太原教育频道"
+    ],
+    "region": "中国大陆",
+    "group": "山西地方台"
+  },
+  {
+    "key": "builtin.special.a64242b7b0d5b3c8",
+    "name": "拉萨综合",
+    "aliases": [
+      "西藏·拉萨综合",
+      "拉萨综合频道"
+    ],
+    "region": "中国大陆",
+    "group": "西藏地方台"
+  },
+  {
+    "key": "builtin.special.7949dad47c9ef9b2",
+    "name": "拉萨藏语",
+    "aliases": [
+      "西藏·拉萨藏语",
+      "拉萨藏语频道"
+    ],
+    "region": "中国大陆",
+    "group": "西藏地方台"
+  },
+  {
+    "key": "builtin.special.4f44c318c631449c",
+    "name": "拉萨文旅",
+    "aliases": [
+      "西藏·拉萨文旅",
+      "拉萨文旅频道"
+    ],
+    "region": "中国大陆",
+    "group": "西藏地方台"
+  },
+  {
+    "key": "builtin.special.5e32b24cb23b23b8",
+    "name": "四海钓鱼",
+    "aliases": [
+      "四海钓鱼频道"
+    ],
+    "region": "中国大陆",
+    "group": "体育"
+  },
+  {
+    "key": "builtin.special.0e764cd16874c510",
+    "name": "武术世界",
+    "aliases": [
+      "武术世界频道",
+      "河南·武术世界"
+    ],
+    "region": "中国大陆",
+    "group": "体育"
+  },
+  {
+    "key": "builtin.special.6a05f3a7d6b45751",
+    "name": "快乐垂钓",
+    "aliases": [
+      "快乐垂钓频道"
+    ],
+    "region": "中国大陆",
+    "group": "体育"
+  },
+  {
+    "key": "builtin.special.0dcc1a889cb44995",
+    "name": "中华特产",
+    "aliases": [
+      "中华特产频道"
+    ],
+    "region": "中国大陆",
+    "group": "文化"
+  },
+  {
+    "key": "builtin.special.8672636ec44fcbe3",
+    "name": "书画频道",
+    "aliases": [
+      "CCTV书画",
+      "央视书画",
+      "書畫頻道",
+      "书画"
+    ],
+    "region": "中国大陆",
+    "group": "文化"
+  },
+  {
+    "key": "builtin.special.013cf7ca328489cc",
+    "name": "国学频道",
+    "aliases": [
+      "河南·国学频道"
+    ],
+    "region": "中国大陆",
+    "group": "文化"
+  },
+  {
+    "key": "builtin.special.09e393980d65ec0d",
+    "name": "梨园频道",
+    "aliases": [
+      "河南·梨园"
+    ],
+    "region": "中国大陆",
+    "group": "戏曲"
+  },
+  {
+    "key": "builtin.special.1be42658bbdb01f7",
+    "name": "求索纪录",
+    "aliases": [
+      "求索纪录频道"
+    ],
+    "region": "中国大陆",
+    "group": "纪实",
+    "provider": "求索"
+  },
+  {
+    "key": "builtin.special.ede8b02308581d6a",
+    "name": "环球旅游",
+    "aliases": [
+      "环球旅游频道"
+    ],
+    "region": "中国大陆",
+    "group": "纪实"
+  },
+  {
+    "key": "builtin.special.c804c4ae012a277b",
+    "name": "央广购物",
+    "aliases": [
+      "央广购物频道"
+    ],
+    "region": "中国大陆",
+    "group": "购物"
+  },
+  {
+    "key": "builtin.special.ad42b48dfa54f0d9",
+    "name": "好享购物",
+    "aliases": [
+      "好享购物频道"
+    ],
+    "region": "中国大陆",
+    "group": "购物"
+  },
+  {
+    "key": "builtin.special.f33ae6eba28e4ac3",
+    "name": "财富天下",
+    "aliases": [
+      "财富天下频道"
+    ],
+    "region": "中国大陆",
+    "group": "财经"
+  },
+  {
+    "key": "builtin.special.2c314b43fce5fb31",
+    "name": "家庭理财",
+    "aliases": [
+      "家庭理财频道"
+    ],
+    "region": "中国大陆",
+    "group": "财经"
+  },
+  {
+    "key": "builtin.special.6b2661328387a3ed",
+    "name": "早期教育",
+    "aliases": [
+      "早期教育频道"
+    ],
+    "region": "中国大陆",
+    "group": "教育"
+  },
+  {
+    "key": "builtin.special.7c71a48b56e95c38",
+    "name": "优漫卡通",
+    "aliases": [
+      "优漫卡通频道"
+    ],
+    "region": "中国大陆",
+    "group": "江苏地方台"
+  },
+  {
+    "key": "builtin.special.eb31550fdac9d1a5",
+    "name": "中国天气",
+    "aliases": [
+      "中国天气频道"
+    ],
+    "region": "中国大陆",
+    "group": "生活"
+  },
+  {
+    "key": "builtin.special.c35b36e3c9d1a9c0",
+    "name": "延边卫视",
+    "aliases": [
+      "延边卫视频道",
+      "吉林·延边卫视"
+    ],
+    "region": "中国大陆",
+    "group": "卫视",
+    "provider": "卫视"
+  },
+  {
+    "key": "builtin.special.a1122a580fc1cda1",
+    "name": "东方财经",
+    "aliases": [
+      "上海·东方财经",
+      "上海东方财经",
+      "东方财经频道"
+    ],
+    "region": "中国大陆",
+    "group": "上海地方台",
+    "position": 90
+  },
+  {
+    "key": "builtin.special.843602414b65e7cf",
+    "name": "动漫秀场",
+    "aliases": [
+      "上海·动漫秀场",
+      "上海动漫秀场",
+      "动漫秀场频道"
+    ],
+    "region": "中国大陆",
+    "group": "上海地方台"
+  },
+  {
+    "key": "builtin.special.e285631ce25a1fad",
+    "name": "游戏风云",
+    "aliases": [
+      "上海·游戏风云",
+      "上海游戏风云",
+      "游戏风云频道"
+    ],
+    "region": "中国大陆",
+    "group": "上海地方台"
+  },
+  {
+    "key": "builtin.special.0b41173f2d2abcea",
+    "name": "乐游",
+    "aliases": [
+      "上海·乐游",
+      "上海乐游",
+      "乐游频道"
+    ],
+    "region": "中国大陆",
+    "group": "上海地方台"
+  },
+  {
+    "key": "builtin.special.8c65af0b988845bb",
+    "name": "法治天地",
+    "aliases": [
+      "上海·法治天地",
+      "上海法治天地",
+      "法治天地频道",
+      "上海·法制天地"
+    ],
+    "region": "中国大陆",
+    "group": "上海地方台"
+  },
+  {
+    "key": "builtin.special.a33259108f122eea",
+    "name": "都市剧场",
+    "aliases": [
+      "上海·都市剧场",
+      "上海都市剧场",
+      "都市剧场频道"
+    ],
+    "region": "中国大陆",
+    "group": "上海地方台"
+  },
+  {
+    "key": "builtin.special.e937031c50058388",
+    "name": "金色学堂",
+    "aliases": [
+      "上海·金色学堂",
+      "上海金色学堂",
+      "金色学堂频道"
+    ],
+    "region": "中国大陆",
+    "group": "上海地方台"
+  },
+  {
+    "key": "builtin.special.c22c94917a9f42e9",
+    "name": "生活时尚",
+    "aliases": [
+      "上海·生活时尚",
+      "上海生活时尚",
+      "生活时尚频道"
+    ],
+    "region": "中国大陆",
+    "group": "上海地方台"
+  },
+  {
+    "key": "builtin.special.6f0f0dbd2e026d40",
+    "name": "熊猫频道1",
+    "aliases": [
+      "熊猫频道01"
+    ],
+    "region": "中国大陆",
+    "group": "纪实",
+    "provider": "熊猫频道"
+  },
+  {
+    "key": "builtin.special.c2eeb71fecfc40cc",
+    "name": "熊猫频道2",
+    "aliases": [
+      "熊猫频道02"
+    ],
+    "region": "中国大陆",
+    "group": "纪实",
+    "provider": "熊猫频道"
+  },
+  {
+    "key": "builtin.special.21a66ca232b0cdac",
+    "name": "熊猫频道3",
+    "aliases": [
+      "熊猫频道03"
+    ],
+    "region": "中国大陆",
+    "group": "纪实",
+    "provider": "熊猫频道"
+  },
+  {
+    "key": "builtin.special.4f20e67d09f1ef24",
+    "name": "熊猫频道4",
+    "aliases": [
+      "熊猫频道04"
+    ],
+    "region": "中国大陆",
+    "group": "纪实",
+    "provider": "熊猫频道"
+  },
+  {
+    "key": "builtin.special.47558f6b6d01c8cc",
+    "name": "熊猫频道5",
+    "aliases": [
+      "熊猫频道05"
+    ],
+    "region": "中国大陆",
+    "group": "纪实",
+    "provider": "熊猫频道"
+  },
+  {
+    "key": "builtin.special.4471d9bdb313e109",
+    "name": "熊猫频道6",
+    "aliases": [
+      "熊猫频道06"
+    ],
+    "region": "中国大陆",
+    "group": "纪实",
+    "provider": "熊猫频道"
+  },
+  {
+    "key": "builtin.special.ffe387517018add1",
+    "name": "熊猫频道7",
+    "aliases": [
+      "熊猫频道07"
+    ],
+    "region": "中国大陆",
+    "group": "纪实",
+    "provider": "熊猫频道"
+  },
+  {
+    "key": "builtin.special.cfc39de76c3d58bd",
+    "name": "熊猫频道8",
+    "aliases": [
+      "熊猫频道08"
+    ],
+    "region": "中国大陆",
+    "group": "纪实",
+    "provider": "熊猫频道"
+  },
+  {
+    "key": "builtin.special.f5413229f92dea12",
+    "name": "熊猫频道9",
+    "aliases": [
+      "熊猫频道09"
+    ],
+    "region": "中国大陆",
+    "group": "纪实",
+    "provider": "熊猫频道"
+  },
+  {
+    "key": "builtin.special.e339d518bb043483",
+    "name": "熊猫频道10",
+    "aliases": [
+      "iPanda 10",
+      "熊猫10"
+    ],
+    "region": "中国大陆",
+    "group": "纪实",
+    "provider": "熊猫频道"
+  },
+  {
+    "key": "builtin.special.a596583b58e4f466",
+    "name": "华丽翡翠台",
+    "aliases": [
+      "華麗翡翠台",
+      "TVB华丽翡翠台",
+      "TVB華麗翡翠台"
+    ],
+    "region": "香港",
+    "group": "综合",
+    "provider": "TVB",
+    "position": 90
+  },
+  {
+    "key": "builtin.special.90bb1c7ac1737c41",
+    "name": "华丽翡翠台(新加坡)",
+    "aliases": [
+      "华丽翡翠台「新加坡」",
+      "華麗翡翠台「新加坡」",
+      "華麗翡翠台(新加坡)"
+    ],
+    "region": "香港",
+    "group": "综合",
+    "provider": "TVB",
+    "position": 100
+  },
+  {
+    "key": "builtin.special.78e4e42baefccb4f",
+    "name": "黄金翡翠台",
+    "aliases": [
+      "黃金翡翠台",
+      "TVB黄金翡翠台"
+    ],
+    "region": "香港",
+    "group": "综合",
+    "provider": "TVB",
+    "position": 110
+  },
+  {
+    "key": "builtin.special.5c882a35e8d6220a",
+    "name": "Now爆谷台",
+    "aliases": [
+      "Now爆谷",
+      "Now Baogu",
+      "Now Baogu Movies",
+      "Now 133",
+      "爆谷台",
+      "Now TV 133",
+      "Now 133台"
+    ],
+    "region": "香港",
+    "group": "影视",
+    "provider": "Now TV",
+    "position": 370
+  },
+  {
+    "key": "builtin.special.4a35a1604a0bd41b",
+    "name": "Now星影台",
+    "aliases": [
+      "Now星影",
+      "Now爆谷星影台",
+      "Now Baogu Superstars",
+      "Now 138",
+      "爆谷星影台",
+      "星影台",
+      "Now TV 138",
+      "Now 138台"
+    ],
+    "region": "香港",
+    "group": "影视",
+    "provider": "Now TV",
+    "position": 380
+  },
+  {
+    "key": "builtin.special.8da4b23acae701b9",
+    "name": "美亚电影台国",
+    "aliases": [
+      "美亚电影台(国)",
+      "美亚电影台国语"
+    ],
+    "region": "香港",
+    "group": "影视",
+    "provider": "美亚"
+  },
+  {
+    "key": "builtin.special.03cc2328feb586d8",
+    "name": "TVB星河台国",
+    "aliases": [
+      "TVB星河(国)",
+      "TVB星河台国语"
+    ],
+    "region": "香港",
+    "group": "影视",
+    "provider": "TVB"
+  },
+  {
+    "key": "builtin.special.0fff88900e52079b",
+    "name": "Now英超1粤",
+    "aliases": [
+      "Now英超1(粤)",
+      "Now英超1台(粤)",
+      "Now英超1粤语",
+      "Now Sports Premier League 1 (Cantonese)",
+      "Now英超1粵",
+      "Now英超1(粵)",
+      "Now英超1台(粵)",
+      "Now英超1粵语"
+    ],
+    "region": "香港",
+    "group": "体育",
+    "provider": "Now TV",
+    "position": 170
+  },
+  {
+    "key": "builtin.special.828820f1cb443e0d",
+    "name": "Now英超1英",
+    "aliases": [
+      "Now英超1(英)",
+      "Now英超1台(英)",
+      "Now英超1英语",
+      "Now Sports Premier League 1 (English)"
+    ],
+    "region": "香港",
+    "group": "体育",
+    "provider": "Now TV",
+    "position": 180
+  },
+  {
+    "key": "builtin.special.03ef99223afd21a4",
+    "name": "TVBS精采",
+    "aliases": [
+      "TVBS精采台"
+    ],
+    "region": "台湾",
+    "group": "综合",
+    "provider": "TVBS"
+  },
+  {
+    "key": "builtin.special.37092027a9d9836a",
+    "name": "东森美洲",
+    "aliases": [
+      "东森美洲台"
+    ],
+    "region": "台湾",
+    "group": "综合",
+    "provider": "东森"
+  },
+  {
+    "key": "builtin.special.89155e83af50dda5",
+    "name": "东森中国",
+    "aliases": [
+      "东森中国台"
+    ],
+    "region": "台湾",
+    "group": "综合",
+    "provider": "东森"
+  },
+  {
+    "key": "builtin.special.8ecd95d4d8937de2",
+    "name": "八大精彩",
+    "aliases": [
+      "八大精彩台"
+    ],
+    "region": "台湾",
+    "group": "综合",
+    "provider": "八大"
+  },
+  {
+    "key": "builtin.special.5f509208ae675b9d",
+    "name": "靖天综合",
+    "aliases": [
+      "靖天综合台"
+    ],
+    "region": "台湾",
+    "group": "综合",
+    "provider": "靖天"
+  },
+  {
+    "key": "builtin.special.a136948c33321cbb",
+    "name": "靖天国际",
+    "aliases": [
+      "靖天国际台"
+    ],
+    "region": "台湾",
+    "group": "综合",
+    "provider": "靖天"
+  },
+  {
+    "key": "builtin.special.b1ae127b5ca06bd0",
+    "name": "靖天中文",
+    "aliases": [
+      "靖天中文台"
+    ],
+    "region": "台湾",
+    "group": "综合",
+    "provider": "靖天"
+  },
+  {
+    "key": "builtin.special.399429a89bfb5183",
+    "name": "靖天日本",
+    "aliases": [
+      "靖天日本台"
+    ],
+    "region": "台湾",
+    "group": "综合",
+    "provider": "靖天"
+  },
+  {
+    "key": "builtin.special.9c3b2bf947835fa7",
+    "name": "爱尔达综合",
+    "aliases": [
+      "爱尔达综合台",
+      "愛爾达综合",
+      "愛爾达综合台",
+      "ELTA综合"
+    ],
+    "region": "台湾",
+    "group": "综合",
+    "provider": "爱尔达"
+  },
+  {
+    "key": "builtin.special.f84fef394200cf30",
+    "name": "TVBS综艺",
+    "aliases": [
+      "TVBS综艺台"
+    ],
+    "region": "台湾",
+    "group": "综艺娱乐",
+    "provider": "TVBS"
+  },
+  {
+    "key": "builtin.special.dc3bd5328b417c6a",
+    "name": "八大娱乐",
+    "aliases": [
+      "八大娱乐台"
+    ],
+    "region": "台湾",
+    "group": "综艺娱乐",
+    "provider": "八大"
+  },
+  {
+    "key": "builtin.special.70567a2d3a709e98",
+    "name": "靖天欢乐",
+    "aliases": [
+      "靖天欢乐台",
+      "靖天歡乐",
+      "靖天歡乐台"
+    ],
+    "region": "台湾",
+    "group": "综艺娱乐",
+    "provider": "靖天"
+  },
+  {
+    "key": "builtin.special.46c65e69193322c5",
+    "name": "靖天育乐",
+    "aliases": [
+      "靖天育乐台"
+    ],
+    "region": "台湾",
+    "group": "综艺娱乐",
+    "provider": "靖天"
+  },
+  {
+    "key": "builtin.special.fb43e0a678655ecb",
+    "name": "靖天资讯",
+    "aliases": [
+      "靖天资讯台"
+    ],
+    "region": "台湾",
+    "group": "新闻",
+    "provider": "靖天"
+  },
+  {
+    "key": "builtin.special.dd8feea73b6c21e8",
+    "name": "TVBS台剧",
+    "aliases": [
+      "TVBS台剧台"
+    ],
+    "region": "台湾",
+    "group": "影视",
+    "provider": "TVBS"
+  },
+  {
+    "key": "builtin.special.471ce0ba29ba26ed",
+    "name": "龙祥时代",
+    "aliases": [
+      "龙祥时代台"
+    ],
+    "region": "台湾",
+    "group": "影视"
+  },
+  {
+    "key": "builtin.special.22fce3188ba5b6e0",
+    "name": "靖洋戏剧",
+    "aliases": [
+      "靖洋戏剧台"
+    ],
+    "region": "台湾",
+    "group": "影视",
+    "provider": "靖洋"
+  },
+  {
+    "key": "builtin.special.b5fa48bf0b569a2d",
+    "name": "靖天映画",
+    "aliases": [
+      "靖天映画台"
+    ],
+    "region": "台湾",
+    "group": "影视",
+    "provider": "靖天"
+  },
+  {
+    "key": "builtin.special.364f8df2cf3e6409",
+    "name": "靖天戏剧",
+    "aliases": [
+      "靖天戏剧台"
+    ],
+    "region": "台湾",
+    "group": "影视",
+    "provider": "靖天"
+  },
+  {
+    "key": "builtin.special.76e66623d3842dbe",
+    "name": "靖天电影",
+    "aliases": [
+      "靖天电影台"
+    ],
+    "region": "台湾",
+    "group": "影视",
+    "provider": "靖天"
+  },
+  {
+    "key": "builtin.special.4cbd53b12d40a067",
+    "name": "爱尔达日韩",
+    "aliases": [
+      "爱尔达日韩台",
+      "愛爾达日韓",
+      "愛爾达日韓台",
+      "ELTA日韩"
+    ],
+    "region": "台湾",
+    "group": "影视",
+    "provider": "爱尔达"
+  },
+  {
+    "key": "builtin.special.9ed6e3d84e197dd8",
+    "name": "爱尔达影剧",
+    "aliases": [
+      "爱尔达影剧台",
+      "愛爾达影剧",
+      "愛爾达影剧台",
+      "ELTA影剧"
+    ],
+    "region": "台湾",
+    "group": "影视",
+    "provider": "爱尔达"
+  },
+  {
+    "key": "builtin.special.62fe6b7a7dbe8082",
+    "name": "台湾戏剧",
+    "aliases": [
+      "台湾戏剧台"
+    ],
+    "region": "台湾",
+    "group": "影视"
+  },
+  {
+    "key": "builtin.special.f6225fed9344b254",
+    "name": "靖天卡通",
+    "aliases": [
+      "靖天卡通台"
+    ],
+    "region": "台湾",
+    "group": "少儿",
+    "provider": "靖天"
+  },
+  {
+    "key": "builtin.special.fcfd8de6c957a333",
+    "name": "靖洋卡通",
+    "aliases": [
+      "靖洋卡通台"
+    ],
+    "region": "台湾",
+    "group": "少儿",
+    "provider": "靖洋"
+  },
+  {
+    "key": "builtin.special.74bee6394d94d4fe",
+    "name": "爱尔达宠物运动",
+    "aliases": [
+      "爱尔达宠物运动台",
+      "愛爾达寵物运动",
+      "愛爾达寵物运动台"
+    ],
+    "region": "台湾",
+    "group": "生活",
+    "provider": "爱尔达"
+  },
+  {
+    "key": "builtin.special.9b74607f97516ccf",
+    "name": "爱尔达生活旅游",
+    "aliases": [
+      "爱尔达生活旅游台",
+      "愛爾达生活旅游",
+      "愛爾达生活旅游台"
+    ],
+    "region": "台湾",
+    "group": "生活",
+    "provider": "爱尔达"
+  },
+  {
+    "key": "builtin.special.c613d7e5cfac9c9b",
+    "name": "博斯运动1",
+    "aliases": [
+      "博斯运动1台"
+    ],
+    "region": "台湾",
+    "group": "体育",
+    "provider": "博斯"
+  },
+  {
+    "key": "builtin.special.5498aed96f5c6ec9",
+    "name": "博斯运动2",
+    "aliases": [
+      "博斯运动2台"
+    ],
+    "region": "台湾",
+    "group": "体育",
+    "provider": "博斯"
+  },
+  {
+    "key": "builtin.special.b0e8ad94cc03b5ea",
+    "name": "博斯高球1",
+    "aliases": [
+      "博斯高球1台"
+    ],
+    "region": "台湾",
+    "group": "体育",
+    "provider": "博斯"
+  },
+  {
+    "key": "builtin.special.b8c69f0e6b511043",
+    "name": "博斯高球2",
+    "aliases": [
+      "博斯高球2台"
+    ],
+    "region": "台湾",
+    "group": "体育",
+    "provider": "博斯"
+  },
+  {
+    "key": "builtin.special.0353399301d02215",
+    "name": "博斯魅力",
+    "aliases": [
+      "博斯魅力台"
+    ],
+    "region": "台湾",
+    "group": "体育",
+    "provider": "博斯"
+  },
+  {
+    "key": "builtin.special.d3b087cf50a0db81",
+    "name": "博斯网球",
+    "aliases": [
+      "博斯网球台"
+    ],
+    "region": "台湾",
+    "group": "体育",
+    "provider": "博斯"
+  },
+  {
+    "key": "builtin.special.03ab59ad2fa135fe",
+    "name": "博斯无限",
+    "aliases": [
+      "博斯无限台"
+    ],
+    "region": "台湾",
+    "group": "体育",
+    "provider": "博斯"
+  },
+  {
+    "key": "builtin.special.87a48d81ac9b0cff",
+    "name": "博斯无限2",
+    "aliases": [
+      "博斯无限2台"
+    ],
+    "region": "台湾",
+    "group": "体育",
+    "provider": "博斯"
+  },
+  {
+    "key": "builtin.special.bb8113392a889b51",
+    "name": "爱尔达体育MAX1",
+    "aliases": [
+      "爱尔达体育MAX1台",
+      "愛爾达体育MAX1",
+      "愛爾达体育MAX1台"
+    ],
+    "region": "台湾",
+    "group": "体育",
+    "provider": "爱尔达"
+  },
+  {
+    "key": "builtin.special.d88ae21d806b03a1",
+    "name": "爱尔达体育MAX2",
+    "aliases": [
+      "爱尔达体育MAX2台",
+      "愛爾达体育MAX2",
+      "愛爾达体育MAX2台"
+    ],
+    "region": "台湾",
+    "group": "体育",
+    "provider": "爱尔达"
+  },
+  {
+    "key": "builtin.special.a50a9fb355ad6ccd",
+    "name": "爱尔达体育MAX3",
+    "aliases": [
+      "爱尔达体育MAX3台",
+      "愛爾达体育MAX3",
+      "愛爾达体育MAX3台"
+    ],
+    "region": "台湾",
+    "group": "体育",
+    "provider": "爱尔达"
+  },
+  {
+    "key": "builtin.special.a2f28190d7b2bf8f",
+    "name": "爱尔达体育MAX4",
+    "aliases": [
+      "爱尔达体育MAX4台",
+      "愛爾达体育MAX4",
+      "愛爾达体育MAX4台"
+    ],
+    "region": "台湾",
+    "group": "体育",
+    "provider": "爱尔达"
+  },
+  {
+    "key": "builtin.special.3967b36850133646",
+    "name": "TVB星河台粤",
+    "aliases": [
+      "TVB星河(粤)",
+      "TVB星河台粤语"
+    ],
+    "region": "香港",
+    "group": "影视",
+    "provider": "TVB"
+  },
+  {
+    "key": "builtin.special.33e59b5d29d56d9c",
+    "name": "TVB Sports",
+    "aliases": [
+      "TVB体育",
+      "TVB體育",
+      "myTV SUPER Sports"
+    ],
+    "region": "香港",
+    "group": "体育",
+    "provider": "TVB",
+    "position": 60
+  },
+  {
+    "key": "builtin.special.7ed8a1375b514555",
+    "name": "Now Sports 4K 1",
+    "aliases": [
+      "Now Sports 4K 1 HK",
+      "Now体育4K 1",
+      "Now 611",
+      "Now TV 611",
+      "Now 611台"
+    ],
+    "region": "香港",
+    "group": "体育",
+    "provider": "Now TV",
+    "position": 130
+  },
+  {
+    "key": "builtin.special.61739f7ae47b7597",
+    "name": "Now英超1台",
+    "aliases": [
+      "Now英超1",
+      "Now Sports Premier League 1",
+      "Now Premier League 1",
+      "Now Sports EPL 1",
+      "Now EPL 1",
+      "Now 621",
+      "Now TV 621",
+      "Now 621台"
+    ],
+    "region": "香港",
+    "group": "体育",
+    "provider": "Now TV",
+    "position": 160
+  },
+  {
+    "key": "builtin.special.8952d770858490da",
+    "name": "Now英超2台",
+    "aliases": [
+      "Now英超2",
+      "Now Sports Premier League 2",
+      "Now Premier League 2",
+      "Now Sports EPL 2",
+      "Now EPL 2",
+      "Now 622",
+      "Now TV 622",
+      "Now 622台"
+    ],
+    "region": "香港",
+    "group": "体育",
+    "provider": "Now TV",
+    "position": 190
+  },
+  {
+    "key": "builtin.special.dc91e3be5db4955b",
+    "name": "Now紫金",
+    "aliases": [
+      "Now紫金台"
+    ],
+    "region": "香港",
+    "group": "影视",
+    "provider": "Now TV",
+    "position": 400
+  },
+  {
+    "key": "builtin.special.b45492f6a9baa485",
+    "name": "有线18赛马",
+    "aliases": [
+      "有线18台",
+      "有線18台",
+      "有线赛马",
+      "有線賽馬"
+    ],
+    "region": "香港",
+    "group": "体育"
+  },
+  {
+    "key": "builtin.special.ddc4ba324f6329a8",
+    "name": "无线18赛马",
+    "aliases": [
+      "无线18台",
+      "無綫18台",
+      "无线赛马",
+      "無綫賽馬"
+    ],
+    "region": "香港",
+    "group": "体育",
+    "provider": "TVB",
+    "position": 80
+  },
+  {
+    "key": "builtin.special.06a97c623da5ad0a",
+    "name": "美亚电影台",
+    "aliases": [
+      "美亞電影台"
+    ],
+    "region": "香港",
+    "group": "影视",
+    "provider": "美亚"
+  },
+  {
+    "key": "builtin.special.298cb46a759a53b5",
+    "name": "Viu剧集",
+    "aliases": [
+      "Viu 劇集",
+      "Viu剧集台",
+      "ViuTV Drama"
+    ],
+    "region": "香港",
+    "group": "影视",
+    "provider": "ViuTV"
+  },
+  {
+    "key": "builtin.special.63b3b4430bc0ee15",
+    "name": "中视菁采",
+    "aliases": [
+      "中视菁采台"
+    ],
+    "region": "台湾",
+    "group": "综合",
+    "provider": "中视"
+  },
+  {
+    "key": "builtin.special.526c3b9675706e01",
+    "name": "中天亚洲",
+    "aliases": [
+      "中天亚洲台"
+    ],
+    "region": "台湾",
+    "group": "综合",
+    "provider": "中天"
+  },
+  {
+    "key": "builtin.special.8e03c17d6625e1da",
+    "name": "MOMO综合",
+    "aliases": [
+      "MOMO综合台"
+    ],
+    "region": "台湾",
+    "group": "综合",
+    "provider": "MOMO"
+  },
+  {
+    "key": "builtin.special.c0c427610701955d",
+    "name": "高点综合",
+    "aliases": [
+      "高点综合台"
+    ],
+    "region": "台湾",
+    "group": "综合"
+  },
+  {
+    "key": "builtin.special.133f066864e9a7c4",
+    "name": "中视经典",
+    "aliases": [
+      "中视经典台"
+    ],
+    "region": "台湾",
+    "group": "影视",
+    "provider": "中视"
+  },
+  {
+    "key": "builtin.special.d3d7bc3ad72ba4bd",
+    "name": "采昌影剧",
+    "aliases": [
+      "采昌影剧台"
+    ],
+    "region": "台湾",
+    "group": "影视"
+  },
+  {
+    "key": "builtin.special.b059e6e18e1b3d80",
+    "name": "曼迪日本",
+    "aliases": [
+      "曼迪日本台"
+    ],
+    "region": "台湾",
+    "group": "影视"
+  },
+  {
+    "key": "builtin.special.537ee1d1559c5b3d",
+    "name": "MOMO亲子",
+    "aliases": [
+      "MOMO亲子台"
+    ],
+    "region": "台湾",
+    "group": "少儿",
+    "provider": "MOMO"
+  },
+  {
+    "key": "builtin.special.67aa4fe1a5579e49",
+    "name": "CNEX视纳华仁纪实",
+    "aliases": [
+      "CNEX视纳华仁纪实台"
+    ],
+    "region": "台湾",
+    "group": "纪实"
+  },
+  {
+    "key": "builtin.special.04d111ebacae645b",
+    "name": "影迷数位纪实",
+    "aliases": [
+      "影迷数位纪实台"
+    ],
+    "region": "台湾",
+    "group": "纪实"
+  },
+  {
+    "key": "builtin.special.f3b67e07827f3f81",
+    "name": "求索动物",
+    "aliases": [
+      "求索动物频道"
+    ],
+    "region": "中国大陆",
+    "group": "纪实",
+    "provider": "求索"
+  },
+  {
+    "key": "builtin.special.c05f40ec9d1f7f50",
+    "name": "求索海淘",
+    "aliases": [
+      "求索海淘频道"
+    ],
+    "region": "中国大陆",
+    "group": "购物",
+    "provider": "求索"
+  },
+  {
+    "key": "builtin.special.ec04cdc3dd74628a",
+    "name": "求索生活",
+    "aliases": [
+      "求索生活频道"
+    ],
+    "region": "中国大陆",
+    "group": "生活",
+    "provider": "求索"
+  },
+  {
+    "key": "builtin.special.cd1db9f0e9a73184",
+    "name": "睛彩竞技",
+    "aliases": [
+      "睛彩竞技频道"
+    ],
+    "region": "中国大陆",
+    "group": "体育",
+    "provider": "睛彩"
+  },
+  {
+    "key": "builtin.special.336f5e781fa711ee",
+    "name": "睛彩篮球",
+    "aliases": [
+      "睛彩篮球频道"
+    ],
+    "region": "中国大陆",
+    "group": "体育",
+    "provider": "睛彩"
+  },
+  {
+    "key": "builtin.special.1fa3ee4fe95ae0f4",
+    "name": "睛彩青少",
+    "aliases": [
+      "睛彩青少频道"
+    ],
+    "region": "中国大陆",
+    "group": "少儿",
+    "provider": "睛彩"
+  },
+  {
+    "key": "builtin.special.0cb62a9737785bff",
+    "name": "睛彩广场舞",
+    "aliases": [
+      "睛彩广场舞频道"
+    ],
+    "region": "中国大陆",
+    "group": "综艺娱乐",
+    "provider": "睛彩"
+  },
+  {
+    "key": "builtin.special.96f52f0c03cc080a",
+    "name": "CGTN China Travel",
+    "aliases": [
+      "CGTN China Travel CN"
+    ],
+    "region": "中国大陆",
+    "group": "国际",
+    "provider": "CGTN"
+  },
+  {
+    "key": "builtin.special.c29d724d88e157dc",
+    "name": "CGTN Discovering China",
+    "aliases": [
+      "CGTN Discovering China CN"
+    ],
+    "region": "中国大陆",
+    "group": "国际",
+    "provider": "CGTN"
+  },
+  {
+    "key": "builtin.special.0d9549127ef6fd37",
+    "name": "Now Sports 4K 2",
+    "aliases": [
+      "Now体育4K 2",
+      "Now 612",
+      "Now Sports 4K 2 HK",
+      "Now TV 612",
+      "Now 612台"
+    ],
+    "region": "香港",
+    "group": "体育",
+    "provider": "Now TV",
+    "position": 140
+  },
+  {
+    "key": "builtin.special.6580f2a3742cd7ca",
+    "name": "Now体育",
+    "aliases": [
+      "Now Sports",
+      "Now体育台"
+    ],
+    "region": "香港",
+    "group": "体育",
+    "provider": "Now TV",
+    "position": 40
+  },
+  {
+    "key": "builtin.special.77e5ccc350d0be82",
+    "name": "Now华剧台",
+    "aliases": [
+      "Now Chinese Drama Channel",
+      "Now Chinese Drama",
+      "Now 105",
+      "Now TV 105",
+      "Now 105台"
+    ],
+    "region": "香港",
+    "group": "影视",
+    "provider": "Now TV",
+    "position": 390
+  },
+  {
+    "key": "builtin.special.b68d46bdabc5f4b4",
+    "name": "Now Jelli",
+    "aliases": [
+      "Now 108",
+      "Now TV 108",
+      "Now 108台"
+    ],
+    "region": "香港",
+    "group": "综艺娱乐",
+    "provider": "Now TV",
+    "position": 410
+  },
+  {
+    "key": "builtin.special.e9e54bb47028af5b",
+    "name": "Now Studio",
+    "aliases": [
+      "Now Studio HD"
+    ],
+    "region": "香港",
+    "group": "影视",
+    "provider": "Now TV",
+    "position": 420
+  },
+  {
+    "key": "builtin.special.6bd5794759a4a92d",
+    "name": "Now Movies",
+    "aliases": [
+      "Now Movies HD"
+    ],
+    "region": "香港",
+    "group": "影视",
+    "provider": "Now TV",
+    "position": 430
+  },
+  {
+    "key": "builtin.special.3bca8789e5c25638",
+    "name": "Now英超频道",
+    "aliases": [
+      "Now Sports Premier League TV",
+      "Now Premier League TV",
+      "Now 620",
+      "Now TV 620",
+      "Now 620台"
+    ],
+    "region": "香港",
+    "group": "体育",
+    "provider": "Now TV",
+    "position": 150
+  },
+  {
+    "key": "builtin.special.fbf0d95608346b26",
+    "name": "Now 668",
+    "aliases": [
+      "Now 668赛马",
+      "Now 668赛马频道",
+      "Now 668賽馬頻道",
+      "Now TV 668",
+      "Now 668台"
+    ],
+    "region": "香港",
+    "group": "体育",
+    "provider": "Now TV",
+    "position": 340
+  },
+  {
+    "key": "builtin.special.10e0adf6eb306ab8",
+    "name": "Now英超2英",
+    "aliases": [
+      "Now英超2(英)",
+      "Now英超2台(英)",
+      "Now英超2英语",
+      "Now Sports Premier League 2 (English)"
+    ],
+    "region": "香港",
+    "group": "体育",
+    "provider": "Now TV",
+    "position": 210
+  },
+  {
+    "key": "builtin.special.c6195df82a29d77a",
+    "name": "Now英超2粤",
+    "aliases": [
+      "Now英超2(粤)",
+      "Now英超2台(粤)",
+      "Now英超2粤语",
+      "Now Sports Premier League 2 (Cantonese)",
+      "Now英超2粵",
+      "Now英超2(粵)",
+      "Now英超2台(粵)",
+      "Now英超2粵语"
+    ],
+    "region": "香港",
+    "group": "体育",
+    "provider": "Now TV",
+    "position": 200
+  },
+  {
+    "key": "builtin.special.5497fefb13113ee2",
+    "name": "Now英超3台",
+    "aliases": [
+      "Now英超3",
+      "Now Sports Premier League 3",
+      "Now Premier League 3",
+      "Now Sports EPL 3",
+      "Now EPL 3",
+      "Now 623",
+      "Now TV 623",
+      "Now 623台"
+    ],
+    "region": "香港",
+    "group": "体育",
+    "provider": "Now TV",
+    "position": 220
+  },
+  {
+    "key": "builtin.special.58819f70a116cfba",
+    "name": "Now英超3英",
+    "aliases": [
+      "Now英超3(英)",
+      "Now英超3台(英)",
+      "Now英超3英语",
+      "Now Sports Premier League 3 (English)"
+    ],
+    "region": "香港",
+    "group": "体育",
+    "provider": "Now TV",
+    "position": 240
+  },
+  {
+    "key": "builtin.special.3b428361203c9f6d",
+    "name": "Now英超3粤",
+    "aliases": [
+      "Now英超3(粤)",
+      "Now英超3台(粤)",
+      "Now英超3粤语",
+      "Now Sports Premier League 3 (Cantonese)",
+      "Now英超3粵",
+      "Now英超3(粵)",
+      "Now英超3台(粵)",
+      "Now英超3粵语"
+    ],
+    "region": "香港",
+    "group": "体育",
+    "provider": "Now TV",
+    "position": 230
+  },
+  {
+    "key": "builtin.special.b8d5dd6a0dcf1eff",
+    "name": "Now英超4台",
+    "aliases": [
+      "Now英超4",
+      "Now Sports Premier League 4",
+      "Now Premier League 4",
+      "Now Sports EPL 4",
+      "Now EPL 4",
+      "Now 624",
+      "Now TV 624",
+      "Now 624台"
+    ],
+    "region": "香港",
+    "group": "体育",
+    "provider": "Now TV",
+    "position": 250
+  },
+  {
+    "key": "builtin.special.042dd9d228034583",
+    "name": "Now英超4英",
+    "aliases": [
+      "Now英超4(英)",
+      "Now英超4台(英)",
+      "Now英超4英语",
+      "Now Sports Premier League 4 (English)"
+    ],
+    "region": "香港",
+    "group": "体育",
+    "provider": "Now TV",
+    "position": 270
+  },
+  {
+    "key": "builtin.special.a2e625a4c213852b",
+    "name": "Now英超4粤",
+    "aliases": [
+      "Now英超4(粤)",
+      "Now英超4台(粤)",
+      "Now英超4粤语",
+      "Now Sports Premier League 4 (Cantonese)",
+      "Now英超4粵",
+      "Now英超4(粵)",
+      "Now英超4台(粵)",
+      "Now英超4粵语"
+    ],
+    "region": "香港",
+    "group": "体育",
+    "provider": "Now TV",
+    "position": 260
+  },
+  {
+    "key": "builtin.special.85dad8d87c5a23b7",
+    "name": "Now英超5台",
+    "aliases": [
+      "Now英超5",
+      "Now Sports Premier League 5",
+      "Now Premier League 5",
+      "Now Sports EPL 5",
+      "Now EPL 5",
+      "Now 625",
+      "Now TV 625",
+      "Now 625台"
+    ],
+    "region": "香港",
+    "group": "体育",
+    "provider": "Now TV",
+    "position": 280
+  },
+  {
+    "key": "builtin.special.508b382dd1eec65d",
+    "name": "Now英超5英",
+    "aliases": [
+      "Now英超5(英)",
+      "Now英超5台(英)",
+      "Now英超5英语",
+      "Now Sports Premier League 5 (English)"
+    ],
+    "region": "香港",
+    "group": "体育",
+    "provider": "Now TV",
+    "position": 300
+  },
+  {
+    "key": "builtin.special.ea6f397672ba3d79",
+    "name": "Now英超5粤",
+    "aliases": [
+      "Now英超5(粤)",
+      "Now英超5台(粤)",
+      "Now英超5粤语",
+      "Now Sports Premier League 5 (Cantonese)",
+      "Now英超5粵",
+      "Now英超5(粵)",
+      "Now英超5台(粵)",
+      "Now英超5粵语"
+    ],
+    "region": "香港",
+    "group": "体育",
+    "provider": "Now TV",
+    "position": 290
+  },
+  {
+    "key": "builtin.special.57334394bff9785c",
+    "name": "Now英超6台",
+    "aliases": [
+      "Now英超6",
+      "Now Sports Premier League 6",
+      "Now Premier League 6",
+      "Now Sports EPL 6",
+      "Now EPL 6",
+      "Now 626",
+      "Now TV 626",
+      "Now 626台"
+    ],
+    "region": "香港",
+    "group": "体育",
+    "provider": "Now TV",
+    "position": 310
+  },
+  {
+    "key": "builtin.special.cd2e01f00a4e7df7",
+    "name": "Now英超6英",
+    "aliases": [
+      "Now英超6(英)",
+      "Now英超6台(英)",
+      "Now英超6英语",
+      "Now Sports Premier League 6 (English)"
+    ],
+    "region": "香港",
+    "group": "体育",
+    "provider": "Now TV",
+    "position": 330
+  },
+  {
+    "key": "builtin.special.8218bb96802f0144",
+    "name": "Now英超6粤",
+    "aliases": [
+      "Now英超6(粤)",
+      "Now英超6台(粤)",
+      "Now英超6粤语",
+      "Now Sports Premier League 6 (Cantonese)",
+      "Now英超6粵",
+      "Now英超6(粵)",
+      "Now英超6台(粵)",
+      "Now英超6粵语"
+    ],
+    "region": "香港",
+    "group": "体育",
+    "provider": "Now TV",
+    "position": 320
+  },
+  {
+    "key": "builtin.special.6da10148ae49b70f",
+    "name": "Now Golf 1",
+    "aliases": [
+      "Now高尔夫1",
+      "Now高爾夫1"
+    ],
+    "region": "香港",
+    "group": "体育",
+    "provider": "Now TV",
+    "position": 350
+  },
+  {
+    "key": "builtin.special.6ed5f8f4dae7a4db",
+    "name": "Now Golf 2",
+    "aliases": [
+      "Now高尔夫2",
+      "Now高爾夫2"
+    ],
+    "region": "香港",
+    "group": "体育",
+    "provider": "Now TV",
+    "position": 360
+  },
+  {
+    "key": "builtin.special.68dc5621bbd199d7",
+    "name": "NOW 70s UK",
+    "aliases": [
+      "NOW 70s"
+    ],
+    "region": "英国",
+    "group": "音乐",
+    "provider": "NOW Music"
+  },
+  {
+    "key": "builtin.special.d356b1912f18bde3",
+    "name": "NOW 80s UK",
+    "aliases": [
+      "NOW 80s"
+    ],
+    "region": "英国",
+    "group": "音乐",
+    "provider": "NOW Music"
+  },
+  {
+    "key": "builtin.special.a81079db1ebbc2f2",
+    "name": "NOW 90s00s UK",
+    "aliases": [
+      "NOW 90s",
+      "NOW 90s & 00s",
+      "NOW 90s00s"
+    ],
+    "region": "英国",
+    "group": "音乐",
+    "provider": "NOW Music"
+  },
+  {
+    "key": "builtin.special.f753d032bce71f60",
+    "name": "苏州娱乐",
+    "aliases": [
+      "江苏·苏州娱乐",
+      "苏州娱乐频道"
+    ],
+    "region": "中国大陆",
+    "group": "江苏地方台"
+  },
+  {
+    "key": "builtin.special.3c8e034419f6db48",
+    "name": "浙江青少体育",
+    "aliases": [
+      "浙江·青少体育",
+      "浙江青少体育频道"
+    ],
+    "region": "中国大陆",
+    "group": "浙江地方台"
+  },
+  {
+    "key": "builtin.special.3e0acda4c2b22e09",
+    "name": "文成综合",
+    "aliases": [
+      "浙江·文成综合",
+      "文成综合频道"
+    ],
+    "region": "中国大陆",
+    "group": "浙江地方台"
+  },
+  {
+    "key": "builtin.special.bf10122e91866ce2",
+    "name": "萧山综合",
+    "aliases": [
+      "浙江·萧山综合",
+      "萧山综合频道"
+    ],
+    "region": "中国大陆",
+    "group": "浙江地方台"
+  },
+  {
+    "key": "builtin.special.7e1f8d6c94c087b9",
+    "name": "龙泉综合",
+    "aliases": [
+      "浙江·龙泉综合",
+      "龙泉综合频道"
+    ],
+    "region": "中国大陆",
+    "group": "浙江地方台"
+  },
+  {
+    "key": "builtin.special.2dc5d2a2f196c8e6",
+    "name": "上虞综合",
+    "aliases": [
+      "浙江·上虞综合",
+      "上虞综合频道"
+    ],
+    "region": "中国大陆",
+    "group": "浙江地方台"
+  },
+  {
+    "key": "builtin.special.aa42f3b59c5b0875",
+    "name": "南宁新闻",
+    "aliases": [
+      "广西·南宁新闻",
+      "南宁新闻频道"
+    ],
+    "region": "中国大陆",
+    "group": "广西地方台"
+  },
+  {
+    "key": "builtin.special.a459ae87ae7ed52c",
+    "name": "南宁文旅",
+    "aliases": [
+      "广西·南宁文旅",
+      "南宁文旅频道"
+    ],
+    "region": "中国大陆",
+    "group": "广西地方台"
+  },
+  {
+    "key": "builtin.special.929cab61f58f145e",
+    "name": "南宁娱乐",
+    "aliases": [
+      "广西·南宁娱乐",
+      "南宁娱乐频道"
+    ],
+    "region": "中国大陆",
+    "group": "广西地方台"
+  },
+  {
+    "key": "builtin.special.31a4b835e08221d9",
+    "name": "南方影视",
+    "aliases": [
+      "广东·南方影视",
+      "南方影视频道"
+    ],
+    "region": "中国大陆",
+    "group": "广东地方台"
+  },
+  {
+    "key": "builtin.special.7b63342c1cc28231",
+    "name": "东莞新闻综合",
+    "aliases": [
+      "广东·东莞新闻综合",
+      "东莞新闻综合频道",
+      "Dongguan Comprehensive News Channel"
+    ],
+    "region": "中国大陆",
+    "group": "广东地方台"
+  },
+  {
+    "key": "builtin.special.60c553bc56d55457",
+    "name": "哈尔滨新闻综合",
+    "aliases": [
+      "黑龙江·哈尔滨新闻综合",
+      "哈尔滨新闻综合频道",
+      "Harbin Comprehensive News Channel"
+    ],
+    "region": "中国大陆",
+    "group": "黑龙江地方台"
+  },
+  {
+    "key": "builtin.special.c4c4e3f2b8a44b1b",
+    "name": "哈尔滨影视",
+    "aliases": [
+      "黑龙江·哈尔滨影视",
+      "哈尔滨影视频道",
+      "Harbin Movie Channel"
+    ],
+    "region": "中国大陆",
+    "group": "黑龙江地方台"
+  },
+  {
+    "key": "builtin.special.7647151d1493189d",
+    "name": "白城电视台",
+    "aliases": [
+      "吉林·白城电视台",
+      "白城电视台频道",
+      "Baicheng TV"
+    ],
+    "region": "中国大陆",
+    "group": "吉林地方台"
+  },
+  {
+    "key": "builtin.special.e4271a64a757ffca",
+    "name": "四平电视台",
+    "aliases": [
+      "吉林·四平电视台",
+      "四平电视台频道",
+      "Siping TV"
+    ],
+    "region": "中国大陆",
+    "group": "吉林地方台"
+  },
+  {
+    "key": "builtin.special.6645358bda08cea0",
+    "name": "通化电视台",
+    "aliases": [
+      "吉林·通化电视台",
+      "通化电视台频道",
+      "Tonghua TV"
+    ],
+    "region": "中国大陆",
+    "group": "吉林地方台"
+  },
+  {
+    "key": "builtin.special.6561739167b062b8",
+    "name": "延边汉语综合",
+    "aliases": [
+      "吉林·延边汉语综合",
+      "延边汉语综合频道",
+      "Yanbian Cinese Comprehensive Channel"
+    ],
+    "region": "中国大陆",
+    "group": "吉林地方台"
+  },
+  {
+    "key": "builtin.special.67f03a5c543e2413",
+    "name": "荆门新闻综合",
+    "aliases": [
+      "湖北·荆门新闻综合",
+      "荆门新闻综合频道",
+      "Jingmen Comprehensive News Channel"
+    ],
+    "region": "中国大陆",
+    "group": "湖北地方台"
+  },
+  {
+    "key": "builtin.special.e3cecad97847cb84",
+    "name": "宜昌三峡综合",
+    "aliases": [
+      "湖北·宜昌三峡综合",
+      "宜昌三峡综合频道",
+      "Yichang Sanxia General Channel"
+    ],
+    "region": "中国大陆",
+    "group": "湖北地方台"
+  },
+  {
+    "key": "builtin.special.f761997a8d83905b",
+    "name": "宜昌三峡文旅生活",
+    "aliases": [
+      "湖北·宜昌三峡文旅生活",
+      "宜昌三峡文旅生活频道",
+      "Yichang Sanxia Travel & Life Channel"
+    ],
+    "region": "中国大陆",
+    "group": "湖北地方台"
+  },
+  {
+    "key": "builtin.special.af62068c6c120258",
+    "name": "楚雄新闻",
+    "aliases": [
+      "云南·楚雄新闻",
+      "楚雄新闻频道",
+      "Chuxiong News Channel"
+    ],
+    "region": "中国大陆",
+    "group": "云南地方台"
+  },
+  {
+    "key": "builtin.special.ee140d3baf79f663",
+    "name": "赤峰新闻综合",
+    "aliases": [
+      "内蒙古·赤峰新闻综合",
+      "赤峰新闻综合频道",
+      "Chifeng Comprehensive News Chanel"
+    ],
+    "region": "中国大陆",
+    "group": "内蒙古地方台"
+  },
+  {
+    "key": "builtin.special.95e7cf73673208b5",
+    "name": "兰州新闻综合",
+    "aliases": [
+      "甘肃·兰州新闻综合",
+      "兰州新闻综合频道",
+      "Lanzhou Comprehensive News Channel"
+    ],
+    "region": "中国大陆",
+    "group": "甘肃地方台"
+  },
+  {
+    "key": "builtin.special.dc854a0f7aee89cc",
+    "name": "兰州文化旅游",
+    "aliases": [
+      "甘肃·兰州文化旅游",
+      "兰州文化旅游频道",
+      "Lanzhou Culture & Tourism Channel"
+    ],
+    "region": "中国大陆",
+    "group": "甘肃地方台"
+  },
+  {
+    "key": "builtin.special.036b21391fff884f",
+    "name": "湖南经视",
+    "aliases": [
+      "湖南·经视",
+      "湖南经视频道",
+      "Hunan Economy Channel"
+    ],
+    "region": "中国大陆",
+    "group": "湖南地方台",
+    "position": 10
+  },
+  {
+    "key": "builtin.special.43d4334c0730b162",
+    "name": "湖南娱乐",
+    "aliases": [
+      "湖南·娱乐",
+      "湖南娱乐频道",
+      "Hunan Entertainment Channel"
+    ],
+    "region": "中国大陆",
+    "group": "湖南地方台",
+    "position": 20
+  },
+  {
+    "key": "builtin.special.69bef5bcd526a752",
+    "name": "潍坊1套",
+    "aliases": [
+      "山东·潍坊1套",
+      "潍坊1套频道"
+    ],
+    "region": "中国大陆",
+    "group": "山东地方台"
+  },
+  {
+    "key": "builtin.special.8a975fc068cc80fc",
+    "name": "潍坊2套",
+    "aliases": [
+      "山东·潍坊2套",
+      "潍坊2套频道"
+    ],
+    "region": "中国大陆",
+    "group": "山东地方台"
+  },
+  {
+    "key": "builtin.special.c5f95fa43b818d62",
+    "name": "潍坊3套",
+    "aliases": [
+      "山东·潍坊3套",
+      "潍坊3套频道"
+    ],
+    "region": "中国大陆",
+    "group": "山东地方台"
+  },
+  {
+    "key": "builtin.special.74207e63dfdb6cd5",
+    "name": "潍坊4套",
+    "aliases": [
+      "山东·潍坊4套",
+      "潍坊4套频道"
+    ],
+    "region": "中国大陆",
+    "group": "山东地方台"
+  },
+  {
+    "key": "builtin.special.3a978fc9c84c6a4a",
+    "name": "看东方4K",
+    "aliases": [
+      "上海·看东方4K",
+      "看东方4K频道"
+    ],
+    "region": "中国大陆",
+    "group": "上海地方台"
+  },
+  {
+    "key": "builtin.special.8172c8a6d0921314",
+    "name": "河北卫视4K",
+    "aliases": [
+      "河北4K",
+      "Hebei TV 4K"
+    ],
+    "region": "中国大陆",
+    "group": "卫视",
+    "provider": "卫视"
+  },
+  {
+    "key": "builtin.special.1264a0e0b24259f0",
+    "name": "康巴卫视",
+    "aliases": [
+      "Kangba TV"
+    ],
+    "region": "中国大陆",
+    "group": "卫视",
+    "provider": "卫视"
+  },
+  {
+    "key": "builtin.special.6d8b674a1534fd44",
+    "name": "西藏汉语",
+    "aliases": [
+      "Xizang TV Chinese"
+    ],
+    "region": "中国大陆",
+    "group": "西藏地方台"
+  },
+  {
+    "key": "builtin.special.536d148313ef32a2",
+    "name": "精彩影视",
+    "aliases": [
+      "精彩影视频道"
+    ],
+    "region": "中国大陆",
+    "group": "影视"
+  },
+  {
+    "key": "builtin.special.2e34c7bc81d3afaa",
+    "name": "Astro AOD",
+    "aliases": [
+      "Astro On Demand",
+      "Astro AOD HD",
+      "AOD"
+    ],
+    "region": "马来西亚",
+    "group": "影视",
+    "provider": "Astro"
+  },
+  {
+    "key": "builtin.special.acd84781095b8ed6",
+    "name": "Astro AEC",
+    "aliases": [
+      "Astro AEC HD"
+    ],
+    "region": "马来西亚",
+    "group": "综合",
+    "provider": "Astro"
+  },
+  {
+    "key": "builtin.special.4da578aaeee62ccf",
+    "name": "Astro QJ",
+    "aliases": [
+      "Astro 全佳HD",
+      "Astro 全佳",
+      "Astro Quan Jia"
+    ],
+    "region": "马来西亚",
+    "group": "综艺娱乐",
+    "provider": "Astro"
+  },
+  {
+    "key": "builtin.special.5a529d9fa7dbb103",
+    "name": "Astro 欢喜台",
+    "aliases": [
+      "Astro 歡喜台",
+      "Astro Hua Hee Dai",
+      "欢喜台"
+    ],
+    "region": "马来西亚",
+    "group": "综艺娱乐",
+    "provider": "Astro"
+  },
+  {
+    "key": "builtin.special.d35c9b306ae2065f",
+    "name": "Astro 爱奇艺",
+    "aliases": [
+      "Astro 愛奇藝",
+      "Astro iQIYI"
+    ],
+    "region": "马来西亚",
+    "group": "影视",
+    "provider": "Astro"
+  },
+  {
+    "key": "builtin.special.219b74106eea7f07",
+    "name": "TNT Sports 2",
+    "aliases": [
+      "TNT Sports 2 UK"
+    ],
+    "region": "英国",
+    "group": "体育",
+    "provider": "TNT Sports",
+    "position": 20
+  },
+  {
+    "key": "builtin.special.c9564aa3fa65358a",
+    "name": "TNT Sports 3",
+    "aliases": [
+      "TNT Sports 3 UK"
+    ],
+    "region": "英国",
+    "group": "体育",
+    "provider": "TNT Sports",
+    "position": 30
+  },
+  {
+    "key": "builtin.special.45fb9c499d8f0df4",
+    "name": "TNT Sports 4",
+    "aliases": [
+      "TNT Sports 4 UK"
+    ],
+    "region": "英国",
+    "group": "体育",
+    "provider": "TNT Sports",
+    "position": 40
+  },
+  {
+    "key": "builtin.special.b1028c7f547dc028",
+    "name": "Sky Sports Golf UK",
+    "aliases": [
+      "Sky Sports Golf",
+      "Sky Sports Golf HD",
+      "Sky Sports Golf FHD"
+    ],
+    "region": "英国",
+    "group": "体育",
+    "provider": "Sky Sports"
+  },
+  {
+    "key": "builtin.special.554d26d9be22ed59",
+    "name": "Sky Sports Tennis UK",
+    "aliases": [
+      "Sky Sports Tennis",
+      "Sky Sports Tennis HD",
+      "Sky Sports Tennis FHD"
+    ],
+    "region": "英国",
+    "group": "体育",
+    "provider": "Sky Sports"
+  },
+  {
+    "key": "builtin.special.866a83fc905b4778",
+    "name": "Sky Sports Action UK",
+    "aliases": [
+      "Sky Sports Action",
+      "Sky Sports Action HD",
+      "Sky Sports Action FHD"
+    ],
+    "region": "英国",
+    "group": "体育",
+    "provider": "Sky Sports"
+  },
+  {
+    "key": "builtin.special.52f6111ecc41eac0",
+    "name": "Sky Sports Racing UK",
+    "aliases": [
+      "Sky Sports Racing",
+      "Sky Sports Racing HD",
+      "Sky Sports Racing FHD"
+    ],
+    "region": "英国",
+    "group": "体育",
+    "provider": "Sky Sports"
+  },
+  {
+    "key": "builtin.special.af05069adf5befb9",
+    "name": "Sky Sports Mix UK",
+    "aliases": [
+      "Sky Sports Mix",
+      "Sky Sports Mix HD",
+      "Sky Sports Mix FHD"
+    ],
+    "region": "英国",
+    "group": "体育",
+    "provider": "Sky Sports"
+  },
+  {
+    "key": "builtin.special.aacc41e07332777f",
+    "name": "Sky Sports+ UK",
+    "aliases": [
+      "Sky Sports+",
+      "Sky Sports Plus",
+      "Sky Sports Plus UK",
+      "Sky Sports+ HD"
+    ],
+    "region": "英国",
+    "group": "体育",
+    "provider": "Sky Sports"
+  },
+  {
+    "key": "builtin.sports.69a66e8f4d434ae2",
+    "name": "NBC Sports Bay Area",
+    "region": "美国",
+    "provider": "NBC Sports",
+    "group": "体育",
+    "aliases": [
+      "NBCS Bay Area",
+      "NBC Sports Bay Area HD"
+    ]
+  },
+  {
+    "key": "builtin.sports.4ae84e7deea672ff",
+    "name": "NBC Sports Boston",
+    "region": "美国",
+    "provider": "NBC Sports",
+    "group": "体育",
+    "aliases": [
+      "NBCS Boston",
+      "NBC Sports Boston HD"
+    ]
+  },
+  {
+    "key": "builtin.sports.32746e4d18df3e82",
+    "name": "NBC Sports California",
+    "region": "美国",
+    "provider": "NBC Sports",
+    "group": "体育",
+    "aliases": [
+      "NBCS California",
+      "NBC Sports California HD"
+    ]
+  },
+  {
+    "key": "builtin.sports.4e384f419fc23b5f",
+    "name": "NBC Sports Philadelphia",
+    "region": "美国",
+    "provider": "NBC Sports",
+    "group": "体育",
+    "aliases": [
+      "NBCS Philadelphia",
+      "NBC Sports Philadelphia HD"
+    ]
+  },
+  {
+    "key": "builtin.sports.2f315844cbb51cdb",
+    "name": "beIN Sports English 1",
+    "region": "卡塔尔",
+    "provider": "beIN Sports",
+    "group": "体育",
+    "aliases": [
+      "beIN Sports 1 English",
+      "beIN Sports EN 1",
+      "beIN SPORTS 1 EN",
+      "beIN Sports English 1 HD"
+    ]
+  },
+  {
+    "key": "builtin.sports.a8e0045a9c04435c",
+    "name": "beIN Sports English 2",
+    "region": "卡塔尔",
+    "provider": "beIN Sports",
+    "group": "体育",
+    "aliases": [
+      "beIN Sports 2 English",
+      "beIN Sports EN 2",
+      "beIN SPORTS 2 EN",
+      "beIN Sports English 2 HD"
+    ]
+  },
+  {
+    "key": "builtin.sports.eda7782809c9226a",
+    "name": "beIN Sports English 3",
+    "region": "卡塔尔",
+    "provider": "beIN Sports",
+    "group": "体育",
+    "aliases": [
+      "beIN Sports 3 English",
+      "beIN Sports EN 3",
+      "beIN SPORTS 3 EN",
+      "beIN Sports English 3 HD"
+    ]
+  },
+  {
+    "key": "builtin.ext.263e9374608422bc",
+    "name": "安多卫视",
+    "region": "中国大陆",
+    "provider": "卫视",
+    "group": "卫视",
+    "aliases": [
+      "Ando TV",
+      "青海安多卫视",
+      "安多藏语卫视"
+    ]
+  },
+  {
+    "key": "builtin.ext.0529c7eddb0a4c11",
+    "name": "兰州文旅",
+    "region": "中国大陆",
+    "group": "甘肃地方台",
+    "aliases": [
+      "甘肃·兰州文旅",
+      "兰州文旅频道"
+    ]
+  },
+  {
+    "key": "builtin.ext.4264c3af5611efa7",
+    "name": "宜昌三峡旅游生活",
+    "region": "中国大陆",
+    "group": "湖北地方台",
+    "aliases": [
+      "湖北·宜昌三峡旅游生活",
+      "宜昌旅游生活"
+    ]
+  },
+  {
+    "key": "builtin.ext.add749cba8e7308d",
+    "name": "万州三峡移民",
+    "region": "中国大陆",
+    "group": "重庆地方台",
+    "aliases": [
+      "重庆·万州三峡移民",
+      "万州三峡移民频道"
+    ]
+  },
+  {
+    "key": "builtin.ext.f69ab13ae915258c",
+    "name": "新疆汉语综艺",
+    "region": "中国大陆",
+    "group": "新疆地方台",
+    "aliases": [
+      "Xinjiang TV 5",
+      "XJTV-5",
+      "新疆5套"
+    ]
+  },
+  {
+    "key": "builtin.ext.b6674c5f53be29b6",
+    "name": "新疆少儿",
+    "region": "中国大陆",
+    "group": "新疆地方台",
+    "aliases": [
+      "Xinjiang TV 8",
+      "XJTV-8",
+      "新疆8套"
+    ]
+  },
+  {
+    "key": "builtin.ext.515993c543120af7",
+    "name": "ABN China",
+    "region": "澳大利亚",
+    "group": "综合",
+    "aliases": [
+      "澳洲华语电视",
+      "ABN华语"
+    ]
+  },
+  {
+    "key": "builtin.ext.caf897e3f35c168f",
+    "name": "TV BRICS 中文",
+    "region": "国际",
+    "group": "新闻",
+    "aliases": [
+      "TV BRICS Chinese",
+      "金砖国家电视台中文"
+    ]
+  },
+  {
+    "key": "builtin.ext.584f75a232c12a2a",
+    "name": "日テレNEWS",
+    "region": "日本",
+    "provider": "日本电视台",
+    "group": "新闻",
+    "aliases": [
+      "日テレNEWS24",
+      "NTV NEWS"
+    ]
+  },
+  {
+    "key": "builtin.ext.216ec7d444bcdd99",
+    "name": "日テレNEWSセレクト グルメや生活情報、ニュース解説満載！",
+    "region": "日本",
+    "provider": "日本电视台",
+    "group": "新闻",
+    "aliases": [
+      "日テレNEWSセレクト"
+    ]
+  },
+  {
+    "key": "builtin.ext.515393c257ba8dec",
+    "name": "FNNプライムオンライン",
+    "region": "日本",
+    "provider": "富士电视台",
+    "group": "新闻",
+    "aliases": [
+      "FNN Prime Online"
+    ]
+  },
+  {
+    "key": "builtin.ext.21b0bd5c5848b847",
+    "name": "MBSニュース",
+    "region": "日本",
+    "group": "新闻",
+    "aliases": [
+      "MBS News"
+    ]
+  },
+  {
+    "key": "builtin.ext.b9d599f21e4d689e",
+    "name": "Weathernews LiVE",
+    "region": "日本",
+    "group": "新闻",
+    "aliases": [
+      "ウェザーニュースLiVE"
+    ]
+  },
+  {
+    "key": "builtin.ext.058f20463617a51f",
+    "name": "共同通信News",
+    "region": "日本",
+    "group": "新闻",
+    "aliases": [
+      "共同通信ニュース"
+    ]
+  },
+  {
+    "key": "builtin.ext.3de8da7a7ab5d985",
+    "name": "オリコンニュース",
+    "region": "日本",
+    "provider": "Rakuten TV",
+    "group": "新闻",
+    "aliases": [
+      "ORICON NEWS"
+    ]
+  },
+  {
+    "key": "builtin.ext.f797d5b3474e4013",
+    "name": "NewsWorld",
+    "region": "国际",
+    "group": "新闻",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.7f6216ad520b638c",
+    "name": "[英語]ﾌﾞﾙｰﾑﾊﾞｰｸﾞTV＋",
+    "region": "日本",
+    "group": "财经",
+    "aliases": [
+      "ブルームバーグTV＋",
+      "Bloomberg TV+"
+    ]
+  },
+  {
+    "key": "builtin.ext.d0f8c53bf2e5728e",
+    "name": "[英語]ユーロニュース",
+    "region": "日本",
+    "group": "新闻",
+    "aliases": [
+      "ユーロニュース"
+    ]
+  },
+  {
+    "key": "builtin.ext.c9f3e0af896dc043",
+    "name": "[英語]Reuters 60",
+    "region": "日本",
+    "group": "新闻",
+    "aliases": [
+      "Reuters 60"
+    ]
+  },
+  {
+    "key": "builtin.ext.a7ea0e83ae6922a5",
+    "name": "TOKYO MX チャンネル",
+    "region": "日本",
+    "provider": "TOKYO MX",
+    "group": "综合",
+    "aliases": [
+      "TOKYO MX",
+      "東京MX"
+    ]
+  },
+  {
+    "key": "builtin.ext.afe76b16c6ccc11f",
+    "name": "ふるさとチャンネル",
+    "region": "日本",
+    "provider": "Rakuten TV",
+    "group": "生活",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.4960b782d36f6946",
+    "name": "鉄道・旅",
+    "region": "日本",
+    "provider": "Rakuten TV",
+    "group": "生活",
+    "aliases": [
+      "鉄道・旅チャンネル"
+    ]
+  },
+  {
+    "key": "builtin.ext.f5a319dabaaae644",
+    "name": "九州・沖縄 街ネタ",
+    "region": "日本",
+    "provider": "Rakuten TV",
+    "group": "生活",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.cbace6e108deefb5",
+    "name": "北海道・東北 街ネタ",
+    "region": "日本",
+    "provider": "Rakuten TV",
+    "group": "生活",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.1d15569f93df4880",
+    "name": "TOP BARÇA",
+    "region": "日本",
+    "provider": "Rakuten TV",
+    "group": "体育",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.592a86da9b7e1ec5",
+    "name": "ゴルフ",
+    "region": "日本",
+    "provider": "Rakuten TV",
+    "group": "体育",
+    "aliases": [
+      "ゴルフチャンネル"
+    ]
+  },
+  {
+    "key": "builtin.ext.cebda45f8c066ff9",
+    "name": "日ﾃﾚﾌﾟﾛﾚｽ ｱｰｶｲ部",
+    "region": "日本",
+    "provider": "日本电视台",
+    "group": "体育",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.4bdf6e807e2d5bd4",
+    "name": "スカイA サプリ",
+    "region": "日本",
+    "group": "体育",
+    "aliases": [
+      "スカイA"
+    ]
+  },
+  {
+    "key": "builtin.ext.53baee8426f428c8",
+    "name": "GAORA ZERO",
+    "region": "日本",
+    "group": "体育",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.de3f198c564f8442",
+    "name": "FUEL TV",
+    "region": "国际",
+    "group": "体育",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.1f951fedb4220577",
+    "name": "手塚プロダクションTV",
+    "region": "日本",
+    "provider": "Rakuten TV",
+    "group": "少儿",
+    "aliases": [
+      "手塚プロTV"
+    ]
+  },
+  {
+    "key": "builtin.ext.594677cb1ee3584c",
+    "name": "キッズ",
+    "region": "日本",
+    "provider": "Rakuten TV",
+    "group": "少儿",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.c30387428be35b9f",
+    "name": "NEW KPOP",
+    "region": "日本",
+    "provider": "Rakuten TV",
+    "group": "综艺娱乐",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.0b47b0b4d64d2944",
+    "name": "ムビドラTV",
+    "region": "日本",
+    "provider": "Rakuten TV",
+    "group": "影视",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.9d406102bffe80fa",
+    "name": "エンタメ～テレDEEP",
+    "region": "日本",
+    "provider": "Rakuten TV",
+    "group": "综艺娱乐",
+    "aliases": [
+      "エンタメ〜テレDEEP"
+    ]
+  },
+  {
+    "key": "builtin.ext.5020600292eadb07",
+    "name": "HISTORY",
+    "region": "国际",
+    "group": "纪实",
+    "aliases": [
+      "History Channel",
+      "ヒストリーチャンネル"
+    ]
+  },
+  {
+    "key": "builtin.ext.27a86c50bc6fa90d",
+    "name": "ミリタリー＆テクノロジー",
+    "region": "日本",
+    "provider": "Rakuten TV",
+    "group": "纪实",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.ae29e4b5f84a782a",
+    "name": "ワンニャンチャンネル",
+    "region": "日本",
+    "provider": "Rakuten TV",
+    "group": "生活",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.19db5a1549080976",
+    "name": "ぷれいば！ ～ゲーム専門チャンネル～",
+    "region": "日本",
+    "provider": "Rakuten TV",
+    "group": "综艺娱乐",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.868505e48d6dd862",
+    "name": "釣り",
+    "region": "日本",
+    "provider": "Rakuten TV",
+    "group": "生活",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.397433648b41d1df",
+    "name": "囲碁・将棋ライト",
+    "region": "日本",
+    "provider": "Rakuten TV",
+    "group": "生活",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.9aeb7148e5677bd6",
+    "name": "将棋",
+    "region": "日本",
+    "provider": "Rakuten TV",
+    "group": "生活",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.9c736f0624a9e457",
+    "name": "麻雀",
+    "region": "日本",
+    "provider": "Rakuten TV",
+    "group": "生活",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.3b80c9fb8ea21fd6",
+    "name": "パチンコ・パチスロ",
+    "region": "日本",
+    "provider": "Rakuten TV",
+    "group": "生活",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.bc0f629793f653bb",
+    "name": "that’s 70s",
+    "region": "日本",
+    "provider": "Rakuten TV",
+    "group": "音乐",
+    "aliases": [
+      "that's 70s"
+    ]
+  },
+  {
+    "key": "builtin.ext.b6555f3e1f1cad96",
+    "name": "that’s 80s",
+    "region": "日本",
+    "provider": "Rakuten TV",
+    "group": "音乐",
+    "aliases": [
+      "that's 80s"
+    ]
+  },
+  {
+    "key": "builtin.ext.d3cecd7686960851",
+    "name": "that’s 90s00s",
+    "region": "日本",
+    "provider": "Rakuten TV",
+    "group": "音乐",
+    "aliases": [
+      "that's 90s00s"
+    ]
+  },
+  {
+    "key": "builtin.ext.12452fe49238f663",
+    "name": "that’s Rock",
+    "region": "日本",
+    "provider": "Rakuten TV",
+    "group": "音乐",
+    "aliases": [
+      "that's Rock"
+    ]
+  },
+  {
+    "key": "builtin.ext.d9b5830aedea3da5",
+    "name": "演歌・歌謡",
+    "region": "日本",
+    "provider": "Rakuten TV",
+    "group": "音乐",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.fcd75fbb679e4d4b",
+    "name": "QVC",
+    "region": "日本",
+    "provider": "QVC",
+    "group": "购物",
+    "aliases": [
+      "QVC Japan"
+    ]
+  },
+  {
+    "key": "builtin.ext.b348f62c378d5409",
+    "name": "GSTV（宝石専門ch）",
+    "region": "日本",
+    "group": "购物",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.5795b71ac56556ed",
+    "name": "民视",
+    "region": "台湾",
+    "provider": "民视",
+    "group": "综合",
+    "aliases": [
+      "民视无线台",
+      "FTV"
+    ]
+  },
+  {
+    "key": "builtin.ext.abd82db5cc161e40",
+    "name": "民视新闻",
+    "region": "台湾",
+    "provider": "民视",
+    "group": "新闻",
+    "aliases": [
+      "民视新闻台",
+      "FTV News"
+    ]
+  },
+  {
+    "key": "builtin.ext.42b4b64fe7fb807e",
+    "name": "三立新闻",
+    "region": "台湾",
+    "provider": "三立",
+    "group": "新闻",
+    "aliases": [
+      "三立新闻台",
+      "SET News"
+    ]
+  },
+  {
+    "key": "builtin.ext.246d9962f6d534e7",
+    "name": "镜新闻",
+    "region": "台湾",
+    "provider": "镜新闻",
+    "group": "新闻",
+    "aliases": [
+      "镜电视新闻台",
+      "MNews"
+    ]
+  },
+  {
+    "key": "builtin.ext.9e989117512475bc",
+    "name": "客家电视台",
+    "region": "台湾",
+    "group": "文化",
+    "aliases": [
+      "Hakka TV"
+    ]
+  },
+  {
+    "key": "builtin.ext.6d148cd513e106d2",
+    "name": "原住民族电视台",
+    "region": "台湾",
+    "group": "文化",
+    "aliases": [
+      "TITV"
+    ]
+  },
+  {
+    "key": "builtin.ext.8761e7f40573752c",
+    "name": "人间卫视",
+    "region": "台湾",
+    "group": "文化",
+    "aliases": [
+      "BLTV"
+    ]
+  },
+  {
+    "key": "builtin.ext.fe2a11c5fb3d72db",
+    "name": "大爱一台",
+    "region": "台湾",
+    "group": "文化",
+    "aliases": [
+      "大爱电视",
+      "DaAi TV"
+    ]
+  },
+  {
+    "key": "builtin.ext.b6182d693b2e629e",
+    "name": "GOOD TV 好消息",
+    "region": "台湾",
+    "group": "文化",
+    "aliases": [
+      "好消息电视台",
+      "GOOD TV"
+    ]
+  },
+  {
+    "key": "builtin.ext.ade25ea8554460fc",
+    "name": "GOOD 2 好消息二台",
+    "region": "台湾",
+    "group": "文化",
+    "aliases": [
+      "好消息二台"
+    ]
+  },
+  {
+    "key": "builtin.ext.68f99824333eeda2",
+    "name": "台湾生活新闻",
+    "region": "台湾",
+    "group": "新闻",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.53e56f3fc37e2a7b",
+    "name": "香港电台视像新闻",
+    "region": "香港",
+    "provider": "香港电台",
+    "group": "新闻",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.f1fa66763309435c",
+    "name": "澳门卫星",
+    "region": "澳门",
+    "provider": "澳广视",
+    "group": "综合",
+    "aliases": [
+      "澳门卫视",
+      "TDM Satellite"
+    ]
+  },
+  {
+    "key": "builtin.ext.c8fa9fcae2be985c",
+    "name": "WOWOW Prime",
+    "region": "日本",
+    "provider": "WOWOW",
+    "group": "综合",
+    "aliases": [
+      "WOWOWプライム"
+    ]
+  },
+  {
+    "key": "builtin.ext.b9c35646c32e8381",
+    "name": "WOWOW Live",
+    "region": "日本",
+    "provider": "WOWOW",
+    "group": "体育",
+    "aliases": [
+      "WOWOWライブ"
+    ]
+  },
+  {
+    "key": "builtin.ext.e040af62f7f72df3",
+    "name": "东映频道",
+    "region": "日本",
+    "group": "影视",
+    "aliases": [
+      "東映チャンネル",
+      "Toei Channel"
+    ]
+  },
+  {
+    "key": "builtin.ext.cd0e723ee222670f",
+    "name": "Space Shower TV",
+    "region": "日本",
+    "group": "音乐",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.e4a9c8ccd88e56e7",
+    "name": "Music Japan TV",
+    "region": "日本",
+    "group": "音乐",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.045f3601ff50ddbd",
+    "name": "TABI Channel",
+    "region": "日本",
+    "group": "生活",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.950e6c34a8679789",
+    "name": "TAKARAZUKA SKY STAGE",
+    "region": "日本",
+    "group": "文化",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.af0c237294250ea1",
+    "name": "TV CHOSUN",
+    "region": "韩国",
+    "provider": "TV CHOSUN",
+    "group": "综合",
+    "aliases": [
+      "TV朝鲜"
+    ]
+  },
+  {
+    "key": "builtin.ext.746b4858fa687387",
+    "name": "TV CHOSUN 2",
+    "region": "韩国",
+    "provider": "TV CHOSUN",
+    "group": "综合",
+    "aliases": [
+      "TV朝鲜2"
+    ]
+  },
+  {
+    "key": "builtin.ext.0771a45dc5953687",
+    "name": "EBS 2TV",
+    "region": "韩国",
+    "provider": "EBS",
+    "group": "教育",
+    "aliases": [
+      "EBS2"
+    ]
+  },
+  {
+    "key": "builtin.ext.231f4ab294eec8e8",
+    "name": "EBS Kids",
+    "region": "韩国",
+    "provider": "EBS",
+    "group": "少儿",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.0ddc567badbaf3d3",
+    "name": "EBS English",
+    "region": "韩国",
+    "provider": "EBS",
+    "group": "教育",
+    "aliases": [
+      "EBS e"
+    ]
+  },
+  {
+    "key": "builtin.ext.3256abbc9eccb1e4",
+    "name": "EBS Plus 1",
+    "region": "韩国",
+    "provider": "EBS",
+    "group": "教育",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.8957d2f5df61829f",
+    "name": "EBS Plus 2",
+    "region": "韩国",
+    "provider": "EBS",
+    "group": "教育",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.9fed82e854b1fcf9",
+    "name": "MBC 大田",
+    "region": "韩国",
+    "provider": "MBC",
+    "group": "综合",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.d83d62231ab6b9c1",
+    "name": "MBC 大邱",
+    "region": "韩国",
+    "provider": "MBC",
+    "group": "综合",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.b1e0c8f28e2d6d2b",
+    "name": "MBC 春川",
+    "region": "韩国",
+    "provider": "MBC",
+    "group": "综合",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.3e38831a9fa38206",
+    "name": "MBC 木浦",
+    "region": "韩国",
+    "provider": "MBC",
+    "group": "综合",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.cc6e7fda041b85ce",
+    "name": "G1 江原",
+    "region": "韩国",
+    "group": "综合",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.c9d191ef55cf5bba",
+    "name": "JIBS 济州",
+    "region": "韩国",
+    "group": "综合",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.a6b9bd21bf735807",
+    "name": "JTV 全州",
+    "region": "韩国",
+    "group": "综合",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.bc3deb8e7ecf3fba",
+    "name": "UBC 蔚山",
+    "region": "韩国",
+    "group": "综合",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.48506a9d004d0555",
+    "name": "新传媒 8 频道",
+    "region": "新加坡",
+    "provider": "Mediacorp",
+    "group": "综合",
+    "aliases": [
+      "Mediacorp Channel 8"
+    ]
+  },
+  {
+    "key": "builtin.ext.649400cc8979aa6a",
+    "name": "新传媒 U 频道",
+    "region": "新加坡",
+    "provider": "Mediacorp",
+    "group": "综合",
+    "aliases": [
+      "Mediacorp Channel U"
+    ]
+  },
+  {
+    "key": "builtin.ext.a17cf1954c89b78d",
+    "name": "CNA Originals",
+    "region": "新加坡",
+    "provider": "Mediacorp",
+    "group": "纪实",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.8ea397e6cd20fac8",
+    "name": "HBO Asia",
+    "region": "新加坡",
+    "provider": "HBO",
+    "group": "影视",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.70890e6278db503b",
+    "name": "Cinemax Asia",
+    "region": "新加坡",
+    "provider": "HBO",
+    "group": "影视",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.b79defe0ecc93ea0",
+    "name": "Animax Asia",
+    "region": "新加坡",
+    "group": "少儿",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.dfa07f51bb30b7af",
+    "name": "BBC Three",
+    "region": "英国",
+    "provider": "BBC",
+    "group": "综合",
+    "aliases": [
+      "BBC 3"
+    ]
+  },
+  {
+    "key": "builtin.ext.1f75515785d63dc0",
+    "name": "BBC Parliament",
+    "region": "英国",
+    "provider": "BBC",
+    "group": "新闻",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.4b341e8db7c60e9c",
+    "name": "BBC 苏格兰",
+    "region": "英国",
+    "provider": "BBC",
+    "group": "综合",
+    "aliases": [
+      "BBC Scotland"
+    ]
+  },
+  {
+    "key": "builtin.ext.3beb7b85e307da5c",
+    "name": "BBC Alba",
+    "region": "英国",
+    "provider": "BBC",
+    "group": "综合",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.40291177c69e5770",
+    "name": "BBC Arabic",
+    "region": "英国",
+    "provider": "BBC",
+    "group": "新闻",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.56223f47d9ccf78b",
+    "name": "BBC Persian",
+    "region": "英国",
+    "provider": "BBC",
+    "group": "新闻",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.2aa8c953c0910d7d",
+    "name": "BBC Earth",
+    "region": "英国",
+    "provider": "BBC",
+    "group": "纪实",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.b0240e362670316e",
+    "name": "CBeebies",
+    "region": "英国",
+    "provider": "BBC",
+    "group": "少儿",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.449653ee5f99ee48",
+    "name": "ITV2",
+    "region": "英国",
+    "provider": "ITV",
+    "group": "综合",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.3cf4483c2465c449",
+    "name": "ITV3",
+    "region": "英国",
+    "provider": "ITV",
+    "group": "影视",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.94526d1b17c4b74a",
+    "name": "GB News",
+    "region": "英国",
+    "group": "新闻",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.8d451b43464cd273",
+    "name": "CNBC UK",
+    "region": "英国",
+    "provider": "CNBC",
+    "group": "财经",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.10fb6f23c4c0051b",
+    "name": "CNN 美国",
+    "region": "美国",
+    "provider": "CNN",
+    "group": "新闻",
+    "aliases": [
+      "CNN US"
+    ]
+  },
+  {
+    "key": "builtin.ext.5864aac7b38bf397",
+    "name": "NBC News NOW",
+    "region": "美国",
+    "provider": "NBC",
+    "group": "新闻",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.8b93d29d816565d0",
+    "name": "LiveNOW from FOX",
+    "region": "美国",
+    "provider": "FOX",
+    "group": "新闻",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.4321545c08213a8e",
+    "name": "FOX Weather",
+    "region": "美国",
+    "provider": "FOX",
+    "group": "新闻",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.636bd47eea905455",
+    "name": "Bloomberg TV 美国",
+    "region": "美国",
+    "provider": "Bloomberg",
+    "group": "财经",
+    "aliases": [
+      "Bloomberg TV US"
+    ]
+  },
+  {
+    "key": "builtin.ext.d0553e6a93b00ea7",
+    "name": "Bloomberg Originals",
+    "region": "美国",
+    "provider": "Bloomberg",
+    "group": "财经",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.f33818056cd3f557",
+    "name": "Yahoo Finance",
+    "region": "美国",
+    "group": "财经",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.a0853e20db076901",
+    "name": "Newsmax TV",
+    "region": "美国",
+    "group": "新闻",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.719bd8f7c7d0e4a7",
+    "name": "Scripps News",
+    "region": "美国",
+    "group": "新闻",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.fa57f8bdb4370de6",
+    "name": "ABC News Live 1",
+    "region": "美国",
+    "provider": "ABC",
+    "group": "新闻",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.4192f307545421e3",
+    "name": "ABC News Live 3",
+    "region": "美国",
+    "provider": "ABC",
+    "group": "新闻",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.7b4c89e11eea9412",
+    "name": "ABC News Live 6",
+    "region": "美国",
+    "provider": "ABC",
+    "group": "新闻",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.782e52805905f2dd",
+    "name": "CBS News · 洛杉矶",
+    "region": "美国",
+    "provider": "CBS",
+    "group": "新闻",
+    "aliases": [
+      "CBS News Los Angeles"
+    ]
+  },
+  {
+    "key": "builtin.ext.3c56f00b12f1e6d3",
+    "name": "CBS News · 纽约",
+    "region": "美国",
+    "provider": "CBS",
+    "group": "新闻",
+    "aliases": [
+      "CBS News New York"
+    ]
+  },
+  {
+    "key": "builtin.ext.2958d6bac2ce1628",
+    "name": "ZDFneo",
+    "region": "德国",
+    "provider": "ZDF",
+    "group": "综合",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.ffad04a36fd2aab0",
+    "name": "arte",
+    "region": "德国",
+    "provider": "ARTE",
+    "group": "文化",
+    "aliases": [
+      "ARTE DE"
+    ]
+  },
+  {
+    "key": "builtin.ext.50fe735254baa3ce",
+    "name": "DW",
+    "region": "德国",
+    "provider": "DW",
+    "group": "新闻",
+    "aliases": [
+      "Deutsche Welle"
+    ]
+  },
+  {
+    "key": "builtin.ext.c0de467bcdc994ff",
+    "name": "RTL Zwei",
+    "region": "德国",
+    "provider": "RTL",
+    "group": "综合",
+    "aliases": [
+      "RTL2",
+      "RTL II"
+    ]
+  },
+  {
+    "key": "builtin.ext.abf0833af15c5072",
+    "name": "VOX",
+    "region": "德国",
+    "provider": "RTL",
+    "group": "综合",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.7d3740fecb298c01",
+    "name": "ProSieben",
+    "region": "德国",
+    "provider": "ProSiebenSat.1",
+    "group": "综合",
+    "aliases": [
+      "Pro7"
+    ]
+  },
+  {
+    "key": "builtin.ext.4f2a6dc9df2554fc",
+    "name": "kabel eins",
+    "region": "德国",
+    "provider": "ProSiebenSat.1",
+    "group": "影视",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.ecbecb91873adeea",
+    "name": "KiKA",
+    "region": "德国",
+    "group": "少儿",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.7ad0fef8318f8731",
+    "name": "n-tv",
+    "region": "德国",
+    "provider": "RTL",
+    "group": "新闻",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.7a5dafc2dc5572eb",
+    "name": "MDR 中德电视台",
+    "region": "德国",
+    "provider": "ARD",
+    "group": "综合",
+    "aliases": [
+      "MDR Fernsehen"
+    ]
+  },
+  {
+    "key": "builtin.ext.56eb284136c522e6",
+    "name": "NDR 汉堡",
+    "region": "德国",
+    "provider": "ARD",
+    "group": "综合",
+    "aliases": [
+      "NDR Hamburg"
+    ]
+  },
+  {
+    "key": "builtin.ext.2c850e3eb0aec0f1",
+    "name": "WDR 西德电视台",
+    "region": "德国",
+    "provider": "ARD",
+    "group": "综合",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.a73f46c445e884db",
+    "name": "France 24",
+    "region": "法国",
+    "provider": "France 24",
+    "group": "新闻",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.01ba7fb6d1437ff3",
+    "name": "Franceinfo",
+    "region": "法国",
+    "provider": "France Télévisions",
+    "group": "新闻",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.7dd9e9ae6f38289e",
+    "name": "BFM TV",
+    "region": "法国",
+    "provider": "BFM",
+    "group": "新闻",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.8c60731c1834b7e7",
+    "name": "BFM2",
+    "region": "法国",
+    "provider": "BFM",
+    "group": "新闻",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.6622642fc6c410dd",
+    "name": "LCI",
+    "region": "法国",
+    "provider": "TF1",
+    "group": "新闻",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.22ca26a1cedc515e",
+    "name": "Canal+",
+    "region": "法国",
+    "provider": "Canal+",
+    "group": "综合",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.e7fc51a17d614719",
+    "name": "CNEWS PRIME",
+    "region": "法国",
+    "provider": "Canal+",
+    "group": "新闻",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.d54c78b7ccab1f41",
+    "name": "C Star",
+    "region": "法国",
+    "provider": "Canal+",
+    "group": "音乐",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.8cad58ed51afadaf",
+    "name": "6ter",
+    "region": "法国",
+    "provider": "M6",
+    "group": "综合",
+    "aliases": []
+  },
+  {
+    "key": "builtin.ext.a16def102e898ac3",
+    "name": "AB1",
+    "region": "法国",
+    "group": "综合",
+    "aliases": []
+  }
+]

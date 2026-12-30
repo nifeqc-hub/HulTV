@@ -1,0 +1,65 @@
+{
+  "schema_version": 2,
+  "default_download": false,
+  "models": [
+    {
+      "id": "sat_1l_sm_onnx",
+      "name": "SaT 1L Multilingual (ONNX)",
+      "backend": "onnx_sat",
+      "platforms": ["android"],
+      "min_ram_gb": 4,
+      "size_mb": 390,
+      "files": [
+        {
+          "role": "model",
+          "file_name": "sat-1l-sm-optimized.onnx",
+          "size_bytes": 399193714,
+          "sha256": "7ba39f92d8060d6a85fc4485e7fb8678278f48284d1b7db73219e942740f51aa",
+          "url": "https://huggingface.co/segment-any-text/sat-1l-sm/resolve/main/model_optimized.onnx"
+        },
+        {
+          "role": "tokenizer",
+          "file_name": "xlmr-tokenizer.json",
+          "size_bytes": 9096718,
+          "sha256": "a898ea75433890f6610f4e470b8ebeb0c21dce5c8dd61f892eb09eb5919d2e2c",
+          "url": "https://huggingface.co/FacebookAI/xlm-roberta-base/resolve/main/tokenizer.json"
+        }
+      ],
+      "languages": ["zh", "ja", "ko", "en", "es", "fr", "de", "it"],
+      "default_download": false
+    },
+    {
+      "id": "livekit_eot_intl_onnx",
+      "name": "LiveKit Turn Detector Q8 (ONNX)",
+      "backend": "onnx_eot",
+      "platforms": ["android"],
+      "min_ram_gb": 4,
+      "size_mb": 382,
+      "files": [
+        {
+          "role": "model",
+          "file_name": "livekit-eot-v0.4.1-intl-q8.onnx",
+          "size_bytes": 396316457,
+          "sha256": "bd2c30776882138a1d95a07faddc13756fe1a35bef6323505f1124fca349bc9c",
+          "url": "https://huggingface.co/livekit/turn-detector/resolve/v0.4.1-intl/onnx/model_q8.onnx"
+        },
+        {
+          "role": "vocab",
+          "file_name": "livekit-vocab.json",
+          "size_bytes": 2776833,
+          "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+          "url": "https://huggingface.co/livekit/turn-detector/resolve/v0.4.1-intl/vocab.json"
+        },
+        {
+          "role": "merges",
+          "file_name": "livekit-merges.txt",
+          "size_bytes": 1671853,
+          "sha256": "8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5",
+          "url": "https://huggingface.co/livekit/turn-detector/resolve/v0.4.1-intl/merges.txt"
+        }
+      ],
+      "languages": ["zh", "ja", "ko", "en", "es", "fr", "de", "it", "pt", "nl", "ru", "tr", "id", "hi"],
+      "default_download": false
+    }
+  ]
+}

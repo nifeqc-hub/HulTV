@@ -1,0 +1,21 @@
+<resources>
+    <string name="settings_captions">字幕と翻訳</string>
+    <string name="subtitle_summary">字幕のソース、サイズ、位置を設定</string>
+    <string name="translation_summary">翻訳サービスと画面翻訳のボタンを設定</string>
+    <string name="diagnostic_summary">サンプルで認識と翻訳を確認</string>
+    <string name="nav_style">チャンネルメニューの表示</string>
+    <string name="nav_auto">自動</string>
+    <string name="nav_channels">チャンネルのみ</string>
+    <string name="nav_simple">コンパクト</string>
+    <string name="nav_full">すべて表示</string>
+    <string name="nav_auto_hint">分類に応じて2列または3列で表示</string>
+    <string name="nav_channels_hint">すべてのチャンネルを1つにまとめて表示</string>
+    <string name="nav_simple_hint">大分類を隠し、小分類とチャンネルを表示</string>
+    <string name="nav_full_hint">大分類、小分類、チャンネルを常に表示</string>
+    <string name="engine_switch">プレーヤー切替</string>
+    <string name="source_switch">配信経路の切替</string>
+    <string name="engine_switch_hint">手動では再生中にチャンネルごとのプレーヤーを変更可能</string>
+    <string name="source_switch_hint">手動では再生中にチャンネルごとの配信経路を固定可能</string>
+    <string name="agent_hint">配信元が特定の識別子を要求する場合のみ変更</string>
+    <string name="headline_ocr">画面上部の見出しも認識</string>
+</resources>

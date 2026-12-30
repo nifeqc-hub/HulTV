@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{{TITLE}}</title>
+<style>
+:root{color-scheme:light dark;--bg:#f2f2f7;--card:#fff;--fg:#1c1c1e;--sub:#6e6e73;--field:#e9e9ee;--accent:#007aff}
+@media(prefers-color-scheme:dark){:root{--bg:#0c0c0e;--card:#1c1c1e;--fg:#f5f5f7;--sub:#98989f;--field:#2c2c2e;--accent:#0a84ff}}
+body{margin:0;padding:24px 16px;font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:var(--bg);color:var(--fg)}
+.wrap{max-width:460px;margin:0 auto;background:var(--card);border-radius:20px;padding:22px;box-shadow:0 8px 30px rgba(0,0,0,.12)}
+h1{margin:0 0 16px;font-size:21px}
+label{display:block;font-size:13px;color:var(--sub);margin:12px 0 6px}
+input,select{width:100%;box-sizing:border-box;padding:12px 14px;border:0;border-radius:12px;background:var(--field);color:var(--fg);font-size:15px}
+.go{width:100%;margin-top:20px;padding:13px;border:0;border-radius:14px;background:var(--accent);color:#fff;font-size:16px;font-weight:600}
+.msg{margin-top:14px;font-size:14px;text-align:center;color:var(--sub)}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>{{TITLE}}</h1>
+  <div id="modeBox" class="{{MODE_CLASS}}">
+    <label>导入方式</label>
+    <select id="mode" onchange="sync()">
+      <option value="url">在线规则链接 (JSON)</option>
+      <option value="file">上传本地 JSON 文件</option>
+    </select>
+  </div>
+  <div id="nameBox" class="{{NAME_CLASS}}">
+    <label>名称</label>
+    <input id="name" value="{{NAME}}" placeholder="例如：中文 EPG">
+  </div>
+  <div id="urlBox">
+    <label id="urlLbl">{{URL_LABEL}}</label>
+    <input id="url" value="{{URL}}" placeholder="https://...">
+  </div>
+  <div id="fileBox" class="hide">
+    <label>选择本地规则文件 (.json)</label>
+    <input id="file" type="file" accept=".json,application/json,text/plain">
+  </div>
+  <div id="nsBox" class="{{NS_CLASS}}">
+    <label>命名空间（可选）</label>
+    <input id="ns" value="{{SCOPE}}" placeholder="留空自动">
+  </div>
+  <button class="go" onclick="send()">发送到电视</button>
+  <div id="msg" class="msg"></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+function sync(){
+  const m=$('mode');
+  if(!m||$('modeBox').classList.contains('hide'))return;
+  const f=m.value==='file';
+  $('urlBox').className=f?'hide':'';
+  $('fileBox').className=f?'':'hide';
+}
+async function send(){
+  $('msg').textContent='正在发送到电视...';
+  if(!$('modeBox').classList.contains('hide')&&$('mode')?.value==='file'){
+    const f=$('file').files[0];
+    if(!f||!f.size||f.size>8388608){$('msg').textContent='请选择有效的本地 JSON 文件（≤ 8 MB）。';return;}
+    try{
+      const text=await f.text();
+      const r=await fetch('/upload-file',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:f.name,text})});
+      $('msg').textContent=r.ok?'已发送到电视，正在自动处理！':'文件无法解析，请检查 JSON 格式。';
+    }catch(e){$('msg').textContent='发送失败，请确认与电视在同一 Wi-Fi。';}
+    return;
+  }
+  const p={name:$('name')?.value||'',url:$('url').value,namespace:$('ns')?.value||''};
+  try{
+    const r=await fetch('/submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)});
+    $('msg').textContent=r.ok?'已发送到电视，正在自动处理！':'请填写有效链接。';
+  }catch(e){$('msg').textContent='发送失败，请确认与电视在同一 Wi-Fi。';}
+}
+</script>
+</body>
+</html>

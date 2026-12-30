@@ -1,0 +1,65 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSLocalNetworkUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird verwendet, um auf lokale Netzwerk-Tuner und von dir hinzugefügte Streams zuzugreifen sowie Konfigurationen von einem Smartphone oder Computer im selben Netzwerk zu empfangen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Used to access local network tuners and media sources you add, and to receive playlists or configuration from a phone or computer on the same network."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se utiliza para acceder a sintonizadores y fuentes de red local que añadas, y para recibir listas o ajustes desde un teléfono u ordenador en la misma red."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisé pour accéder aux tuners et sources réseau locaux que vous ajoutez, et pour recevoir des listes ou réglages depuis un téléphone ou un ordinateur sur le même réseau."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilizzato per accedere a sintonizzatori e sorgenti di rete locale che aggiungi e per ricevere playlist o configurazioni da un telefono o computer sulla stessa rete."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追加したローカルネットワーク上のチューナーやメディアソースへのアクセス、および同じネットワーク内のスマートフォンやパソコンからの設定受信に使用します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "추가한 로컬 네트워크 튜너 및 미디어 소스에 접근하고, 같은 네트워크의 스마트폰이나 컴퓨터에서 설정을 받기 위해 사용됩니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用于访问你添加的局域网媒体、调谐器和直播源，以及从同一网络中的手机或电脑接收配置。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用於存取你新增的區域網路媒體、調諧器與直播來源，以及從同一網路中的手機或電腦接收設定。"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

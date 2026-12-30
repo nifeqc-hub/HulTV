@@ -1,0 +1,27 @@
+[package]
+name = "tv-df"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+df = { package = "deep_filter", path = "libDF", version = "=0.5.6" }
+ndarray = "0.15.6"
+
+[profile.release]
+opt-level = 1
+codegen-units = 16
+
+[profile.release.package.tract-linalg]
+opt-level = 3
+
+[profile.release.package.deep_filter]
+opt-level = 3
+
+# The fixed DeepFilterNet3 graphs use f32. Do not require FP16 assembly
+# support on older ARM64 television targets.
+[target.'cfg(any(target_os = "tvos", target_os = "android"))'.dependencies]
+tract-linalg = { version = "=0.19.16", features = ["no_fp16"] }

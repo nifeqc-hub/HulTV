@@ -1,0 +1,16 @@
+--- a/src/whisper.cpp
++++ b/src/whisper.cpp
+@@ -6811,6 +6811,13 @@
+ 
+     // auto-detect language if not specified
+     if (params.language == nullptr || strlen(params.language) == 0 || strcmp(params.language, "auto") == 0 || params.detect_language) {
++        // Apply requested audio_ctx before auto-detecting language so a fresh
++        // context does not run a full 1500-frame encoder pass on channel switch.
++        if (params.audio_ctx > whisper_n_audio_ctx(ctx)) {
++            WHISPER_LOG_ERROR("%s: audio_ctx is larger than the maximum allowed (%d > %d)\n", __func__, params.audio_ctx, whisper_n_audio_ctx(ctx));
++            return -5;
++        }
++        state->exp_n_audio_ctx = params.audio_ctx;
+         std::vector<float> probs(whisper_lang_max_id() + 1, 0.0f);
+ 
+         const auto lang_id = whisper_lang_auto_detect_with_state(ctx, state, 0, params.n_threads, probs.data());

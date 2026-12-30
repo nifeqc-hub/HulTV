@@ -1,0 +1,19 @@
+{
+  "delivery_tags": [
+    "高清", "标清", "备用", "字幕", "硬字幕", "webvtt字幕", "官方",
+    "relay", "ofiii", "mcp", "av3a", "hdr", "sdr", "hd", "sd", "fhd",
+    "1080p", "1080i", "720p", "600p", "50fps", "60fps", "25fps", "30fps",
+    "hevc", "h265", "h264", "not 24/7", "geo-blocked"
+  ],
+  "hours_catchup_suffix": "小时回看",
+  "line_prefix": "线路",
+  "node_suffix": "节点",
+  "quality_suffixes": ["高清", "标清"],
+  "quality_guard_prefix": "超",
+  "bracket_pairs": [
+    [")", "("],
+    ["]", "["],
+    ["】", "【"],
+    ["」", "「"]
+  ]
+}

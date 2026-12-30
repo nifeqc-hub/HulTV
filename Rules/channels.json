@@ -1,0 +1,23 @@
+{
+  "$schema": "./schemas/channels.schema.json",
+  "version": 3,
+  "kind": "channel",
+  "id": "sample.channels",
+  "name": "Sample Channels",
+  "channels": [
+    {
+      "id": "sample-a",
+      "name": "Arena",
+      "localizedNames": {
+        "zh-Hans": "竞技台",
+        "zh-Hant": "競技台"
+      },
+      "region": "East",
+      "provider": "Sports",
+      "group": "Sports",
+      "match": {
+        "channelIds": ["A"]
+      }
+    }
+  ]
+}

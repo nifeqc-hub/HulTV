@@ -1,0 +1,23 @@
+<resources>
+    <string name="translation_help_0">Alterna i servizi autorizzati per priorità. Ogni fornitore fissa la quota gratuita.</string>
+    <string name="translation_help_1">Scarica un modello per tradurre offline sulla TV o usa il tuo server.</string>
+    <string name="translation_help_2">Scegli un servizio e segui le istruzioni del fornitore. Potrebbero esserci costi.</string>
+    <string name="translation_help_3">Usa un modello linguistico nel cloud o sul tuo server. Velocità e costi variano.</string>
+    <string name="translation_help_4">Si consiglia la modalità automatica. Un ritardo maggiore facilita la sincronizzazione dei sottotitoli, ma rallenta l’avvio e aumenta lo scarto dalla diretta.</string>
+    <string name="speech_help_0">Priorità alla velocità. Possibili errori con audio complesso.</string>
+    <string name="speech_help_1">Equilibrio tra velocità e precisione</string>
+    <string name="speech_help_2">Priorità alla precisione. Può richiedere più tempo.</string>
+    <string name="speech_help_3">Consumo minimo. Alcuni dettagli possono sfuggire.</string>
+    <string name="speech_help_4">RAM del dispositivo</string>
+    <string name="minimal_title">Modalità minima</string>
+    <string name="minimal_standard">Standard</string>
+    <string name="minimal_single">Con elenco</string>
+    <string name="minimal_none">Senza elenco</string>
+    <string name="minimal_summary">Vedi cosa viene disattivato e scegli se mantenere l’elenco</string>
+    <string name="minimal_off_features">Entrambe disattivano sottotitoli, traduzione, regole dei programmi e suono di avvio.</string>
+    <string name="minimal_automatic">Nasconde le schede di sorgenti, canali e programmi e i comandi manuali per lettore e flusso.</string>
+    <string name="minimal_restore">All’uscita ripristina le impostazioni precedenti</string>
+    <string name="minimal_single_hint">Sinistra apre una lista. Su e Giù cambiano canale.</string>
+    <string name="minimal_none_hint">Sinistra non apre la lista. Su e Giù cambiano canale.</string>
+    <string name="minimal_off_slim">Entrambe disattivano sottotitoli, regole dei programmi e suono di avvio.</string>
+</resources>

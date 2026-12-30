@@ -1,0 +1,113 @@
+{
+  "ten": "十",
+  "han_digits": "一二三四五六七八九",
+  "two_han": "二",
+  "two_alts": ["两", "兩", "俩", "倆"],
+  "three_alts": ["仨"],
+  "one_han": "一",
+  "compound_chars": "零〇一二三四五六七八九十百千万萬亿億两兩负負第.-",
+  "numeric_han": "零〇一二三四五六七八九十百千万萬亿億两兩",
+  "standalone_forbidden_right": "半目倍成数數年分割组組前级級生度",
+  "half_char": "半",
+  "lane": {
+    "per_side": "片側",
+    "lane_word": "車線",
+    "valid_suffixes": "ので。、",
+    "excluded": ["通行止", "規制", "閉鎖", "反対側", "片側だけ", "片側のみ", "のうち", "増設", "工事"],
+    "units": ["条车道", "條車道", "车道", "車道"],
+    "directions": [
+      "每个方向", "每個方向", "各个方向", "各個方向",
+      "每侧", "每側", "单向", "單向",
+      "每方向", "各方向", "双向各", "雙向各"
+    ],
+    "links": ["各设有", "各設有", "均设有", "均設有", "各有", "都有", "有", "各"],
+    "road_articles": ["一条", "一條"],
+    "road_word": "道路",
+    "road_clause_stops": "。，、和及"
+  },
+  "abstract_article": {
+    "articles": ["一个", "一個"],
+    "verbs": ["迎来", "迎來", "迎接", "带来", "帶來", "开启", "開啟", "开创", "開創"],
+    "de": "的",
+    "enumeration_comma": "、",
+    "nouns": ["开始", "開始", "开端", "開端", "未来", "未來", "前景", "局面", "时代", "時代"],
+    "end_punct": "。！？!?"
+  },
+  "new_year": {
+    "marker": "新年",
+    "one_year": "1年",
+    "year_char": "年",
+    "replacements": [
+      ["新的一年", "新年"],
+      ["让我们一起", "让我们"],
+      ["讓我們一起", "讓我們"]
+    ]
+  },
+  "ordinal_ja_suffix": "回目",
+  "ordinal_zh_template": "第{han}次",
+  "fraction_ja": "分の",
+  "fraction_zh_template": "{d}分之{n}",
+  "counter_groups": [
+    [["人"], ["人", "位", "名", "个人", "個人"]],
+    [["日間", "日"], ["天", "日", "号", "號"]],
+    [["議席"], ["个席位", "個席位", "席位", "席", "个议席", "個議席", "议席", "議席"]],
+    [["週間"], ["周", "週", "星期", "个星期", "個星期"]],
+    [["年"], ["年"]],
+    [["か月", "ヶ月", "カ月", "箇月", "ケ月"], ["个月", "個月"]],
+    [["時間"], ["个小时", "個小時", "小时", "小時"]],
+    [["秒"], ["秒钟", "秒鐘", "秒"]],
+    [["回", "度"], ["次", "回", "遍"]],
+    [["件"], ["起", "件", "宗", "例"]],
+    [["台", "両"], ["辆", "輛", "台", "部"]],
+    [["機"], ["架", "台"]],
+    [["本"], ["根", "条", "條", "支", "瓶", "本", "座"]],
+    [["枚"], ["张", "張", "枚", "片"]],
+    [["個", "つ"], ["个", "個"]],
+    [["社"], ["家", "间", "間"]],
+    [["校"], ["所"]],
+    [["軒", "棟"], ["栋", "棟", "户", "戶", "家", "间", "間"]]
+  ],
+  "minute_ja_suffix": "分",
+  "minute_zh_units": ["分钟", "分鐘", "分"],
+  "age_people": {
+    "persons": ["男性", "女性"],
+    "at_the_time": "当時",
+    "decade_of": "代の",
+    "person_suffix": "人",
+    "two_years_ago_prefix": "おととし、",
+    "two_years_ago_zh": ["两年前", "兩年前", "二年前", "前年"],
+    "age_suffixes": ["多岁", "多歲"],
+    "ten_age_suffixes": ["十多岁", "十多歲"],
+    "indefinite_articles": ["一名", "一位", "一个", "一個"],
+    "person_units": ["名", "位", "人", " 名", " 位", " 人"],
+    "ordinal_char": "第"
+  },
+  "dollar": {
+    "yi_chars": "亿億",
+    "wan_chars": "万萬",
+    "million_usd": ["百万美元", "百萬美元"],
+    "scale_units": ["亿美元", "億美元", "万美元", "萬美元"]
+  },
+  "calendar": {
+    "year_month_template": "{value}年{month}月",
+    "month_year_template": "{month}月{value}年",
+    "month_day_template": "{month}月{value}日",
+    "full_date_template": "{year}年{month}月{value}日",
+    "month_template": "{month}月",
+    "over_people_templates": ["超过{count}人", "超過{count}人", "逾{count}人"],
+    "age_units": ["岁", "歲"]
+  },
+  "headcount": {
+    "wan": "万",
+    "person": "人",
+    "one_day_ja": "1日で",
+    "one_day_zh": ["1天", "1 天", "一天", "单日", "單日"]
+  },
+  "euro_months": {
+    "es": ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"],
+    "fr": ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"],
+    "de": ["januar", "februar", "märz", "april", "mai", "juni", "juli", "august", "september", "oktober", "november", "dezember"],
+    "it": ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"]
+  },
+  "euro_million_words": ["millones", "millón", "millions", "million", "millionen", "milioni", "milione"]
+}

@@ -1,0 +1,23 @@
+<resources>
+    <string name="translation_help_0">Wechselt erlaubte Dienste nach Priorität. Das Freikontingent legt der Anbieter fest.</string>
+    <string name="translation_help_1">Modell für Offline-Übersetzung auf dem TV laden oder eigenen Server nutzen.</string>
+    <string name="translation_help_2">Einen Dienst wählen und nach Vorgabe einrichten. Gebühren sind möglich.</string>
+    <string name="translation_help_3">Sprachmodell in der Cloud oder auf eigenem Server. Tempo und Kosten variieren.</string>
+    <string name="translation_help_4">Automatik empfohlen. Mehr Verzögerung erleichtert die Untertitelsynchronisation, verlängert aber die Startzeit und den Abstand zur Live-Sendung.</string>
+    <string name="speech_help_0">Tempo zuerst. Bei komplexem Ton sind Fehler möglich.</string>
+    <string name="speech_help_1">Ausgewogenes Tempo und Genauigkeit</string>
+    <string name="speech_help_2">Genauigkeit zuerst. Kann länger dauern.</string>
+    <string name="speech_help_3">Geringster Verbrauch. Details können fehlen.</string>
+    <string name="speech_help_4">Arbeitsspeicher</string>
+    <string name="minimal_title">Minimalmodus</string>
+    <string name="minimal_standard">Standard</string>
+    <string name="minimal_single">Mit Liste</string>
+    <string name="minimal_none">Ohne Liste</string>
+    <string name="minimal_summary">Änderungen prüfen und Senderliste ein- oder ausblenden</string>
+    <string name="minimal_off_features">Beide Modi deaktivieren Untertitel, Übersetzung, Programmregeln und Startton.</string>
+    <string name="minimal_automatic">Quellenreiter, Sender- und Programmkarten sowie die manuelle Player- und Streamauswahl werden ausgeblendet.</string>
+    <string name="minimal_restore">Beim Beenden vorherige Einstellungen wiederherstellen</string>
+    <string name="minimal_single_hint">Links öffnet eine Spalte, Auf und Ab wechseln den Sender.</string>
+    <string name="minimal_none_hint">Links öffnet keine Liste. Auf und Ab wechseln den Sender.</string>
+    <string name="minimal_off_slim">Beide Modi deaktivieren Untertitel, Programmregeln und Startton.</string>
+</resources>

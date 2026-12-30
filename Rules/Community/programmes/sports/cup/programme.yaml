@@ -1,0 +1,7 @@
+id: cup
+name: Cup
+category: sport
+aliases: [Tournament]
+tests:
+  match: [Cup, Tournament]
+  reject: [Cupcake]

@@ -1,0 +1,51 @@
+"""Continue from android_sources.py with source 1 focused in Settings."""
+import time
+from android_remote import adb, keys, expect, choose, UP, DOWN, RIGHT, OK, BACK
+
+
+def replace(path, result):
+    keys(OK)
+    time.sleep(.6)
+    adb("shell", "input", "text", "http://127.0.0.1:18767/" + path)
+    keys(BACK)
+    for _ in range(3):
+        keys(DOWN)
+    keys(OK)
+    time.sleep(.6)
+    assert result in "".join(expect("编辑为 M3U" if path == "bad" else "立即刷新"))
+
+
+expect("直播源 1")
+keys(OK)
+keys(DOWN)
+expect("编辑为 M3U")
+replace("bad", "更新失败")
+replace("list", "订阅已保存")
+keys(BACK)
+keys(UP, OK)
+keys(DOWN, OK)
+expect("Bravo")
+keys(OK)
+time.sleep(1)
+keys(OK)
+choose("调整分组")
+expect("已加入")
+keys(OK)
+assert "已加入" not in "".join(expect("Games"))
+keys(BACK)
+expect("调整分组")
+keys(BACK)
+keys(BACK)
+choose("我的频道")
+keys(DOWN, OK)
+expect("重命名")
+keys(DOWN, OK)
+keys(BACK)
+expect("删除分组")
+keys(OK)
+keys(RIGHT)
+keys(OK)
+assert not any("Games" in item for item in expect("新建分组"))
+keys(UP, OK)
+expect("Bravo")
+print("PASS edits")

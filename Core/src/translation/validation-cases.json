@@ -1,0 +1,597 @@
+{
+  "independent_source": "还剩 5 分钟。",
+  "cases": [
+    {
+      "group": "copied_japanese",
+      "source_language": "jpn",
+      "target_language": "zh-Hans",
+      "source": "今日のニュース。",
+      "output": "今日のニュース!",
+      "accepted": false
+    },
+    {
+      "group": "copied_japanese",
+      "source_language": "jpn",
+      "target_language": "zh-Hans",
+      "source": "今日のニュース。",
+      "output": "今天的新闻。",
+      "accepted": true
+    },
+    {
+      "group": "copied_japanese",
+      "source_language": "jpn",
+      "target_language": "zh-Hans",
+      "source": "東京",
+      "output": "東京",
+      "accepted": true
+    },
+    {
+      "group": "copied_japanese",
+      "source_language": "jpn",
+      "target_language": "zh-Hans",
+      "source": "この間、ヨーパラってめちゃくちゃしちゃったみたいですし",
+      "output": "这个间、ヨーパラってめちゃくちゃしちゃったみたいですし",
+      "accepted": false
+    },
+    {
+      "group": "copied_japanese",
+      "source_language": "jpn",
+      "target_language": "zh-Hans",
+      "source": "ヨーパラに行きましょう。",
+      "output": "我们去ヨーパラ吧。 ",
+      "accepted": true
+    },
+    {
+      "group": "provider_instructions",
+      "source_language": "ja",
+      "target_language": "zh-Hans",
+      "source": "大切なお兄さんの頼みだもん",
+      "output": "请帮忙翻译这句话为简体中文。",
+      "accepted": false
+    },
+    {
+      "group": "provider_instructions",
+      "source_language": "ja",
+      "target_language": "zh-Hans",
+      "source": "それでいいよ。",
+      "output": "请翻译成简体中文。这样就好。 ",
+      "accepted": false
+    },
+    {
+      "group": "provider_instructions",
+      "source_language": "ja",
+      "target_language": "zh-Hant",
+      "source": "大切なお兄さんの頼みだもん",
+      "output": "這是哥哥拜託我的。只輸出譯文。",
+      "accepted": false
+    },
+    {
+      "group": "provider_instructions",
+      "source_language": "ja",
+      "target_language": "en",
+      "source": "大切なお兄さんの頼みだもん",
+      "output": "Please translate this sentence into English.",
+      "accepted": false
+    },
+    {
+      "group": "provider_instructions",
+      "source_language": "ja",
+      "target_language": "zh-Hans",
+      "source": "大切なお兄さんの頼みだもん",
+      "output": "这是哥哥拜托我的。",
+      "accepted": true
+    },
+    {
+      "group": "provider_instructions",
+      "source_language": "ja",
+      "target_language": "zh-Hans",
+      "source": "この文を中国語に翻訳してください。",
+      "output": "请把这句话翻译成中文。",
+      "accepted": true
+    },
+    {
+      "group": "copied_latin",
+      "source_language": "en",
+      "target_language": "zh-Hans",
+      "source": "Microsoft Teams can help with this problem.",
+      "output": "Microsoft Teams 可以帮忙：CAN HELP WITH THIS PROBLEM.",
+      "accepted": false
+    },
+    {
+      "group": "copied_latin",
+      "source_language": "en",
+      "target_language": "zh-Hans",
+      "source": "Microsoft Teams can help with this problem.",
+      "output": "Microsoft Teams 可以帮忙解决这个问题。",
+      "accepted": true
+    },
+    {
+      "group": "negation",
+      "source_language": "en",
+      "target_language": "zh-Hans",
+      "source": "The train arrives in Wuxi.",
+      "output": "火车抵达无锡。",
+      "accepted": true
+    },
+    {
+      "group": "negation",
+      "source_language": "en",
+      "target_language": "zh-Hans",
+      "source": "They are especially happy.",
+      "output": "他们特别开心。",
+      "accepted": true
+    },
+    {
+      "group": "negation",
+      "source_language": "en",
+      "target_language": "zh-Hans",
+      "source": "Yes.",
+      "output": "不。",
+      "accepted": false
+    },
+    {
+      "group": "negation",
+      "source_language": "en",
+      "target_language": "zh-Hans",
+      "source": "The train arrives.",
+      "output": "火车没有到站。",
+      "accepted": false
+    },
+    {
+      "group": "negation",
+      "source_language": "en",
+      "target_language": "zh-Hans",
+      "source": "The train did not arrive.",
+      "output": "火车抵达。",
+      "accepted": false
+    },
+    {
+      "group": "negation",
+      "source_language": "en",
+      "target_language": "zh-Hans",
+      "source": "duties as they are, not as he pleases.",
+      "output": "职责所在，而非他所愿。",
+      "accepted": true
+    },
+    {
+      "group": "negation",
+      "source_language": "en",
+      "target_language": "zh-Hans",
+      "source": "Using the service more, wouldn't you?",
+      "output": "你会更频繁地使用这项服务，对吧？",
+      "accepted": true
+    },
+    {
+      "group": "negation",
+      "source_language": "en",
+      "target_language": "zh-Hans",
+      "source": "Well, I'm expecting a pretty uncontested election.",
+      "output": "嗯，我预计这将是一场几乎没有争议的选举。",
+      "accepted": true
+    },
+    {
+      "group": "negation",
+      "source_language": "en",
+      "target_language": "zh-Hans",
+      "source": "and in terms of whether or not they're prepared",
+      "output": "以及他们是否做好了准备。",
+      "accepted": true
+    },
+    {
+      "group": "negation",
+      "source_language": "en",
+      "target_language": "zh-Hans",
+      "source": "absolutely historic there is nothing quite",
+      "output": "绝对是历史性的，没有什么比这更棒的了。",
+      "accepted": true
+    },
+    {
+      "group": "negation",
+      "source_language": "en",
+      "target_language": "zh-Hans",
+      "source": "with oil and fuel being withheld from the normal supplies of Venezuela",
+      "output": "委内瑞拉的石油和燃料供应被切断，无法正常供应。",
+      "accepted": true
+    },
+    {
+      "group": "negation",
+      "source_language": "en",
+      "target_language": "zh-Hans",
+      "source": "A psychiatrist to answer that rather than a geopolitical animal",
+      "output": "应该由精神科医生来回答这个问题，而不是由地缘政治动物来回答。",
+      "accepted": true
+    },
+    {
+      "group": "negation",
+      "source_language": "en",
+      "target_language": "zh-Hans",
+      "source": "expecting any further action unless Havana retaliates.",
+      "output": "除非哈瓦那方面采取报复行动，否则预计不会有进一步的行动。",
+      "accepted": true
+    },
+    {
+      "group": "negation",
+      "source_language": "en",
+      "target_language": "zh-Hans",
+      "source": "Inability to topple the Cuban regime by other means",
+      "output": "无法通过其他手段推翻古巴政权",
+      "accepted": true
+    },
+    {
+      "group": "negation",
+      "source_language": "en",
+      "target_language": "zh-Hans",
+      "source": "being shattered and therefore I think nor would I play down",
+      "output": "因此我认为我也不会轻描淡写",
+      "accepted": true
+    },
+    {
+      "group": "numbers",
+      "source_language": "en",
+      "target_language": "zh-Hans",
+      "source": "got round. I personally phoned 7... 7... 7",
+      "output": "四处打听。我亲自打了7……7……7个电话。",
+      "accepted": true
+    },
+    {
+      "group": "numbers",
+      "source_language": "en",
+      "target_language": "zh-Hans",
+      "source": "modern 20-year-old",
+      "output": "现代的20岁年轻人",
+      "accepted": true
+    },
+    {
+      "group": "numbers",
+      "source_language": "en",
+      "target_language": "zh-Hans",
+      "source": "the operation began at 3 a.m., Havana time, 7 a.m. Havana time, 7 a.m",
+      "output": "行动于哈瓦那时间凌晨3点开始，即哈瓦那时间早上7点。",
+      "accepted": true
+    },
+    {
+      "group": "numbers",
+      "source_language": "es",
+      "target_language": "zh-Hans",
+      "source": "Los saltos de esquí. Este año además hay una novedad: 75 años de la historia",
+      "output": "跳台滑雪。今年还有一项新内容：75周年历史纪念。",
+      "accepted": true
+    },
+    {
+      "group": "numbers",
+      "source_language": "es",
+      "target_language": "zh-Hans",
+      "source": "Diferente premio. El ganador masculino se llevará 100.000 euros.",
+      "output": "奖项设置不同。男性获胜者将获得 10 万欧元奖金。",
+      "accepted": true
+    },
+    {
+      "group": "numbers",
+      "source_language": "en",
+      "target_language": "zh-Hans",
+      "source": "parliamentary election in October.",
+      "output": "议会选举将于10月举行。",
+      "accepted": true
+    },
+    {
+      "group": "numbers",
+      "source_language": "en",
+      "target_language": "zh-Hans",
+      "source": "same time in around mid-January.",
+      "output": "大约在同一时间，大约在1月中旬。",
+      "accepted": true
+    },
+    {
+      "group": "numbers",
+      "source_language": "en",
+      "target_language": "zh-Hans",
+      "source": "In the next 2 or 3 weeks, Serbia will decide.",
+      "output": "未来两到三周内，塞尔维亚将做出决定。",
+      "accepted": true
+    },
+    {
+      "group": "numbers",
+      "source_language": "en",
+      "target_language": "zh-Hans",
+      "source": "her 80th birthday.",
+      "output": "她的八十岁生日。",
+      "accepted": true
+    },
+    {
+      "group": "numbers",
+      "source_language": "en",
+      "target_language": "zh-Hans",
+      "source": "Talk to the 87-year-old patient.",
+      "output": "和87岁的病人谈谈。",
+      "accepted": true
+    },
+    {
+      "group": "numbers",
+      "source_language": "en",
+      "target_language": "zh-Hans",
+      "source": "Talk to the 87-year-old patient.",
+      "output": "和78岁的病人谈谈。",
+      "accepted": false
+    },
+    {
+      "group": "numbers",
+      "source_language": "en",
+      "target_language": "zh-Hans",
+      "source": "The 87-year-old owes $87.",
+      "output": "这位87岁的人欠了87欧元。",
+      "accepted": false
+    },
+    {
+      "group": "numbers",
+      "source_language": "en",
+      "target_language": "zh-Hans",
+      "source": "Florida, nuclear power plants, military installations, 20 million",
+      "output": "佛罗里达州，核电站，军事设施，2000万",
+      "accepted": true
+    },
+    {
+      "group": "numbers",
+      "source_language": "en",
+      "target_language": "zh-Hans",
+      "source": "There's one and a half million pound humanitarian assistance",
+      "output": "有150万英镑的人道主义援助",
+      "accepted": true
+    },
+    {
+      "group": "numbers",
+      "source_language": "en",
+      "target_language": "zh-Hans",
+      "source": "Is it just a culmination of nearly seven decades of Cuban-American history",
+      "output": "这仅仅是古巴裔美国人近70年历史的高潮吗",
+      "accepted": true
+    },
+    {
+      "group": "numbers",
+      "source_language": "en",
+      "target_language": "zh-Hans",
+      "source": "Six days time from now, from January the third, members of the",
+      "output": "六天之后，从1月3号开始，成员们",
+      "accepted": true
+    },
+    {
+      "group": "negation",
+      "source_language": "en",
+      "target_language": "zh-Hans",
+      "source": "But it's stop short of saying that Donald Rumsfeld has",
+      "output": "但这并没有直接说唐纳德·拉姆斯菲尔德……",
+      "accepted": true
+    },
+    {
+      "group": "negation",
+      "source_language": "en",
+      "target_language": "zh-Hans",
+      "source": "Precise strike. There was very little",
+      "output": "精确的打击。几乎没有",
+      "accepted": true
+    },
+    {
+      "group": "negation",
+      "source_language": "ja",
+      "target_language": "zh-Hans",
+      "source": "本物はかけないわ。",
+      "output": "我不会穿真品。",
+      "accepted": true
+    },
+    {
+      "group": "negation",
+      "source_language": "ja",
+      "target_language": "zh-Hans",
+      "source": "そうじゃなくて、もしも相手がいる",
+      "output": "不，不是那样。如果还有其他人呢？",
+      "accepted": true
+    },
+    {
+      "group": "negation",
+      "source_language": "ja",
+      "target_language": "zh-Hans",
+      "source": "声をしないで",
+      "output": "不要发出声音。",
+      "accepted": true
+    },
+    {
+      "group": "negation",
+      "source_language": "ja",
+      "target_language": "zh-Hans",
+      "source": "黙ってないんだよ",
+      "output": "我不会保持沉默。",
+      "accepted": true
+    },
+    {
+      "group": "negation",
+      "source_language": "ja",
+      "target_language": "zh-Hans",
+      "source": "これじゃあ私がただのバカみたいじゃない。",
+      "output": "这让我看起来像个十足的白痴。",
+      "accepted": true
+    },
+    {
+      "group": "negation",
+      "source_language": "es",
+      "target_language": "zh-Hans",
+      "source": "Sin embargo, el acuerdo sigue vigente.",
+      "output": "然而，该协议仍然有效。",
+      "accepted": true
+    },
+    {
+      "group": "negation",
+      "source_language": "fr",
+      "target_language": "zh-Hans",
+      "source": "Il n'a que 5 ans.",
+      "output": "他只有5岁。",
+      "accepted": true
+    },
+    {
+      "group": "negation",
+      "source_language": "it",
+      "target_language": "zh-Hans",
+      "source": "Senza dubbio è vero.",
+      "output": "毫无疑问是真的。",
+      "accepted": true
+    },
+    {
+      "group": "negation",
+      "source_language": "de",
+      "target_language": "zh-Hans",
+      "source": "Nein, das stimmt.",
+      "output": "不，这是真的。",
+      "accepted": true
+    },
+    {
+      "group": "negation",
+      "source_language": "ko",
+      "target_language": "zh-Hans",
+      "source": "안 돼요, 시간이 없는데.",
+      "output": "不行，我没有时间。",
+      "accepted": true
+    },
+    {
+      "group": "negation",
+      "source_language": "ko",
+      "target_language": "zh-Hans",
+      "source": "아니야, 하지 마.",
+      "output": "不是的，不要这样做。",
+      "accepted": true
+    },
+    {
+      "group": "negation",
+      "source_language": "en",
+      "target_language": "zh-Hans",
+      "source": "Unless you hurry, there is little hope.",
+      "output": "如果你不快点，就几乎没有希望。",
+      "accepted": true
+    },
+    {
+      "group": "negation",
+      "source_language": "en",
+      "target_language": "zh-Hans",
+      "source": "That's right.",
+      "output": "没有错。",
+      "accepted": true
+    },
+    {
+      "group": "negation",
+      "source_language": "ja",
+      "target_language": "zh-Hans",
+      "source": "違うよ、やめて！",
+      "output": "不是的，不要这样！",
+      "accepted": true
+    },
+    {
+      "group": "numbers",
+      "source_language": "de",
+      "target_language": "zh-Hans",
+      "source": "Die Inflation stieg um 3,5% auf 1.500 Euro.",
+      "output": "通胀率上升3.5%至1500欧元。",
+      "accepted": true
+    },
+    {
+      "group": "numbers",
+      "source_language": "es",
+      "target_language": "zh-Hans",
+      "source": "El 15 de enero comenzó la reunión.",
+      "output": "会议于2月15日开始。",
+      "accepted": false
+    },
+    {
+      "group": "numbers",
+      "source_language": "es",
+      "target_language": "zh-Hans",
+      "source": "El 15 de enero comenzó la reunión.",
+      "output": "会议于1月15日开始。",
+      "accepted": true
+    },
+    {
+      "group": "numbers",
+      "source_language": "es",
+      "target_language": "zh-Hans",
+      "source": "Llegaron 20 millones de turistas.",
+      "output": "迎来了2000万名游客。",
+      "accepted": true
+    },
+    {
+      "group": "numbers",
+      "source_language": "ko",
+      "target_language": "zh-Hans",
+      "source": "2명이 참석했습니다.",
+      "output": "两个人出席了。",
+      "accepted": true
+    },
+    {
+      "group": "numbers",
+      "source_language": "en",
+      "target_language": "zh-Hans",
+      "source": "The aid package is worth $2 billion.",
+      "output": "援助计划价值20亿美元。",
+      "accepted": true
+    },
+    {
+      "group": "numbers",
+      "source_language": "en",
+      "target_language": "zh-Hans",
+      "source": "More than 50 thousand residents left.",
+      "output": "超过5万名居民撤离。",
+      "accepted": true
+    },
+    {
+      "group": "numbers",
+      "source_language": "en",
+      "target_language": "zh-Hans",
+      "source": "In 2024, 2 people were injured.",
+      "output": "2024年，两人受伤。",
+      "accepted": true
+    },
+    {
+      "group": "numbers",
+      "source_language": "en",
+      "target_language": "zh-Hans",
+      "source": "It lasted two hours.",
+      "output": "持续了2小时。",
+      "accepted": true
+    },
+    {
+      "group": "numbers",
+      "source_language": "zh-Hans",
+      "target_language": "en",
+      "source": "持续了三天。",
+      "output": "It lasted 3 days.",
+      "accepted": true
+    },
+    {
+      "group": "context",
+      "source_language": "en",
+      "target_language": "zh-Hans",
+      "source": "It opens tomorrow.",
+      "output": "上文（仅供参考，无需翻译）：画廊已经重建。明天开放。",
+      "accepted": false
+    },
+    {
+      "group": "context",
+      "source_language": "es",
+      "target_language": "zh-Hans",
+      "source": "Mañana abre el museo.",
+      "output": "请勿翻译上文。博物馆明天开放。",
+      "accepted": false
+    },
+    {
+      "group": "context",
+      "source_language": "ja",
+      "target_language": "en",
+      "source": "明日から始まります。",
+      "output": "Context (reference only, do not translate): It starts tomorrow.",
+      "accepted": false
+    },
+    {
+      "group": "context",
+      "source_language": "en",
+      "target_language": "ja",
+      "source": "It opens tomorrow.",
+      "output": "翻訳しないでください。明日オープンします。",
+      "accepted": false
+    }
+  ]
+}

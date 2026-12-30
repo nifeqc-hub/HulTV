@@ -1,0 +1,27 @@
+[
+  {
+    "tag": "en",
+    "common": ["the", "and", "but", "for", "from", "with", "that", "this", "there", "are", "was", "were", "have", "has", "been", "what", "when", "where", "how", "can", "will", "you", "your", "our", "they", "their", "we", "is", "it", "of", "to", "on", "in", "at", "by", "out", "up", "not", "more", "than", "new", "now", "good", "time", "today", "day", "first", "world", "next", "back"],
+    "distinctive": ["hello", "morning", "evening", "welcome", "everyone", "thank", "thanks", "please", "tomorrow", "yesterday", "tonight", "today's", "breaking", "headlines", "weather", "latest", "watching", "update", "news"]
+  },
+  {
+    "tag": "de",
+    "common": ["der", "die", "das", "wir", "du", "ich", "sie", "ist", "sind", "von", "werden", "haben", "wird", "an", "auf", "mit", "zu", "im", "ein", "eine", "und", "den", "dem", "bei", "für", "als", "sich", "nach", "noch", "wie", "aus", "aber", "jetzt", "nicht", "auch", "ihr", "uns", "kein", "dass", "was"],
+    "distinctive": ["willkommen", "hallo", "danke", "guten", "heute", "morgen", "abend", "nachrichten", "schlagzeilen", "wetter", "gestern", "aktuell", "bitte", "herzlich", "deutschland"]
+  },
+  {
+    "tag": "es",
+    "common": ["las", "los", "el", "del", "un", "una", "con", "para", "que", "es", "está", "están", "ha", "han", "por", "sobre", "como", "más", "desde", "ahora", "nos", "cómo", "qué", "era", "fue", "pero", "también", "aquí", "todo", "esta", "usted", "tiene", "entre", "muy", "sus", "cuando"],
+    "distinctive": ["hola", "gracias", "buenos", "buenas", "días", "bienvenidos", "bienvenido", "noticias", "tiempo", "última", "españa", "mañana", "hoy", "noche", "mundo", "tardes", "nuestras"]
+  },
+  {
+    "tag": "fr",
+    "common": ["le", "les", "des", "du", "un", "une", "qui", "que", "au", "aux", "et", "est", "sont", "ont", "dans", "sur", "avec", "cette", "nous", "vous", "ils", "elle", "pour", "plus", "par", "pas", "comme", "ce", "ces", "ses", "fait", "je", "il", "va", "ne", "très", "bien", "été", "mais", "aussi"],
+    "distinctive": ["bonjour", "bonsoir", "salut", "merci", "bienvenue", "aujourd", "maintenant", "soir", "monde", "demain", "matin", "nouvelles", "actualité", "météo", "français", "journée"]
+  },
+  {
+    "tag": "it",
+    "common": ["gli", "lo", "della", "delle", "degli", "del", "nel", "alla", "il", "che", "per", "con", "dei", "da", "di", "come", "non", "sono", "sul", "più", "anche", "questo", "questa", "loro", "hanno", "noi", "voi", "fra", "si", "stato", "ora", "ancora", "tutti", "dopo", "essere", "senza", "cui"],
+    "distinctive": ["ciao", "grazie", "benvenuti", "benvenuto", "buongiorno", "buonasera", "buona", "giornata", "meteo", "notizie", "giorno", "oggi", "domani", "mondo", "stasera", "italiana"]
+  }
+]

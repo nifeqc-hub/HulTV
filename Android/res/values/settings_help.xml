@@ -1,0 +1,23 @@
+<resources>
+    <string name="translation_help_0">Switch between authorized services in priority order. Providers set the free limits.</string>
+    <string name="translation_help_1">Download a model to translate offline on the TV, or connect to your own server.</string>
+    <string name="translation_help_2">Choose one translation service and set it up with the provider. Fees may apply.</string>
+    <string name="translation_help_3">Use a cloud or self-hosted language model. Speed and cost vary by service.</string>
+    <string name="translation_help_4">Automatic is recommended. A longer delay gives speech captions time to sync, but playback starts later and falls further behind live.</string>
+    <string name="speech_help_0">Prioritizes speed. May miss details in difficult audio.</string>
+    <string name="speech_help_1">Balances speed and accuracy</string>
+    <string name="speech_help_2">Favors accuracy. Processing may take longer.</string>
+    <string name="speech_help_3">Lowest resource use. May miss details.</string>
+    <string name="speech_help_4">Device RAM</string>
+    <string name="minimal_title">Minimal mode</string>
+    <string name="minimal_standard">Standard</string>
+    <string name="minimal_single">Minimal · List</string>
+    <string name="minimal_none">Minimal · No list</string>
+    <string name="minimal_summary">Review what turns off and choose whether to keep the channel list</string>
+    <string name="minimal_off_features">Both minimal modes turn off subtitles, translation, programme rules and startup sound.</string>
+    <string name="minimal_automatic">Source tabs, channel and programme cards, and manual player and stream controls are hidden.</string>
+    <string name="minimal_restore">Restore your previous settings when leaving minimal mode</string>
+    <string name="minimal_single_hint">Left opens a single channel list. Up and Down change channels.</string>
+    <string name="minimal_none_hint">Left no longer opens the list. Up and Down still change channels.</string>
+    <string name="minimal_off_slim">Both minimal modes turn off subtitles, programme rules and startup sound.</string>
+</resources>

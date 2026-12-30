@@ -1,0 +1,6 @@
+module TVERustBuffer {
+    header "TVERustBuffer.h"
+    header "TVERustMediaBlock.h"
+    header "TVEFormatHelpers.h"
+    export *
+}

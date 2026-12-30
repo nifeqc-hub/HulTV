@@ -1,0 +1,7 @@
+Third-Party Notices
+
+IPTV uses third-party libraries and assets, including components for playback, speech recognition, and subtitle translation. The bundled THIRD-PARTY-NOTICES.txt lists the applicable licenses and attributions by component.
+
+Find the component in that file, then follow its Document number to the license text, copyright attribution, and applicable upstream NOTICE. Where source code must be made available, the relevant entry also states how to obtain it. Project names, copyright attributions, license texts, and upstream notices are presented in their original language.
+
+The Android Java APK runtime section covers components used by the APK built with Android/build.sh.

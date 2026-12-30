@@ -1,0 +1,219 @@
+{
+  "en_zh": {
+    "repo": "manancode/opus-mt-en-zh-ctranslate2-android",
+    "revision": "d45e5f86313be8e29629dda5f01ec98eba26e947",
+    "files": [
+      {
+        "name": "config.json",
+        "size": 223,
+        "sha256": "8f6496adfc930cbfecbe8281112197705c488fab47d34b4829b06d7f478909af"
+      },
+      {
+        "name": "model.bin",
+        "size": 79567635,
+        "sha256": "327584c20bb83c7e89d595bcfa30b6ef3771c10816f707e892c4bbb1f808a8fb"
+      },
+      {
+        "name": "shared_vocabulary.json",
+        "size": 1303887,
+        "sha256": "37314a6abb25ed8f8497498aeeb31fcea98de892bf00ff7c2e8c966b26fe0b82"
+      },
+      {
+        "name": "source.spm",
+        "size": 806435,
+        "sha256": "5775ddc9e3ff2fae91554da56468ad35ff56edaba870fea74447bc7234bfdaa8"
+      },
+      {
+        "name": "target.spm",
+        "size": 804600,
+        "sha256": "81dc94efa84e4025ef38d25d5d07429fe41e3eb29d44003f1db6fe98487b0052"
+      }
+    ]
+  },
+  "zh_en": {
+    "repo": "manancode/opus-mt-zh-en-ctranslate2-android",
+    "revision": "24621513485fbbf1328d3b7dc35ebfc5a6dac98f",
+    "files": [
+      {
+        "name": "config.json",
+        "size": 223,
+        "sha256": "8f6496adfc930cbfecbe8281112197705c488fab47d34b4829b06d7f478909af"
+      },
+      {
+        "name": "model.bin",
+        "size": 79567635,
+        "sha256": "e4955858cae9542bef37424a9b79720e3db2f32501fe62264c0cd3eac6319777"
+      },
+      {
+        "name": "shared_vocabulary.json",
+        "size": 1303998,
+        "sha256": "acbf13516c56af2bb78ebdb770c2e4648fd8232ddd17af75298119cbfa7ee33d"
+      },
+      {
+        "name": "source.spm",
+        "size": 804677,
+        "sha256": "e27a3a1b539f4959ec72ea60e453f49156289f95d4e6000b29332efc45616203"
+      },
+      {
+        "name": "target.spm",
+        "size": 806530,
+        "sha256": "6a881f4717cd7265f53fea54fd3dc689c767c05338fac7a4590f3088cb2d7855"
+      }
+    ]
+  },
+  "ja_en": {
+    "repo": "manancode/opus-mt-ja-en-ctranslate2-android",
+    "revision": "89b46f941b38214da7155957c79598e38cef026d",
+    "files": [
+      {
+        "name": "config.json",
+        "size": 223,
+        "sha256": "8f6496adfc930cbfecbe8281112197705c488fab47d34b4829b06d7f478909af"
+      },
+      {
+        "name": "model.bin",
+        "size": 77339435,
+        "sha256": "94ea549b9aaca8b4899d8406f8323c1c558874534ba629659af9874c63bbdf63"
+      },
+      {
+        "name": "shared_vocabulary.json",
+        "size": 1208862,
+        "sha256": "c6e7f9988e5fe15c59ed331ce2d7c3dd551e70add8efc09f839f5a48168da4d6"
+      },
+      {
+        "name": "source.spm",
+        "size": 781853,
+        "sha256": "d0b5c3b10b5959f056ff2c86e2f2356129242ff1fc72d3a4a34d6a8c0eee4e57"
+      },
+      {
+        "name": "target.spm",
+        "size": 801883,
+        "sha256": "35d89c704e270d441fade716a3931d49c43179400682edcca7f180694982a2f6"
+      }
+    ]
+  },
+  "en_ja": {
+    "repo": "manancode/opus-mt-en-jap-ctranslate2-android",
+    "revision": "41bef520d6b4dcd00b6a4420a7cb699313466684",
+    "files": [
+      {
+        "name": "config.json",
+        "size": 223,
+        "sha256": "8f6496adfc930cbfecbe8281112197705c488fab47d34b4829b06d7f478909af"
+      },
+      {
+        "name": "model.bin",
+        "size": 69830635,
+        "sha256": "5a14145de747fe2a37c90e4ed392e1aa02414537fa97234211c89241e79807f9"
+      },
+      {
+        "name": "shared_vocabulary.json",
+        "size": 1422145,
+        "sha256": "6fd1ef41eae5d47a055a0cc47a8eca9d9e3cc1674822e7cc7f00a08670641cfb"
+      },
+      {
+        "name": "source.spm",
+        "size": 508602,
+        "sha256": "375cbed8885a6d369e0493acfc69a066010a86f98f9bac02430cbeb1726934a6"
+      },
+      {
+        "name": "target.spm",
+        "size": 1021944,
+        "sha256": "7d5ec21daca7dccb7a9df371b699def40ddd9d0c24cef855e44e31a39b96af55"
+      }
+    ]
+  },
+  "en_es": {
+    "repo": "manancode/opus-mt-en-es-ctranslate2-android",
+    "revision": "48e9476d8298d0b29f2f1d315a3e650399ae5abc",
+    "files": [
+      {
+        "name": "config.json",
+        "size": 223,
+        "sha256": "8f6496adfc930cbfecbe8281112197705c488fab47d34b4829b06d7f478909af"
+      },
+      {
+        "name": "model.bin",
+        "size": 79567635,
+        "sha256": "30c5c2de08329c61860777fbe471e2dd413f64adbde543b2848b5ac3b5d6f865"
+      },
+      {
+        "name": "shared_vocabulary.json",
+        "size": 1276136,
+        "sha256": "040e48c9d00734f48506e052695837720bd1f6aa01c70636cde83038362baf19"
+      },
+      {
+        "name": "source.spm",
+        "size": 801636,
+        "sha256": "4dd547c24816a335e7b0b2e63376a8f1b3cbfc671eda5ab808dd44fdadaa8791"
+      },
+      {
+        "name": "target.spm",
+        "size": 825924,
+        "sha256": "e236ee6d866b635c0142114f8647f39831f9d92534aa2aad75c942f6a78ad0e3"
+      }
+    ]
+  },
+  "es_en": {
+    "repo": "manancode/opus-mt-es-en-ctranslate2-android",
+    "revision": "3fbfc5fd9e7a1c3fbf35589ece9ecaf5476737f7",
+    "files": [
+      {
+        "name": "config.json",
+        "size": 223,
+        "sha256": "8f6496adfc930cbfecbe8281112197705c488fab47d34b4829b06d7f478909af"
+      },
+      {
+        "name": "model.bin",
+        "size": 79567635,
+        "sha256": "44c5adc2c680f27c14c991e5ab7f74f38b41597153f7123bc8f6455f09a3b38b"
+      },
+      {
+        "name": "shared_vocabulary.json",
+        "size": 1276136,
+        "sha256": "040e48c9d00734f48506e052695837720bd1f6aa01c70636cde83038362baf19"
+      },
+      {
+        "name": "source.spm",
+        "size": 825924,
+        "sha256": "e236ee6d866b635c0142114f8647f39831f9d92534aa2aad75c942f6a78ad0e3"
+      },
+      {
+        "name": "target.spm",
+        "size": 801636,
+        "sha256": "4dd547c24816a335e7b0b2e63376a8f1b3cbfc671eda5ab808dd44fdadaa8791"
+      }
+    ]
+  },
+  "m2m100": {
+    "repo": "mydubber-org/m2m100-418M-ct2-int8",
+    "revision": "71ff251591f41fa743595db5577a144460d77296",
+    "files": [
+      {
+        "name": "LICENSE",
+        "size": 1086,
+        "sha256": "52412d7bc7ce4157ea628bbaacb8829e0a9cb3c58f57f99176126bc8cf2bfc85"
+      },
+      {
+        "name": "config.json",
+        "size": 233,
+        "sha256": "72901fbd8abd89fb5cf4a388f26fc681f5c4c58a1e1a88b30b879f107270e7ee"
+      },
+      {
+        "name": "model.bin",
+        "size": 490667752,
+        "sha256": "590e9c7e229e84de8affe7b15487660a286d3d76e44a4ca10e33099b198d9a76"
+      },
+      {
+        "name": "sentencepiece.bpe.model",
+        "size": 2423393,
+        "sha256": "d8f7c76ed2a5e0822be39f0a4f95a55eb19c78f4593ce609e2edbc2aea4d380a"
+      },
+      {
+        "name": "shared_vocabulary.json",
+        "size": 2924622,
+        "sha256": "18916ac68f9ac8fbd5250ca603dcb3861aac8672924d93a8dadc82eb3147f941"
+      }
+    ]
+  }
+}

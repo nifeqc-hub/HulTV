@@ -1,0 +1,29 @@
+{
+  "opponent_separators": [" vs. ", " v ", "对阵", "对战", "vs", "—", "–", " - ", "-"],
+  "split_check_separators": ["vs", "对阵", "对战", "—", "–", " - "],
+  "bare_fixture_separators": ["vs", " v ", " @ ", "对阵", "对战", "—", " – ", " - "],
+  "guide_tail_separators": ["vs", "对阵"],
+  "excluded_listing_words": ["回放", "录像", "集锦"],
+  "excluded_programme_words": ["实况录像", "回放", "重播"],
+  "platform_brands": {
+    "咪咕": "咪咕体育",
+    "腾讯": "腾讯体育"
+  },
+  "commentary_cut_words": [
+    "解说", "赛场原声", "现场原声", "智能字幕", "智能解说", "粤语", "国语"
+  ],
+  "round_delimiter": "轮",
+  "guide_replay_prefixes": ["赛事回放-", "实况录像-", "回放-"],
+  "sports_region": "体育赛事",
+  "top5_leagues": ["英超", "法甲", "德甲", "西甲", "意甲"],
+  "top5_tag": " 五大联赛",
+  "term_separators": [",", "，", "、", ";", "；", "\n"],
+  "sports_group_markers": ["体育", "體育"],
+  "generic_episode_subtitles": [
+    "live", "live broadcast", "new", "new episode", "repeat", "rerun", "rebroadcast",
+    "highlights", "special episode", "直播", "现场直播", "正在播出", "首播", "重播", "精华",
+    "現場直播", "精華", "特别节目", "特別節目", "生放送", "再放送", "特別番組",
+    "en directo", "repetición", "rediffusion", "en direct", "wiederholung",
+    "in diretta", "생방송", "재방송"
+  ]
+}

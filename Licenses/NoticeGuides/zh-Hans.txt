@@ -1,0 +1,12 @@
+第三方声明
+
+IPTV 使用第三方软件库和资源，包括播放引擎、语音识别和字幕翻译组件。随应用附带的 THIRD-PARTY-NOTICES.txt 按组件列出适用许可证和署名。
+
+在该文件中找到组件名称，再按条目中的 Document 编号查阅许可证正文、版权署名及上游 NOTICE。需要提供源码的位置也在相应条目中列出。项目名称、版权署名、许可证正文及上游 NOTICE 以原文呈现。
+
+文件中的英文栏目
+- Native libraries and bundled assets：原生库和随应用附带的资源
+- IPTV Core Rust dependencies：IPTV Core 的 Rust 依赖
+- TVEngine Rust dependencies：TVEngine 的 Rust 依赖
+- Android Java APK runtime：通过 Android/build.sh 构建的 Android APK 所用的运行时组件
+- License texts and upstream notices：许可证正文与上游声明

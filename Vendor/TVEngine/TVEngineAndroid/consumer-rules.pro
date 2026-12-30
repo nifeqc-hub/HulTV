@@ -1,0 +1,3 @@
+-keep class tve.rust.v0.** { *; }
+-keep class com.sun.jna.** { *; }
+-keep class tve.engine.android.TVEFfmpegDecoder { *; }

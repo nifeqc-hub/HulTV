@@ -1,0 +1,11 @@
+cmake_minimum_required(VERSION 3.16)
+project(iptv_inference LANGUAGES C CXX)
+# Both front ends must see the same ggml implementation and ABI.
+set(LLAMA_BUILD_COMMON OFF CACHE BOOL "" FORCE)
+set(LLAMA_BUILD_TOOLS OFF CACHE BOOL "" FORCE)
+set(LLAMA_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(LLAMA_BUILD_MTMD ON CACHE BOOL "" FORCE)
+set(LLAMA_SUBPROCESS OFF CACHE BOOL "" FORCE)
+set(MTMD_VIDEO OFF CACHE BOOL "" FORCE)
+add_subdirectory("${LLAMA_SRC}" llama)
+add_subdirectory("${WHISPER_SRC}" whisper)

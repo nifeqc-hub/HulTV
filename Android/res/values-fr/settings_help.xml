@@ -1,0 +1,23 @@
+<resources>
+    <string name="translation_help_0">Alterne les services autorisés par priorité. Chaque fournisseur fixe son quota gratuit.</string>
+    <string name="translation_help_1">Téléchargez un modèle pour traduire hors ligne sur le téléviseur ou utilisez votre serveur.</string>
+    <string name="translation_help_2">Choisissez un service et suivez ses consignes. Des frais sont possibles.</string>
+    <string name="translation_help_3">Utilise un modèle de langage hébergé chez vous ou dans le cloud. Vitesse et tarif variables.</string>
+    <string name="translation_help_4">Mode automatique conseillé. Un délai accru facilite la synchronisation des sous-titres, mais retarde le démarrage et décale le direct.</string>
+    <string name="speech_help_0">Vitesse prioritaire. Erreurs possibles en cas de son complexe.</string>
+    <string name="speech_help_1">Équilibre vitesse et précision</string>
+    <string name="speech_help_2">Précision prioritaire. Traitement parfois plus lent.</string>
+    <string name="speech_help_3">Utilisation minimale. Des détails peuvent manquer.</string>
+    <string name="speech_help_4">Mémoire vive</string>
+    <string name="minimal_title">Mode minimal</string>
+    <string name="minimal_standard">Standard</string>
+    <string name="minimal_single">Avec liste</string>
+    <string name="minimal_none">Sans liste</string>
+    <string name="minimal_summary">Voir les fonctions désactivées et choisir de garder ou non la liste</string>
+    <string name="minimal_off_features">Les deux modes désactivent les sous-titres, la traduction, les règles de programme et le son de démarrage.</string>
+    <string name="minimal_automatic">Les onglets de sources, les fiches et les commandes manuelles de lecteur et de flux sont masqués.</string>
+    <string name="minimal_restore">Rétablir les réglages précédents en quittant ce mode</string>
+    <string name="minimal_single_hint">Gauche ouvre une liste. Haut et Bas changent de chaîne.</string>
+    <string name="minimal_none_hint">Gauche n’ouvre plus la liste. Haut et Bas changent de chaîne.</string>
+    <string name="minimal_off_slim">Les deux modes désactivent les sous-titres, les règles de programme et le son de démarrage.</string>
+</resources>

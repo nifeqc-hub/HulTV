@@ -1,0 +1,16 @@
+--- a/src/whisper.cpp
++++ b/src/whisper.cpp
+@@ -6948,6 +6948,13 @@
+         WHISPER_LOG_ERROR("%s: audio_ctx is larger than the maximum allowed (%d > %d)\n", __func__, params.audio_ctx, whisper_n_audio_ctx(ctx));
+         return -5;
+     }
++    // Flash attention reads full padded views. On shape changes, unused
++    // positions can contain a previous utterance or another layer's keys.
++    if (ctx->params.flash_attn && state->exp_n_audio_ctx != params.audio_ctx) {
++        ggml_backend_buffer_clear(state->kv_pad.buffer, 0);
++        ggml_backend_buffer_clear(state->kv_cross.buffer, 0);
++    }
++
+     state->exp_n_audio_ctx = params.audio_ctx;
+ 
+     // these tokens determine the task that will be performed

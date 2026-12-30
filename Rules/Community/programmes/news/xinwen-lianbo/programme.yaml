@@ -1,0 +1,14 @@
+id: xinwen-lianbo
+name: 新闻联播
+category: liveNews
+aliases: [CCTV新闻联播, 新闻联播（重播）]
+match:
+  mode: exact
+  fields: [title]
+descriptions:
+  zh-Hans: 每日播出的综合新闻节目，报道国内外重要新闻。
+  zh-Hant: 每日播出的綜合新聞節目，報道國內外重要新聞。
+  en: A daily news programme covering domestic and international events.
+tests:
+  match: [新闻联播, CCTV新闻联播, 新闻联播（重播）]
+  reject: [新闻联播特别报道, 地方新闻联播]

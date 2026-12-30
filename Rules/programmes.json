@@ -1,0 +1,50 @@
+{
+  "$schema": "./schemas/programmes.schema.json",
+  "version": 3,
+  "kind": "programme",
+  "id": "sample.programmes",
+  "name": "Sample Programmes",
+  "contentVersion": "2026-12-26.1",
+  "categories": [
+    { "id": "animation", "path": ["动画"] },
+    { "id": "baseball", "path": ["体育", "棒球"], "sports": true },
+    { "id": "basketball", "path": ["体育", "篮球"], "sports": true },
+    { "id": "documentary", "path": ["纪录片"] },
+    { "id": "drama", "path": ["剧集"] },
+    { "id": "economy", "path": ["财经"] },
+    { "id": "entertainment", "path": ["娱乐"] },
+    { "id": "football", "path": ["体育", "足球"], "sports": true },
+    { "id": "generalSports", "path": ["体育", "综合体育"], "sports": true },
+    { "id": "golf", "path": ["体育", "高尔夫"], "sports": true },
+    { "id": "inDepthNews", "path": ["深度新闻"] },
+    { "id": "knowledge", "path": ["知识"] },
+    { "id": "liveNews", "path": ["新闻"] },
+    { "id": "motorRacing", "path": ["体育", "赛车"], "sports": true },
+    { "id": "science", "path": ["科学"] },
+    { "id": "sport", "path": ["Sport"], "sports": true },
+    { "id": "tennis", "path": ["体育", "网球"], "sports": true }
+  ],
+  "programmes": [
+    {
+      "id": "cup",
+      "name": "Cup",
+      "category": "sport",
+      "match": {
+        "exact": ["Cup", "Tournament"]
+      }
+    },
+    {
+      "id": "xinwen-lianbo",
+      "name": "新闻联播",
+      "category": "liveNews",
+      "match": {
+        "exact": ["新闻联播", "CCTV新闻联播", "新闻联播（重播）"]
+      },
+      "descriptions": {
+        "zh-Hans": "每日播出的综合新闻节目，报道国内外重要新闻。",
+        "zh-Hant": "每日播出的綜合新聞節目，報道國內外重要新聞。",
+        "en": "A daily news programme covering domestic and international events."
+      }
+    }
+  ]
+}

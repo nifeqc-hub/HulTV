@@ -1,0 +1,21 @@
+<resources>
+    <string name="settings_captions">자막 및 번역</string>
+    <string name="subtitle_summary">자막 출처, 크기 및 위치 설정</string>
+    <string name="translation_summary">번역 서비스 및 화면 번역 단축키 설정</string>
+    <string name="diagnostic_summary">샘플로 인식 및 번역 확인</string>
+    <string name="nav_style">채널 메뉴 레이아웃</string>
+    <string name="nav_auto">자동</string>
+    <string name="nav_channels">채널만</string>
+    <string name="nav_simple">간단히</string>
+    <string name="nav_full">전체</string>
+    <string name="nav_auto_hint">분류에 따라 2열 또는 3열로 표시</string>
+    <string name="nav_channels_hint">모든 채널을 한 목록으로 표시</string>
+    <string name="nav_simple_hint">상위 분류를 숨기고 하위 분류와 채널 표시</string>
+    <string name="nav_full_hint">상위 분류, 하위 분류, 채널을 항상 표시</string>
+    <string name="engine_switch">플레이어 전환</string>
+    <string name="source_switch">스트림 전환</string>
+    <string name="engine_switch_hint">수동으로 설정하면 재생 중 채널별 플레이어 변경 가능</string>
+    <string name="source_switch_hint">수동으로 설정하면 재생 중 채널별 스트림 고정 가능</string>
+    <string name="agent_hint">특정 플레이어 식별자가 필요한 경우에만 변경</string>
+    <string name="headline_ocr">화면 상단의 제목도 인식</string>
+</resources>

@@ -1,0 +1,21 @@
+<resources>
+    <string name="settings_captions">Subtítulos y traducción</string>
+    <string name="subtitle_summary">Elige la fuente, el tamaño y la posición de los subtítulos</string>
+    <string name="translation_summary">Elige el servicio y el atajo para traducir la pantalla</string>
+    <string name="diagnostic_summary">Prueba el reconocimiento y la traducción con ejemplos</string>
+    <string name="nav_style">Menú de canales</string>
+    <string name="nav_auto">Automático</string>
+    <string name="nav_channels">Solo canales</string>
+    <string name="nav_simple">Compacto</string>
+    <string name="nav_full">Completo</string>
+    <string name="nav_auto_hint">Dos o tres columnas según las categorías</string>
+    <string name="nav_channels_hint">Todos los canales en una sola lista</string>
+    <string name="nav_simple_hint">Mostrar solo subcategorías y canales</string>
+    <string name="nav_full_hint">Mostrar siempre categorías, subcategorías y canales</string>
+    <string name="engine_switch">Cambio de reproductor</string>
+    <string name="source_switch">Cambio de señal</string>
+    <string name="engine_switch_hint">En manual, cambia el reproductor por canal durante la reproducción</string>
+    <string name="source_switch_hint">En manual, fija una señal por canal durante la reproducción</string>
+    <string name="agent_hint">Cambiar solo si la señal requiere un identificador concreto</string>
+    <string name="headline_ocr">Reconocer también los titulares en la parte superior</string>
+</resources>

@@ -1,0 +1,303 @@
+--- a/tve/engine/android/TVEAndroidPlaybackRenderer.kt
++++ b/tve/engine/android/TVEAndroidPlaybackRenderer.kt
+@@ -559,7 +559,9 @@
+         preparing.add(kind)
+         val worker = if (video) videoInput else audioInput
+         val scratchPool = if (video) videoScratch else audioScratch
++        val enqueuedNs = System.nanoTime()
+         worker.execute {
++            val startedNs = System.nanoTime()
+             val inputs = ArrayDeque<Input>(budget)
+             val prepared = runCatching {
+                 while (inputs.size < budget && !host.isCancelled && !retirementStarted) {
+@@ -599,7 +601,17 @@
+                     }
+                 }
+             }
++            val readyNs = System.nanoTime()
+             queue.execute publish@{
++                if (video) {
++                    videoWorkerNs += readyNs - startedNs
++                    videoTurns++
++                } else {
++                    audioWorkerNs += readyNs - startedNs
++                    audioTurns++
++                    audioQueueUs += (startedNs - enqueuedNs) / 1000
++                    publishUs += (System.nanoTime() - readyNs) / 1000
++                }
+                 try {
+                     if (epoch != codecEpoch || codec !== (if (video) (videoCodec ?: ffmpegVideo) else (audioCodec ?: ffmpegAudio)) ||
+                         activeHost !== host || retirementStarted || host.isCancelled) return@publish
+@@ -676,6 +688,7 @@
+                 var retained = false
+                 try {
+                     val pcmBytes = swAudio.decode(input.data, input.size)
++                    audioInputUs = input.sample.ptsUs
+                     if (pcmBytes == null || pcmBytes.isEmpty()) continue
+                     if (audioTrack == null || swAudio.sampleRate != audioSampleRate ||
+                         swAudio.channels != softwareAudioChannels
+@@ -693,6 +706,7 @@
+                     val buf = ByteBuffer.wrap(pcmBytes)
+                     val bytes = output.copy(buf)
+                     audioPcmTap?.let { tap ->
++                        val tapNs = System.nanoTime()
+                         val size = bytes.remaining()
+                         val frames = size / output.outputFrameBytes
+                         if (size in 1..2_097_152 && frames in 1..(audioSampleRate / 4) &&
+@@ -714,6 +728,7 @@
+                                 bufferedUntilNs = bufferedUntilNs(),
+                             )
+                             runCatching { tap(frame) }.onFailure { if (audioPcmTap === tap) audioPcmTap = null }
++                            tapMaxUs = maxOf(tapMaxUs, (System.nanoTime()-tapNs)/1000)
+                         }
+                     }
+                     pendingPcm = Pcm(input.sample, bytes, false)
+@@ -741,6 +756,7 @@
+                 buffer.clear()
+                 buffer.put(input.data, 0, input.size)
+                 codec.queueInputBuffer(index, 0, input.size, input.sample.ptsUs, 0)
++                if (!video) audioInputUs = input.sample.ptsUs
+                 inputs.removeFirst()
+                 (if (video) inFlightVideo else inFlightAudio).addLast(input.sample)
+             }
+@@ -883,6 +899,7 @@
+             drainTask?.cancel(false)
+             drainTask = null
+             clock.setRate(0f, clock.currentTimeUs())
++            android.util.Log.i("AudioPath", "input audioTurns=$audioTurns audioWorkerMs=${audioWorkerNs/1000000} videoTurns=$videoTurns videoWorkerMs=${videoWorkerNs/1000000} waitUs=$audioQueueUs publishUs=$publishUs")
+             val closeError = releaseCodecsOnQueue()
+             emitStatsOnQueue("stopped", closeError?.reason)
+             completion(
+@@ -1263,8 +1280,30 @@
+         if (!muted.get() && clock.currentRate() > 0f) track.play()
+     }
+ 
++    private var audioWorkerNs = 0L
++    private var videoWorkerNs = 0L
++    private var audioTurns = 0
++    private var videoTurns = 0
++    private var audioQueueUs = 0L
++    private var publishUs = 0L
++    private var lastDrain = 0L
++    private var audioNs = 0L
++    private var videoNs = 0L
++    private var largestVideoNs = 0L
++    private var drains = 0
++    private var audioInputUs = 0L
++    private var tapMaxUs = 0L
++    private var lastReport = 0L
++    private var drainMaxUs = 0L
++
+     private fun restartAudioOnQueue(reason: String) {
+         val now = System.nanoTime()
++        val traceReason = when (reason) {
++            "write-blocked" -> "zero-write"
++            "dead-object" -> "none"
++            else -> audioProgress?.let { "head:${it.lastHeadStep}:${it.lastHeadRaw}" } ?: reason
++        }
++        android.util.Log.i("AudioPath", "restart reason=$traceReason clockUs=${clock.currentTimeUs()} previousMs=${lastAudioRestartNs?.let { (now - it)/1000000 }}")
+         val diag = audioProgress?.diagnosticSummary() ?: "no-progress"
+         val exhausted = lastAudioRestartNs?.let { now - it < 10_000_000_000L } == true
+         tvePlaybackLog("audio-restart gen=$generation reason=$reason exhausted=$exhausted $diag")
+@@ -1318,6 +1357,15 @@
+         if (retirementStarted || host.isCancelled) return
+         val info = outputBufferInfo
+         var drainedAny = false
++        val nowNs = System.nanoTime()
++        if (lastDrain != 0L) drainMaxUs = maxOf(drainMaxUs,(nowNs-lastDrain)/1000)
++        lastDrain = nowNs
++        if (nowNs >= lastReport && audioTrack != null) {
++            android.util.Log.i("AudioPath", "session=$generation inputUs=$audioInputUs clockUs=${clock.currentTimeUs()} flight=${inFlightAudio.size} pcm=${pendingPcm!=null} pending=${MediaKind.AUDIO in pending} copying=${MediaKind.AUDIO in preparing} maxDrainUs=$drainMaxUs tapMaxUs=$tapMaxUs")
++            drainMaxUs=0
++            tapMaxUs=0
++            lastReport=nowNs+400_000_000L
++        }
+ 
+         val surface = codecSurface
+         if (hasVideoDecoder && !hasCodecSurface()) {
+@@ -1332,6 +1380,7 @@
+             return
+         }
+         surfaceUnavailableSince = null
++        val workStart = System.nanoTime()
+         // Give AudioTrack its refill before working through a burst of video.
+         feedOnQueue(MediaKind.AUDIO)
+         // Preserve the startup reserve while the recognition worker warms up.
+@@ -1353,6 +1402,7 @@
+                     val left = pcm.data.remaining()
+                     val written = track.write(pcm.data, left, AudioTrack.WRITE_NON_BLOCKING)
+                     if (written == AudioTrack.ERROR_DEAD_OBJECT) {
++                        android.util.Log.i("AudioPath", "dead-object")
+                         restartAudioOnQueue("dead-object")
+                         break
+                     }
+@@ -1404,6 +1454,7 @@
+                     val sample = popMatchingInFlight(inFlightAudio, info.presentationTimeUs)
+                         ?: throw TVERustMediaFailure.Platform("unmatched-audio-pts")
+                     audioPcmTap?.let { tap ->
++                        val tapNs = System.nanoTime()
+                         val size = bytes.remaining()
+                         val frames = size / output.outputFrameBytes
+                         if (size > 2_097_152 || frames !in 1..(audioSampleRate / 4) ||
+@@ -1425,6 +1476,7 @@
+                         )
+                         try {
+                             tap(frame)
++                            tapMaxUs = maxOf(tapMaxUs, (System.nanoTime()-tapNs)/1000)
+                         } catch (_: RuntimeException) {
+                             // A failed optional consumer must not interrupt playback.
+                             if (audioPcmTap === tap) audioPcmTap = null
+@@ -1448,6 +1500,7 @@
+                 throw TVERustMediaFailure.Platform("audio-clock-discontinuity")
+             }
+         }
++        val switchAt = System.nanoTime()
+         feedOnQueue(MediaKind.VIDEO)
+         videoCodec?.let { codec ->
+             if (clock.currentRate() > 0f && !muted.get() && surface === outputSurface && surface?.isValid == true) {
+@@ -1548,6 +1601,11 @@
+             deferredVideo = false
+             drainedAny = true
+         }
++        val videoCost = System.nanoTime()-switchAt
++        largestVideoNs=maxOf(largestVideoNs,videoCost)
++        audioNs+=switchAt-workStart
++        videoNs+=videoCost
++        drains++
+         if (drainedAny) host.wake()
+     }
+ 
+@@ -1780,6 +1838,7 @@
+     }
+ 
+     private fun releaseCodecsOnQueue(): TVERendererBackendErrorSummary? {
++        if (drains>0) android.util.Log.i("AudioPath","drains=$drains audioMs=${audioNs/1000000} videoMs=${videoNs/1000000} maxVideoUs=${largestVideoNs/1000}")
+         clearHandoffCoverOnQueue()
+         previewFormat = null
+         previewQueue.execute { discardPreviewOnQueue() }
+--- a/tve/engine/android/TVEAudioProgress.kt
++++ b/tve/engine/android/TVEAudioProgress.kt
+@@ -34,6 +34,9 @@
+                 anchors.addLast(Anchor(submitted, startPtsUs))
+             }
+         }
++        val now = System.nanoTime()
++        if (lastWrite != 0L) writeGap = maxOf(writeGap, now - lastWrite)
++        lastWrite = now
+         submitted += frames
+         if (frames > 0) zeroWriteSince = null
+     }
+@@ -42,6 +45,10 @@
+     private var skewSince: Long? = null
+     private var lastGood: Long? = null
+     private var zeroWriteSince: Long? = null
++    private var reportAt = 0L
++    private var underruns = -1
++    private var lastWrite = 0L
++    private var writeGap = 0L
+     var lastDriftUs: Long = 0L
+         private set
+     var lastHeadRaw: Long = 0L
+@@ -107,6 +114,15 @@
+                 lastRestartReason = "write-blocked"
+                 needsRestart = true
+             }
++        }
++        val count = if (Build.VERSION.SDK_INT >= 24) track.underrunCount else -1
++        if (now >= reportAt || count != underruns) {
++            val bufferFrames = if (Build.VERSION.SDK_INT >= 23) track.bufferSizeInFrames else -1
++            val sinceWrite = if (lastWrite > 0) (now - lastWrite) / 1000 else -1
++            android.util.Log.i("AudioPath", "sink=${track.audioSessionId} frames=$bufferFrames rate=$rate submitted=$submitted played=$played gapUs=${writeGap/1000} sinceUs=$sinceWrite underruns=$count clockUs=${clock.currentTimeUs()} prevDeltaUs=$lastDriftUs blocked=$writeBlocked")
++            writeGap = 0
++            reportAt = now + 400_000_000L
++            underruns = count
+         }
+         if (submitted == played || anchors.isEmpty()) {
+             stalledSince = null
+--- a/tve/engine/core/TVEPlayerController.kt
++++ b/tve/engine/core/TVEPlayerController.kt
+@@ -149,6 +149,7 @@
+     }
+ 
+     private fun expireDisplay(host: TVERustMediaHost) {
++        android.util.Log.i("AudioPath", "watchdog displayed=${lastDisplayNs != null}")
+         host.fail(CoreException.Expired())
+     }
+ 
+@@ -330,6 +331,7 @@
+                     val physicalOk = (result.scope?.physicalReturned == true) &&
+                         (result.media?.physicalReturned == true)
+                     val summary = "physicalReturned=$physicalOk retirement=${result.retirement} error=${result.error}"
++                    android.util.Log.i("AudioPath","terminal gen=$generation physical=$physicalOk retirement=${result.retirement} bytes=${result.scope?.allocatedBytes} parsing=${result.media?.parsing} reserved=${result.media?.reserved} accepted=${result.media?.accepted} meta=${result.media?.dynamicMetadataBytes} pending=${result.scope?.pendingCommands} ok=${result.media?.nativeTerminal?.retirementSucceeded} detail=${result.error?.takeIf { it.startsWith("physical-return-incomplete") }} first=${result.scope?.firstError?.javaClass?.simpleName} retryable=${result.retryable} stop=$userRequestedStop")
+                     lastTerminalSummary = summary
+                     terminalSummary = summary
+                     val next = pendingPlayback
+@@ -374,6 +376,7 @@
+                             (freshStart || remaining > retryDelayNs + RETRY_RUNWAY_NS) &&
+                             reconnectAttempts < MAX_RECONNECT_ATTEMPTS) {
+                             reconnectAttempts += 1
++                            android.util.Log.i("AudioPath","retry=$reconnectAttempts gen=$generation")
+                             state = State.Loading
+                             newState = State.Loading
+                             reconnectFuture?.cancel(false)
+--- a/tve/engine/core/TVERustMediaHost.kt
++++ b/tve/engine/core/TVERustMediaHost.kt
+@@ -536,6 +536,10 @@
+         }, remainingNs, TimeUnit.NANOSECONDS)
+     }
+ 
++    @Volatile private var supplyNs=0L
++    @Volatile private var supplies=0
++    private var pumps = 0
++    private var facts = 0
+     private fun observe() {
+         if (!loaded || isCancelled || observationPending) return
+         lastObservationNs = System.nanoTime()
+@@ -551,6 +555,7 @@
+                     val fact = result.getOrThrow()
+                     if (fact != null) {
+                         val activeScope = currentScope() ?: throw CoreException.Revoked()
++                        facts++
+                         perform(activeScope.advanceMedia(MediaControlEvent.Platform(fact), clockNowNs()))
+                     }
+                 } catch (error: Throwable) {
+@@ -585,8 +590,10 @@
+         pumpRequested = true
+         if (!loaded || isCancelled || pumpPending || currentScope() == null) return
+         pumpRequested = false
++        pumps++
+         pumpPending = true
+         renderer.withRustCapacity { kinds ->
++            val beginSupply = System.nanoTime()
+             try {
+                 for (kind in kinds) {
+                     if (isCancelled) break
+@@ -595,6 +602,8 @@
+             } catch (error: Throwable) {
+                 fail(error)
+             } finally {
++                supplyNs += System.nanoTime()-beginSupply
++                supplies++
+                 if (!control.isShutdown) {
+                     control.execute {
+                         pumpPending = false
+@@ -639,7 +648,10 @@
+     }
+ 
+     private fun beginStop(error: Throwable?) {
+-        if (error != null && failure == null && !isCancelled) failure = error
++        if (error != null && failure == null && !isCancelled) {
++            failure = error
++            android.util.Log.i("AudioPath","first=${(error as? TVERustMediaFailure.Platform)?.reason ?: error.diagnosticCode()}")
++        }
+         val first = lifeLock.withLock {
+             if (cancelled) false else {
+                 cancelled = true
+@@ -743,6 +755,7 @@
+         // A failed device release is terminal once callbacks and slot owners
+         // have joined. Keep the handle in the renderer and report physical
+         // return as incomplete so the controller blocks reuse.
++        android.util.Log.i("AudioPath","pump=$pumps submittedFacts=$facts supplies=$supplies supplyMs=${supplyNs/1000000}")
+         renderer.detachRustHost()
+ 
+         try {

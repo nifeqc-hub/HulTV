@@ -1,0 +1,12 @@
+Hinweise zu Drittanbietern
+
+IPTV verwendet Bibliotheken und Ressourcen Dritter, unter anderem für Wiedergabe, Spracherkennung und Untertitelübersetzung. Die mitgelieferte Datei THIRD-PARTY-NOTICES.txt führt die geltenden Lizenzen und Urheberhinweise nach Komponente auf.
+
+Suchen Sie die Komponente in der Datei. Über die dort angegebene Document-Nummer finden Sie den Lizenztext, den Urheberhinweis und gegebenenfalls die ursprüngliche NOTICE. Muss Quellcode bereitgestellt werden, erläutert der Eintrag auch, wie Sie ihn erhalten. Projektnamen, Urheberhinweise, Lizenztexte und Originalhinweise bleiben in ihrer Originalsprache.
+
+Abschnitte der Datei
+- Native libraries and bundled assets: native Bibliotheken und mitgelieferte Ressourcen
+- IPTV Core Rust dependencies: Rust-Abhängigkeiten von IPTV Core
+- TVEngine Rust dependencies: Rust-Abhängigkeiten von TVEngine
+- Android Java APK runtime: Laufzeitkomponenten der mit Android/build.sh erstellten APK
+- License texts and upstream notices: Lizenztexte und Originalhinweise

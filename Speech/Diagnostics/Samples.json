@@ -1,0 +1,308 @@
+{
+  "zh-Hans": {
+    "simple": {
+      "audio": "zh-Hans-simple.wav",
+      "turns": [
+        {
+          "text": "他随后被转送到剑桥的阿登布鲁克医院。",
+          "startMs": 250,
+          "endMs": 4868,
+          "recording": "10144930991730701959.wav"
+        }
+      ],
+      "corpus": "cmn_hans_cn",
+      "split": "test"
+    },
+    "complex": {
+      "audio": "zh-Hans-complex.wav",
+      "turns": [
+        {
+          "text": "Scotturb 403 路公共汽车定期发车前往辛特拉 (Sintra)，在罗卡角停靠。",
+          "startMs": 250,
+          "endMs": 7608,
+          "recording": "10112798408996336578.wav"
+        },
+        {
+          "text": "“这并不是告别。这是一个篇章的结束，也是新篇章的开始。”",
+          "startMs": 9608,
+          "endMs": 18960,
+          "recording": "10026684690566417990.wav"
+        }
+      ],
+      "corpus": "cmn_hans_cn",
+      "split": "test"
+    }
+  },
+  "en": {
+    "simple": {
+      "audio": "en-simple.wav",
+      "turns": [
+        {
+          "text": "The cabbage juice changes color depending on how acidic or basic (alkaline) the chemical is.",
+          "startMs": 250,
+          "endMs": 5613,
+          "recording": "10197164397713068203.wav"
+        }
+      ],
+      "corpus": "en_us",
+      "split": "test"
+    },
+    "complex": {
+      "audio": "en-complex.wav",
+      "turns": [
+        {
+          "text": "To the north and within easy reach is the romantic and fascinating town of Sintra and which was made famous to foreigners after a glowing account of its splendours recorded by Lord Byron.",
+          "startMs": 250,
+          "endMs": 10706,
+          "recording": "10167324587744183095.wav"
+        },
+        {
+          "text": "However, due to the slow communication channels, styles in the west could lag behind by 25 to 30 year.",
+          "startMs": 12706,
+          "endMs": 23266,
+          "recording": "1003119935936341070.wav"
+        }
+      ],
+      "corpus": "en_us",
+      "split": "test"
+    }
+  },
+  "ja": {
+    "simple": {
+      "audio": "ja-simple.wav",
+      "turns": [
+        {
+          "text": "群島や湖では、必ずしもヨットは必要ありません。",
+          "startMs": 250,
+          "endMs": 5228,
+          "recording": "10203675650837159328.wav"
+        }
+      ],
+      "corpus": "ja_jp",
+      "split": "test"
+    },
+    "complex": {
+      "audio": "ja-complex.wav",
+      "turns": [
+        {
+          "text": "羽を持ち、空を飛べるので、恐竜だと思っていない人も大勢います。",
+          "startMs": 250,
+          "endMs": 6012,
+          "recording": "10683203810610128933.wav"
+        },
+        {
+          "text": "インターネットで「敵対的環境コース」について検索すると、おそらく現地企業の住所が出てくるでしょう。",
+          "startMs": 8012,
+          "endMs": 18424,
+          "recording": "10020345318418093976.wav"
+        }
+      ],
+      "corpus": "ja_jp",
+      "split": "test"
+    }
+  },
+  "es": {
+    "simple": {
+      "audio": "es-simple.wav",
+      "turns": [
+        {
+          "text": "Los luchadores compañeros de Luna también le rindieron homenaje.",
+          "startMs": 250,
+          "endMs": 4612,
+          "recording": "10149016836336603986.wav"
+        }
+      ],
+      "corpus": "es_419",
+      "split": "test"
+    },
+    "complex": {
+      "audio": "es-complex.wav",
+      "turns": [
+        {
+          "text": "Duvall, que está casado y tiene dos hijos adultos, no causó una buena impresión a Miller, que fue a quien le relató la historia.",
+          "startMs": 250,
+          "endMs": 7058,
+          "recording": "10150624747569080019.wav"
+        },
+        {
+          "text": "Fue tanta la cantidad de gente que se concentró, que no todos pudieron acceder al funeral en la Plaza de San Pedro.",
+          "startMs": 9058,
+          "endMs": 17607,
+          "recording": "1008205615316519958.wav"
+        }
+      ],
+      "corpus": "es_419",
+      "split": "test"
+    }
+  },
+  "ko": {
+    "simple": {
+      "audio": "ko-simple.wav",
+      "turns": [
+        {
+          "text": "교전이 발발한 직후 영국은 독일에 대한 해상 봉쇄를 시작한다.",
+          "startMs": 250,
+          "endMs": 5050,
+          "recording": "10231261934313595333.wav"
+        }
+      ],
+      "corpus": "ko_kr",
+      "split": "test"
+    },
+    "complex": {
+      "audio": "ko-complex.wav",
+      "turns": [
+        {
+          "text": "델 포트로가 2세트에서 먼저 어드밴티지를 얻었지만 6 대 6이 된 후 다시 타이 브레이크가 필요했다.",
+          "startMs": 250,
+          "endMs": 11050,
+          "recording": "1007237877117014760.wav"
+        },
+        {
+          "text": "그래도 관계자의 조언을 듣고 모든 표지판을 지키고, 안전 경고에 세심한 주의를 기울여야 합니다.",
+          "startMs": 13050,
+          "endMs": 20070,
+          "recording": "10162998993480425742.wav"
+        }
+      ],
+      "corpus": "ko_kr",
+      "split": "test"
+    }
+  },
+  "de": {
+    "simple": {
+      "audio": "de-simple.wav",
+      "turns": [
+        {
+          "text": "In Berlin schätzte die Polizei die Zahl der Demonstranten auf 6.500.",
+          "startMs": 250,
+          "endMs": 5681,
+          "recording": "10013228380551818395.wav"
+        }
+      ],
+      "corpus": "de_de",
+      "split": "train"
+    },
+    "complex": {
+      "audio": "de-complex.wav",
+      "turns": [
+        {
+          "text": "Die wichtigsten Buchstaben, auf die man achten muss, sind c und g, da ihre Aussprache je nach Folgevokal variiert.",
+          "startMs": 250,
+          "endMs": 10680,
+          "recording": "10032760189906425607.wav"
+        },
+        {
+          "text": "Die Menschen schlugen mit Stühlen gegen die Glasscheiben, aber die Fenster waren unzerbrechlich.",
+          "startMs": 12680,
+          "endMs": 19809,
+          "recording": "10198187553856654888.wav"
+        }
+      ],
+      "corpus": "de_de",
+      "split": "train"
+    }
+  },
+  "fr": {
+    "simple": {
+      "audio": "fr-simple.wav",
+      "turns": [
+        {
+          "text": "Le chocolat chaud est conforme aux normes belges. Les jus de fruits sont chers mais excellents.",
+          "startMs": 250,
+          "endMs": 3904,
+          "recording": "10703796668246155041.wav"
+        }
+      ],
+      "corpus": "fr_fr",
+      "split": "test"
+    },
+    "complex": {
+      "audio": "fr-complex.wav",
+      "turns": [
+        {
+          "text": "L’accident a eu lieu en terrain montagneux, et il semblerait que cela ait été causé par un incendie malveillant.",
+          "startMs": 250,
+          "endMs": 7614,
+          "recording": "10043298898524273336.wav"
+        },
+        {
+          "text": "Il a ajouté qu’« on ne devrait cependant pas leur demander d’assumer des obligations qui dépassent leur stade de développement, leur responsabilité et leurs capacités. »",
+          "startMs": 9614,
+          "endMs": 16793,
+          "recording": "10138021779681596478.wav"
+        }
+      ],
+      "corpus": "fr_fr",
+      "split": "test"
+    }
+  },
+  "it": {
+    "simple": {
+      "audio": "it-simple.wav",
+      "turns": [
+        {
+          "text": "Eppure gli uccelli hanno molte caratteristiche che li accomunano ai dinosauri.",
+          "startMs": 250,
+          "endMs": 5825,
+          "recording": "10210638754804006465.wav"
+        }
+      ],
+      "corpus": "it_it",
+      "split": "test"
+    },
+    "complex": {
+      "audio": "it-complex.wav",
+      "turns": [
+        {
+          "text": "Se avete visto il film \"Il mistero dei Templari\", potreste pensare che sul retro della Dichiarazione d'Indipendenza sia disegnata una mappa del tesoro.",
+          "startMs": 250,
+          "endMs": 10720,
+          "recording": "10017896147709177739.wav"
+        },
+        {
+          "text": "Il blog è uno strumento che si prefigge di incoraggiare la collaborazione e sviluppare l'apprendimento degli studenti ben oltre la giornata scolastica normale.",
+          "startMs": 12720,
+          "endMs": 23432,
+          "recording": "10000151032537989529.wav"
+        }
+      ],
+      "corpus": "it_it",
+      "split": "test"
+    }
+  },
+  "zh-Hant": {
+    "simple": {
+      "audio": "zh-Hans-simple.wav",
+      "turns": [
+        {
+          "text": "他隨後被轉送到劍橋的阿登布魯克醫院。",
+          "startMs": 250,
+          "endMs": 4868,
+          "recording": "10144930991730701959.wav"
+        }
+      ],
+      "corpus": "cmn_hans_cn",
+      "split": "test"
+    },
+    "complex": {
+      "audio": "zh-Hans-complex.wav",
+      "turns": [
+        {
+          "text": "Scotturb 403 路公共汽車定期發車前往辛特拉 (Sintra)，在羅卡角停靠。",
+          "startMs": 250,
+          "endMs": 7608,
+          "recording": "10112798408996336578.wav"
+        },
+        {
+          "text": "“這並不是告別。這是一個篇章的結束，也是新篇章的開始。”",
+          "startMs": 9608,
+          "endMs": 18960,
+          "recording": "10026684690566417990.wav"
+        }
+      ],
+      "corpus": "cmn_hans_cn",
+      "split": "test"
+    }
+  }
+}

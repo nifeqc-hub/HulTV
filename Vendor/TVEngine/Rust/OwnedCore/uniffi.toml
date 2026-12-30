@@ -1,0 +1,11 @@
+[crates.tve_owned_core.bindings.swift]
+module_name = "TVERustCore"
+ffi_module_name = "TVERustCoreFFI"
+generate_module_map = true
+
+[crates.tve_owned_core.bindings.swift.rename]
+MediaKind = "TVERustMediaKind"
+
+[crates.tve_owned_core.bindings.kotlin]
+package_name = "tve.rust.v0"
+cdylib_name = "tve_owned_core"

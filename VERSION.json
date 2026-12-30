@@ -1,0 +1,16 @@
+{
+  "tvl": {
+    "name": "TVL",
+    "version": "1.0.61",
+    "build": 126,
+    "updated": "2026-12-29"
+  },
+  "tve": {
+    "name": "TVE",
+    "version": "0.1.31",
+    "build": 33,
+    "contract_version": 30,
+    "updated": "2026-12-29",
+    "source_revision": "c096e9f5f8fddd4a10da8a932198fa3f9b52f3fb"
+  }
+}

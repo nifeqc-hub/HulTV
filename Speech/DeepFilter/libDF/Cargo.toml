@@ -1,0 +1,36 @@
+# Inference-only subset of Rikorose/DeepFilterNet v0.5.6 libDF.
+[package]
+name = "deep_filter"
+version = "0.5.6"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/Rikorose/DeepFilterNet"
+publish = false
+
+[lib]
+name = "df"
+test = false
+doctest = false
+
+[features]
+default = ["tract"]
+tract = []
+timings = []
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)', 'cfg(feature, values("dataset", "transforms", "capi", "wav-utils", "default-model", "default-model-ll"))'] }
+
+[dependencies]
+rustfft = "6.1"
+realfft = "3.1"
+itertools = "0.10"
+num-complex = "0.4"
+log = "0.4"
+anyhow = "1"
+ndarray = "0.15.6"
+rust-ini = "0.19"
+tract-core = "0.19.4"
+tract-onnx = "0.19.4"
+tract-pulse = "0.19.4"
+flate2 = "1"
+tar = "0.4"

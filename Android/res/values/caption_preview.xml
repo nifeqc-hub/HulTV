@@ -1,0 +1,7 @@
+<resources>
+    <!-- Fixed bilingual typography specimen, independent of interface language. -->
+    <string-array name="caption_preview" translatable="false">
+        <item>比赛还没结束。</item>
+        <item>Not over yet.</item>
+    </string-array>
+</resources>

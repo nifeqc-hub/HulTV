@@ -1,0 +1,21 @@
+<resources>
+    <string name="settings_captions">字幕與翻譯</string>
+    <string name="subtitle_summary">選擇字幕來源，調整字幕大小與位置</string>
+    <string name="translation_summary">選擇翻譯服務，設定截圖翻譯快捷鍵</string>
+    <string name="diagnostic_summary">用測試樣本檢查辨識和翻譯效果</string>
+    <string name="nav_style">頻道導覽樣式</string>
+    <string name="nav_auto">自動模式</string>
+    <string name="nav_channels">僅頻道</string>
+    <string name="nav_simple">簡潔模式</string>
+    <string name="nav_full">完整模式</string>
+    <string name="nav_auto_hint">依分類自動顯示兩欄或三欄</string>
+    <string name="nav_channels_hint">合併所有分類，只顯示頻道清單</string>
+    <string name="nav_simple_hint">顯示次分類和頻道清單，隱藏主分類</string>
+    <string name="nav_full_hint">一律顯示主分類、次分類和頻道清單</string>
+    <string name="engine_switch">頻道播放器切換</string>
+    <string name="source_switch">頻道線路切換</string>
+    <string name="engine_switch_hint">選手動後，可在播放列為個別頻道更換播放器</string>
+    <string name="source_switch_hint">選手動後，可在播放列為個別頻道固定線路</string>
+    <string name="agent_hint">僅在直播源要求指定播放器識別碼時修改</string>
+    <string name="headline_ocr">同時辨識畫面頂部的標題</string>
+</resources>

@@ -1,0 +1,72 @@
+{
+  "favorites_region": "★ 收藏",
+  "ordinary_rule_pack": "普通频道规则",
+  "supplemental_rule_pack": "内置规则 2",
+  "unspecified_region": "未指定地区",
+  "uncategorized": "未分类",
+  "mainland": "中国大陆",
+  "mainland_local": "中国大陆地方台",
+  "local_suffix": "地方台",
+  "other_local": "其他",
+  "international": "国际",
+  "carousel": "主题轮播",
+  "other_channels": "其他频道",
+  "sports_events": "体育赛事",
+  "live_match": "比赛直播",
+  "event_replay": "赛事回放",
+  "live": "直播",
+  "uhd": "超高清",
+  "topic_prefix": "分类·",
+  "cctv": "央视",
+  "satellite": "卫视",
+  "provincial": "省级频道",
+  "cetv": "中国教育电视台",
+  "mainland_keep": ["央视", "CGTN", "中国教育电视台", "其他频道"],
+  "markets": [
+    "中国大陆", "中国大陆地方台", "香港", "台湾", "澳门", "日本", "韩国", "新加坡", "马来西亚",
+    "美国", "英国", "加拿大", "澳大利亚", "新西兰",
+    "法国", "德国", "意大利", "西班牙", "葡萄牙", "荷兰", "瑞士", "奥地利",
+    "瑞典", "挪威", "丹麦", "波兰", "俄罗斯", "土耳其",
+    "泰国", "越南", "菲律宾", "印度尼西亚", "印度", "卡塔尔", "阿联酋",
+    "墨西哥", "巴西", "阿根廷", "智利", "南非"
+  ],
+  "streams": [
+    "体育赛事", "咪咕", "腾讯", "Samsung TV Plus", "LG Channels", "Pluto TV",
+    "Plex", "Roku", "Local Now", "Xumo", "Peacock", "Tubi", "Sling TV",
+    "Rakuten TV", "Freevee", "DAZN", "ESPN+", "Stan Sport"
+  ],
+  "topics": [
+    "综合", "新闻", "影视", "财经", "体育", "纪实", "综艺娱乐", "少儿",
+    "教育", "文化", "音乐", "生活", "健康", "气象", "购物"
+  ],
+  "local": [
+    "上海", "北京", "广东", "江苏", "浙江", "安徽", "福建", "江西", "山东",
+    "天津", "河北", "山西", "内蒙古", "辽宁", "吉林", "黑龙江",
+    "河南", "湖北", "湖南", "广西", "海南", "重庆", "四川", "贵州", "云南",
+    "西藏", "陕西", "甘肃", "青海", "宁夏", "新疆", "其他"
+  ],
+  "events": [
+    "世界杯", "欧冠", "英超", "西甲", "德甲", "意甲", "法甲", "中超",
+    "英冠", "英甲", "西乙", "德乙", "足球", "NBA", "CBA", "WNBA", "NBL", "篮球",
+    "网球", "乒乓球", "羽毛球", "排球", "斯诺克", "F1 车手视角", "MLB", "NFL", "NHL", "UFC"
+  ],
+  "networks": {
+    "香港": ["TVB", "Now TV", "ViuTV", "HOY TV", "香港电台", "凤凰卫视", "卫视", "天映", "美亚"],
+    "台湾": ["台视", "中视", "华视", "民视", "公共电视", "TVBS", "东森", "三立", "中天", "镜新闻", "八大", "纬来", "爱尔达", "博斯", "寰宇", "龙华", "靖天", "靖洋", "MOMO"],
+    "澳门": ["澳广视"],
+    "日本": ["NHK", "日本电视台", "富士电视台", "TOKYO MX", "WOWOW", "Rakuten TV", "QVC", "综合", "卫星"],
+    "韩国": ["KBS", "MBC", "EBS", "TV CHOSUN", "综合", "Arirang"],
+    "新加坡": ["Mediacorp", "StarHub", "HBO"],
+    "马来西亚": ["综合", "Astro"],
+    "英国": ["BBC", "ITV", "综合", "Sky", "Sky Sports", "TNT Sports", "CNBC", "NOW Music"],
+    "美国": ["ABC", "CBS", "NBC", "FOX", "综合", "公共电视", "CNN", "CNBC", "Bloomberg", "新闻", "财经", "ESPN", "NBC Sports", "FOX Sports"],
+    "加拿大": ["CBC", "综合", "新闻", "TSN", "Sportsnet"],
+    "澳大利亚": ["ABC", "综合"],
+    "意大利": ["Rai", "综合"],
+    "荷兰": ["NPO", "综合"],
+    "波兰": ["TVP", "综合"],
+    "法国": ["France Télévisions", "Canal+", "TF1", "M6", "BFM", "综合", "France 24"],
+    "德国": ["ARD", "ZDF", "ARTE", "RTL", "ProSiebenSat.1", "综合", "DW"],
+    "卡塔尔": ["Al Jazeera"]
+  }
+}

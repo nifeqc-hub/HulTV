@@ -1,0 +1,15 @@
+id: cctv.1
+name: CCTV-1 综合
+localizedNames:
+  en: CCTV-1 General
+region: 中国大陆
+provider: 央视
+group: 综合
+position: 10
+match:
+  names:
+    - CCTV-1
+    - CCTV1
+    - 央视一套
+  channelIds:
+    - CCTV1.cn
