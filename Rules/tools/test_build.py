@@ -70,9 +70,9 @@ class CommunityTests(unittest.TestCase):
             self.run_build("invalid")
         Image.new("RGB", (800, 450)).save(jpg)
         pack = self.run_build()
-        rule = next(r for r in pack["rules"] if r["id"] == "cup")
+        programme = next(entry for entry in pack["programmes"] if entry["id"] == "cup")
         for size, width in [("preview", 640), ("full", 800)]:
-            key = rule["cover"][size]
+            key = programme["cover"][size]
             path = self.root / "out/assets" / (key + ".jpg")
             self.assertEqual(key, hashlib.sha256(path.read_bytes()).hexdigest())
             with Image.open(path) as image:
