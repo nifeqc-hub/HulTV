@@ -77,7 +77,12 @@ final class ProgrammePreview extends FrameLayout {
 
     void bind(JSONObject item) {
         JSONObject poster = item.optJSONObject("poster");
-        String genre = poster == null ? "" : poster.optString("category");
+        String baseGenre = poster == null ? "" : poster.optString("category");
+        JSONObject recognition = item.optJSONObject("recognition");
+        JSONObject target = recognition == null ? null : recognition.optJSONObject("target");
+        String langCode = target == null ? "" : target.optString("language");
+        String langLabel = langCode.isEmpty() ? "" : java.util.Locale.forLanguageTag(langCode).getDisplayLanguage(ui.interfaceLocale());
+        String genre = langLabel.isEmpty() ? baseGenre : (baseGenre.isEmpty() ? langLabel : baseGenre + " · " + langLabel);
         String subtitle = item.optString("subtitle");
         String sourceSummary = item.optString("description");
         String title = poster == null

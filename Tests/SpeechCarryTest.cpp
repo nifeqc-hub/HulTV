@@ -98,7 +98,32 @@ static void failedFallbackDoesNotReplayOrConsumePcm() {
     assert(!s.retryPrepared && s.prepared.empty() && !tv_speech_retry_prepared(&s, span));
 }
 
+static void shortHlsAudioGapPreservesTheSpeechWindow() {
+    TVSpeech speech;
+    int64_t result[4]{};
+    float pcm[320]{};
+    const int64_t start = 4000000;
+    const int64_t next = start + 20000 + 55656;
+    const int64_t afterSegmentBoundary = next + 20000 + 165334;
+    assert(!tv_speech_packet_requires_reanchor(55656));
+    assert(!tv_speech_packet_requires_reanchor(165334));
+    assert(tv_speech_packet_requires_reanchor(200001));
+    assert(tv_speech_packet_requires_reanchor(-32001));
+    tv_speech_push(&speech, pcm, 320, 16000, 1, 1, start, 0, result);
+    tv_speech_push(&speech, pcm, 320, 16000, 1, 1, next, 0, result);
+    assert(speech.origin == start);
+    assert(speech.input == 320 + 890 + 320);
+    assert(speech.expectedPacketUs == next + 20000);
+    tv_speech_push(&speech, pcm, 320, 16000, 1, 1, afterSegmentBoundary, 0, result);
+    assert(speech.origin == start && speech.input == 320 + 890 + 320 + 2645 + 320);
+    assert(speech.expectedPacketUs == afterSegmentBoundary + 20000);
+    const auto discontinuity = afterSegmentBoundary + 20000 + 240000;
+    tv_speech_push(&speech, pcm, 320, 16000, 1, 1, discontinuity, 0, result);
+    assert(speech.origin == discontinuity && speech.input == 320);
+}
+
 int main() {
+    shortHlsAudioGapPreservesTheSpeechWindow();
     completedCuesDoNotNeedAnotherPacket();
     failedFallbackDoesNotReplayOrConsumePcm();
     // Six-second HLS segments at 48 kHz can carry 281 AAC packets.

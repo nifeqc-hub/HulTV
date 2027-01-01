@@ -33,6 +33,10 @@ pub(super) enum Fault {
     Ended,
     Release,
     Captions,
+    CaptionStartup,
+    SpeechRecognition,
+    StreamProgress,
+    CaptionProgress,
     Unknown,
     Mixed,
 }
@@ -68,6 +72,10 @@ impl Fault {
             Ended => "playback_fail_ended",
             Release => "playback_fail_release",
             Captions => "playback_fail_captions",
+            CaptionStartup => "translation_failed",
+            SpeechRecognition => "speech_failed",
+            StreamProgress => "playback_fail_stream_progress",
+            CaptionProgress => "playback_fail_caption_progress",
             Unknown => "playback_fail_unknown",
             Mixed => "playback_fail_mixed",
         }
@@ -109,7 +117,9 @@ impl Fault {
             return Unknown;
         }
         let token = code.trim().to_ascii_lowercase();
-        let code = token.as_str();
+        let code = token
+            .strip_prefix("caption-start-media|")
+            .unwrap_or(token.as_str());
         if let Some(status) = code
             .strip_prefix("http-")
             .or_else(|| code.strip_prefix("rtsp-"))
@@ -252,10 +262,27 @@ impl Feedback {
         fault
     }
 
+    pub(super) fn caption_start_failed(&mut self, code: Option<&str>) {
+        let code = code.unwrap_or_default();
+        let (phase, native) = code.split_once('|').unwrap_or((code, code));
+        let fault = Fault::classify(native, Engine::TvEngine, Fault::Unknown);
+        self.failure = Some(if fault != Fault::Unknown && fault != Fault::Ended {
+            fault
+        } else {
+            match phase {
+                "caption-start-media" => Fault::StreamProgress,
+                "caption-start-unstable" => Fault::CaptionProgress,
+                "caption-start-recognition" => Fault::SpeechRecognition,
+                _ => Fault::CaptionStartup,
+            }
+        });
+    }
+
     pub(super) fn end(&self, reason: &'static str) -> Command {
         let fault = match reason {
             "completed" => Some(Fault::Ended),
             "releaseFailed" => Some(Fault::Release),
+            "caption-start-unavailable" => Some(self.failure.unwrap_or(Fault::CaptionStartup)),
             "exhausted" => Some(self.failure.unwrap_or(Fault::Unknown)),
             _ => None,
         };
@@ -274,6 +301,21 @@ impl Feedback {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn caption_start_failure_preserves_the_layer_with_evidence() {
+        let mut feedback = Feedback::default();
+        for (code, expected) in [
+            ("caption-start-media|network-timeout", Fault::NetworkTimeout),
+            ("caption-start-unavailable|http-403", Fault::Denied),
+            ("caption-start-recognition|expired", Fault::SpeechRecognition),
+            ("caption-start-media|expired", Fault::StreamProgress),
+            ("caption-start-unavailable|expired", Fault::CaptionStartup),
+        ] {
+            feedback.caption_start_failed(Some(code));
+            assert_eq!(feedback.failure, Some(expected));
+        }
+    }
 
     #[test]
     fn classifiers_require_evidence_and_never_echo_input() {

@@ -24,12 +24,18 @@ internal object TVEAudioDecoderFormat {
         tve.rust.v0.MediaCodec.EAC3 -> MediaFormat.MIMETYPE_AUDIO_EAC3
         tve.rust.v0.MediaCodec.AAC -> MediaFormat.MIMETYPE_AUDIO_AAC
         tve.rust.v0.MediaCodec.OPUS -> MediaFormat.MIMETYPE_AUDIO_OPUS
+        tve.rust.v0.MediaCodec.FLAC -> MediaFormat.MIMETYPE_AUDIO_FLAC
+        tve.rust.v0.MediaCodec.DTS -> "audio/vnd.dts"
+        tve.rust.v0.MediaCodec.PCM -> MediaFormat.MIMETYPE_AUDIO_RAW
         else -> throw tve.rust.v0.CoreException.Unsupported()
     }
 
     private fun config(format: MediaInitialization): ByteArray? {
         val data = format.configuration
         if (format.codec == tve.rust.v0.MediaCodec.AAC) return data.takeIf { it.isNotEmpty() }
+        if (format.codec == tve.rust.v0.MediaCodec.FLAC) {
+            return data.takeIf { it.size >= 42 && it[0] == 'f'.code.toByte() && it[1] == 'L'.code.toByte() }
+        }
         if (format.codec != tve.rust.v0.MediaCodec.OPUS || data.size < 11) return null
         if (data.copyOfRange(0, 8).contentEquals("OpusHead".toByteArray())) return data
         if (data[0].toInt() != 0) return null
@@ -57,6 +63,74 @@ internal object TVEAudioDecoderFormat {
 
     fun software(format: MediaInitialization) = TVEFfmpegDecoder.openAudio(
         format.codec, format.sampleRate.toInt(), format.channels.toInt(), config(format))
+
+    /** Converts raw LPCM/PCM packets described by 4-byte config [bits, bigEndian, isFloat, isSigned]
+     *  into native-endian 16-bit signed interleaved PCM for AudioTrack and ASR preview. */
+    fun convertRawPcmTo16Bit(data: ByteArray, size: Int, config: ByteArray): ByteArray? {
+        if (size <= 0 || size > data.size) return null
+        val bits = if (config.size >= 4) config[0].toInt() and 0xff else 16
+        val bigEndian = config.size >= 4 && config[1].toInt() != 0
+        val isFloat = config.size >= 4 && config[2].toInt() != 0
+        val isSigned = config.size < 4 || config[3].toInt() != 0
+        val bytesPerSample = bits / 8
+        if (bytesPerSample !in 1..4) return null
+        val sampleCount = size / bytesPerSample
+        if (sampleCount <= 0) return null
+        val out = ByteArray(sampleCount * 2)
+        val outBuf = ByteBuffer.wrap(out).order(java.nio.ByteOrder.nativeOrder())
+        when {
+            bits == 8 -> {
+                for (i in 0 until sampleCount) {
+                    val v = if (isSigned) (data[i].toInt() shl 8) else (((data[i].toInt() and 0xff) - 128) shl 8)
+                    outBuf.putShort(v.coerceIn(-32768, 32767).toShort())
+                }
+            }
+            bits == 16 && !isFloat -> {
+                for (i in 0 until sampleCount) {
+                    val o = i * 2
+                    val s = if (bigEndian) {
+                        ((data[o].toInt() shl 8) or (data[o + 1].toInt() and 0xff))
+                    } else {
+                        ((data[o + 1].toInt() shl 8) or (data[o].toInt() and 0xff))
+                    }
+                    outBuf.putShort(s.toShort())
+                }
+            }
+            bits == 24 && !isFloat -> {
+                for (i in 0 until sampleCount) {
+                    val o = i * 3
+                    val s = if (bigEndian) {
+                        ((data[o].toInt() shl 8) or (data[o + 1].toInt() and 0xff))
+                    } else {
+                        ((data[o + 2].toInt() shl 8) or (data[o + 1].toInt() and 0xff))
+                    }
+                    outBuf.putShort(s.toShort())
+                }
+            }
+            bits == 32 && isFloat -> {
+                val src = ByteBuffer.wrap(data, 0, sampleCount * 4)
+                    .order(if (bigEndian) java.nio.ByteOrder.BIG_ENDIAN else java.nio.ByteOrder.LITTLE_ENDIAN)
+                for (i in 0 until sampleCount) {
+                    val f = src.float
+                    val clamped = if (f.isFinite()) f.coerceIn(-1f, 1f) else 0f
+                    outBuf.putShort((clamped * 32767f).toInt().toShort())
+                }
+            }
+            bits == 32 && !isFloat -> {
+                for (i in 0 until sampleCount) {
+                    val o = i * 4
+                    val s = if (bigEndian) {
+                        ((data[o].toInt() shl 8) or (data[o + 1].toInt() and 0xff))
+                    } else {
+                        ((data[o + 3].toInt() shl 8) or (data[o + 2].toInt() and 0xff))
+                    }
+                    outBuf.putShort(s.toShort())
+                }
+            }
+            else -> return null
+        }
+        return out
+    }
 }
 
 // The worker publishes progress before releasing busy. A failed batch
@@ -187,6 +261,28 @@ internal class TVEAndroidAudioPreview(
     }
 
     private fun decode(packets: List<MediaAudioPreview>) {
+        if (format.codec == tve.rust.v0.MediaCodec.PCM) {
+            val rate = format.sampleRate.toInt()
+            val channels = format.channels.toInt()
+            if (rate !in 8000..192000 || channels !in 1..8) return
+            for (packet in packets) {
+                if (stopped.get()) return
+                val pts = rationalToMicros(packet.pts)
+                if (pts <= lastPts) continue
+                val pcm = TVEAudioDecoderFormat.convertRawPcmTo16Bit(packet.payload, packet.payload.size, format.configuration)
+                    ?: continue
+                val frames = pcm.size / (2 * channels)
+                if (frames !in 1..rate / 4) continue
+                receive(TVEAudioPcmFrame(
+                    sessionId = session, sourceRevision = revision,
+                    renderPtsUs = pts, durationUs = frames * 1_000_000L / rate, sampleRate = rate,
+                    channels = channels, encoding = AudioFormat.ENCODING_PCM_16BIT,
+                    channelMask = 0, frameCount = frames, pcm = pcm,
+                ))
+                lastPts = pts
+            }
+            return
+        }
         // Keep preview independent of the playback codec, including for AAC.
         // If the optional library is absent or cannot produce synchronous
         // PCM, switch once and replay only the unpublished tail on MediaCodec.

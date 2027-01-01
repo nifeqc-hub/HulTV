@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) | **Español**
 
-**TVEngine (TVE)** (`v0.1.31`) es un motor multiplataforma de reproducción de televisión en directo para **Apple TV (tvOS)** y **Android TV**.
+**TVEngine (TVE)** (`v0.1.34`) es un motor multiplataforma de reproducción de televisión en directo para **Apple TV (tvOS)** y **Android TV**.
 
 TVEngine se distribuye bajo la **[Licencia MIT](LICENSE)** y **permite el uso comercial**. (La aplicación complementaria HulTV IPTV se publica por separado bajo una licencia no comercial.)
 

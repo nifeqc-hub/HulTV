@@ -323,6 +323,7 @@
     <string name="caption_yellow">薄黄</string>
     <string name="caption_blue">水色</string>
     <string name="caption_green">薄緑</string>
+    <string name="caption_background_enabled">字幕の背景</string>
     <string name="caption_background">背景色</string>
     <string name="caption_black">黒</string>
     <string name="speech_local">端末で音声認識</string>
@@ -431,6 +432,8 @@
     <string name="playback_fail_data">配信データが無効または不完全です</string>
     <string name="playback_fail_player">プレーヤーでエラーが発生しました</string>
     <string name="playback_fail_output">映像を出力できません</string>
+    <string name="playback_fail_stream_progress">再生を開始できません。音声または映像データの受信が遅すぎます。</string>
+    <string name="playback_fail_caption_progress">再生を開始できません。翻訳字幕が安定して配信に追いつきません。</string>
     <string name="playback_fail_startup">最初の映像の表示がタイムアウトしました</string>
     <string name="playback_fail_stall">再生が止まりました</string>
     <string name="playback_fail_reconnect">再接続しても再生が再開しませんでした</string>
@@ -725,8 +728,19 @@
     <string name="update_downloading">ダウンロード中… %1$d%%</string>
     <string name="update_patching">差分パッチを適用しています…</string>
     <string name="update_verifying">チェックサムと署名を検証しています…</string>
-    <string name="update_installing">インストーラーを起動しています…</string>
+    <string name="update_error_install">システムのインストーラーを開けませんでした。もう一度お試しください。</string>
     <string name="update_permission_required">不明なアプリのインストールを許可してから再試行してください。</string>
+    <string name="update_save_apk">APK を保存</string>
+    <string name="update_try_other_installer">別のインストーラーを試す</string>
+    <string name="update_installer_resume">HulTV に戻り、インストールを再試行してください。</string>
+    <string name="update_installer_opened">システムの確認画面が出ない場合は、別のインストーラーを試すか、APK を保存してください。</string>
+    <string name="update_installer_waiting">システムのインストーラーを待っています…</string>
+    <string name="update_installer_completed">システムのインストールが完了しました。</string>
+    <string name="update_installer_blocked">端末のポリシーによりインストールがブロックされました。端末の設定を確認してください。</string>
+    <string name="update_manual_download">ファイル選択機能がありません。別の端末で元の配布元から対応する HulTV の APK をダウンロードしてください。</string>
+    <string name="update_apk_saved">APK を保存しました。ファイル管理アプリで開いてインストールしてください。</string>
+    <string name="update_apk_saved_location">APK を保存しました。ファイル管理アプリで開いてください。%1$s</string>
+    <string name="update_apk_save_failed">APK を保存できませんでした。元の配布元から対応するパッケージをダウンロードしてください。</string>
     <string name="update_error_url">有効な LAN 用 http:// または https:// の URL を入力してください。</string>
     <string name="update_error_network">アップデートに失敗しました：%1$s</string>
     <string name="update_error_signature">署名の検証に失敗したため中止しました。</string>
@@ -743,4 +757,10 @@
     <string name="about_privacy_title">プライバシーポリシー</string>
     <string name="speech_section_semantic">意味境界モデル（任意）</string>
     <string name="speech_semantic_hint">任意のローカル文節判定（オフ時はルールのみ）· メモリ &gt;= %1$d GB</string>
+    <string name="audio_channel">音声チャンネル</string>
+    <string name="audio_channel_stereo">ステレオ</string>
+    <string name="audio_channel_left">左チャンネル</string>
+    <string name="audio_channel_right">右チャンネル</string>
+    <string name="audio_channel_switch">音声チャンネル切替</string>
+    <string name="audio_channel_switch_hint">手動にすると再生コントロールでステレオや左右チャンネルを切り替えられます</string>
 </resources>

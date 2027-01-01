@@ -41,12 +41,14 @@ impl Core {
         let reference = reference.unwrap_or(from);
         let bounds = (from, until);
         let curated = filter.curated;
+        let terms = fixtures::names(&filter.fixture_terms);
         if curated && self.catalog.programme_rules_state()? != "ready" {
             return Err("programmeRulesUnavailable");
         }
         // A request for the same interval may move the clock or change the filter.
         // Never extend a truncated result to cover a different interval.
         if let Some(page) = self.guide_page.as_ref()
+            && terms.is_empty()
             && page.curated == curated
             && page.catalog_version == self.catalog_version
             && page.matching_version == self.matching_version
@@ -83,11 +85,7 @@ impl Core {
         let guide = self.guide.as_ref().unwrap();
         let editorial = self.editorial.as_ref().unwrap();
         let (window, eligible) = if curated {
-            let (window, pairs) = if fixtures::names(&filter.fixture_terms).is_empty() {
-                guide.curated_window(&self.channels, from, until, editorial)?
-            } else {
-                guide.collect_window(&self.channels, from, until, editorial, true)?
-            };
+            let (window, pairs) = guide.collect_window(&self.channels, from, until, editorial, &terms)?;
             (window, Some(pairs))
         } else {
             (guide.window(&self.channels, from, until)?, None)
@@ -222,7 +220,7 @@ impl Core {
             from = reference;
             until = from.checked_add(width).ok_or("invalidWindow")?;
         }
-        let personal_refresh = filter.curated
+        let selection_refresh = filter.curated
             && filter.personal_picks
             && (replace
                 || page.matching_version != self.matching_version
@@ -231,7 +229,7 @@ impl Core {
                     page.catalog_version,
                     page.programme_version,
                 ) != self.programme_versions()?);
-        let mut reply = if personal_refresh {
+        let mut reply = if selection_refresh {
             self.quick_programmes(reference, 0, filter, current)?
         } else {
             self.guide_window(Some(reference), from, until, filter, current)?

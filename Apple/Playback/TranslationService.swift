@@ -86,22 +86,31 @@ final class NoTranslationRedirect: NSObject, URLSessionTaskDelegate {
 // explicit free pool can change providers between captions.
 actor TranslationService {
     enum ServiceError: Error { case authenticationRejected }
+    enum FailureKind: Sendable { case none, auth, quota, disconnected }
+    private(set) var lastFailureKind: FailureKind = .none
     nonisolated let backend: TranslationBackend
     private let vault: String
     nonisolated private let offline: OfflineTranslator?
     nonisolated var joinsSpeech: Bool {
         offline?.joinsSpeech == true || backend == .libre
     }
+    private static let lanColdIdleDuration: Duration = .seconds(120)
+    private static let lanColdBudgetMs = 5000
+    private static let lanColdAttemptCap: Duration = .milliseconds(3500)
     private let requestBudget: Duration
+    private let requestBudgetMs: Int
     private let maxBodyBytes: Int
     private let correctiveMinMs: Int
     private let core: CoreBridge
     nonisolated private let model: String
     private let url: URL?
+    nonisolated private let lanEndpoint: Bool
     nonisolated private let session: URLSession
     private var failures = 0
     private var resume: ContinuousClock.Instant?
     private var blocked = false
+    private var lastSuccessAt: ContinuousClock.Instant?
+    private var warmupTask: Task<Void, Never>?
 
     init(core: CoreBridge, origin: String, model: String, backend choice: TranslationBackend? = nil,
          vault: String = "{}") throws {
@@ -130,59 +139,116 @@ actor TranslationService {
             correctiveMinMs = corrective
         }
         requestBudget = .milliseconds(budget)
+        requestBudgetMs = budget
+        lanEndpoint = url.map { RemoteAsrConfig.isLanHost($0.host) } ?? false
         let config = URLSessionConfiguration.ephemeral
         config.httpCookieStorage = nil
         config.urlCredentialStorage = nil
         config.urlCache = nil
         config.httpMaximumConnectionsPerHost = 1
-        config.timeoutIntervalForResource = Double(budget) / 1000
+        let resourceBudgetMs = lanEndpoint ? max(budget, Self.lanColdBudgetMs) : budget
+        config.timeoutIntervalForResource = Double(resourceBudgetMs) / 1000
         self.session = URLSession(configuration: config, delegate: NoTranslationRedirect(), delegateQueue: nil)
     }
 
-    deinit { session.invalidateAndCancel() }
+    deinit {
+        warmupTask?.cancel()
+        session.invalidateAndCancel()
+    }
 
     nonisolated func prepareOffline() { offline?.prepare() }
 
+    nonisolated func warmup(target: String) {
+        guard lanEndpoint, offline == nil else { return }
+        Task { await self.startWarmup(target: target) }
+    }
+
+    private func isColdLan() -> Bool {
+        guard lanEndpoint else { return false }
+        guard let last = lastSuccessAt else { return true }
+        return last.duration(to: .now) >= Self.lanColdIdleDuration
+    }
+
+    private func startWarmup(target: String) {
+        guard lanEndpoint, offline == nil, !blocked, resume.map({ $0 <= .now }) ?? true, isColdLan() else { return }
+        guard warmupTask == nil else { return }
+        let dst = target.isEmpty ? "zh-Hans" : target
+        let targetEnglish = dst.lowercased().hasPrefix("en")
+        let src = targetEnglish ? "fr" : "en"
+        let sample = targetEnglish ? "Bonjour" : "Hello"
+        warmupTask = Task { [weak self] in
+            guard let self else { return }
+            await self.runWarmup(sample: sample, source: src, target: dst)
+        }
+    }
+
+    private func runWarmup(sample: String, source: String, target: String) async {
+        defer { warmupTask = nil }
+        let deadline = ContinuousClock.now + .milliseconds(Self.lanColdBudgetMs)
+        do {
+            _ = try await request(sample, source, target, context: [], deadline: deadline, coldLan: true)
+            lastSuccessAt = .now
+        } catch {
+            // Silent best-effort warmup; do not affect failure counters or cooldown.
+        }
+    }
+
     nonisolated func retire() {
+        Task { await self.cancelWarmup() }
         session.invalidateAndCancel()
         offline?.retire()
+    }
+
+    private func cancelWarmup() {
+        warmupTask?.cancel()
+        warmupTask = nil
     }
 
     func translate(_ text: String, _ source: String, _ target: String, context: [String] = []) async throws -> String {
         try Task.checkCancellation()
         guard !blocked, resume.map({ $0 <= .now }) ?? true else { throw URLError(.resourceUnavailable) }
         if let offline { return try await offline.translate(core,text,source,target,context:context) }
-        let deadline = ContinuousClock.now + requestBudget
+        let coldLan = isColdLan()
+        let effectiveBudget: Duration = coldLan ? .milliseconds(max(requestBudgetMs, Self.lanColdBudgetMs)) : requestBudget
+        let deadline = ContinuousClock.now + effectiveBudget
         if backend.cloud {
             do {
-                return try await request(text,source,target,context:context,deadline:deadline)
+                let result = try await request(text,source,target,context:context,deadline:deadline)
+                lastSuccessAt = .now
+                return result
             } catch {
                 guard !Task.isCancelled, !(error is ServiceError),
                       !blocked, resume.map({ $0 <= .now }) ?? true,
                       ContinuousClock.now.duration(to: deadline) >= .milliseconds(1500) else { throw error }
                 try await Task.sleep(for: .milliseconds(300))
-                return try await request(text,source,target,context:context,deadline:deadline)
+                let result = try await request(text,source,target,context:context,deadline:deadline)
+                lastSuccessAt = .now
+                return result
             }
         }
         do {
             let result: String
             do {
-                result = try await request(text, source, target, context: context, deadline: deadline)
+                result = try await request(text, source, target, context: context, deadline: deadline, coldLan: coldLan)
             } catch IPTVError.core("translationWrongScript") where
                 correctiveMinMs > 0 && ContinuousClock.now.duration(to: deadline) >= .milliseconds(correctiveMinMs) {
                 result = try await request(text, source, target, context: context, deadline: deadline, corrective: true)
             } catch IPTVError.core(let code) where code == "translationWrongScript" || code == "invalidTranslation" {
                 throw IPTVError.core(code)
             } catch {
+                let minRetryRemain: Duration = lanEndpoint ? .milliseconds(1200) : .milliseconds(1500)
                 guard !Task.isCancelled, !(error is ServiceError),
                       !blocked, resume.map({ $0 <= .now }) ?? true,
-                      ContinuousClock.now.duration(to: deadline) >= .milliseconds(1500) else { throw error }
+                      ContinuousClock.now.duration(to: deadline) >= minRetryRemain else { throw error }
                 try await Task.sleep(for: .milliseconds(300))
                 result = try await request(text, source, target, context: context, deadline: deadline)
             }
             failures = 0
+            lastFailureKind = .none
+            lastSuccessAt = .now
             return result
         } catch {
+            if error is ServiceError { lastFailureKind = .auth }
             let isContentError: Bool
             if case IPTVError.core(let code) = error,
                code == "translationWrongScript" || code == "invalidTranslation" {
@@ -192,14 +258,17 @@ actor TranslationService {
             }
             if !Task.isCancelled && !isContentError {
                 failures += 1
-                if failures >= 3 && (resume ?? .now) <= .now { resume = .now + .seconds(20) }
+                if failures >= 3 && (resume ?? .now) <= .now {
+                    resume = .now + .seconds(20)
+                    if lastFailureKind == .none { lastFailureKind = .disconnected }
+                }
             }
             throw error
         }
     }
 
     private func request(_ text: String, _ source: String, _ target: String, context: [String] = [],
-                         deadline: ContinuousClock.Instant, corrective: Bool = false) async throws -> String {
+                         deadline: ContinuousClock.Instant, corrective: Bool = false, coldLan: Bool = false) async throws -> String {
         try Task.checkCancellation()
         let remaining = ContinuousClock.now.duration(to: deadline)
         guard remaining > .zero else { throw URLError(.timedOut) }
@@ -221,7 +290,9 @@ actor TranslationService {
         var request = URLRequest(url:destination)
         let provider = encoded.service_provider
         if managed {
-            guard destination.scheme == "https", (!backend.cloud || provider != nil), let headers = encoded.service_headers
+            let allowedScheme = destination.scheme == "https"
+                || (destination.scheme == "http" && RemoteAsrConfig.isLanHost(destination.host))
+            guard allowedScheme, (!backend.cloud || provider != nil), let headers = encoded.service_headers
             else { throw URLError(.badURL) }
             for (key,value) in headers { request.setValue(value,forHTTPHeaderField:key) }
         } else { request.setValue("application/json",forHTTPHeaderField:"Content-Type") }
@@ -231,7 +302,8 @@ actor TranslationService {
                 _ = try? TranslationVault.call(core,"result",provider,["status":0])
             }
         }
-        let time = remaining.components
+        let attemptBudget = (lanEndpoint && coldLan) ? min(remaining, Self.lanColdAttemptCap) : remaining
+        let time = attemptBudget.components
         request.timeoutInterval = Double(time.seconds) + Double(time.attoseconds) / 1e18
         request.httpMethod = "POST"
         request.httpBody = Data(body.utf8)
@@ -242,6 +314,8 @@ actor TranslationService {
         try Task.checkCancellation()
         guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
         if http.statusCode != 200 {
+            if http.statusCode == 429 { lastFailureKind = .quota }
+            if http.statusCode == 401 || http.statusCode == 403 { lastFailureKind = .auth }
             if let provider {
                 reported = true
                 do {
@@ -257,8 +331,8 @@ actor TranslationService {
                                         "backend":backend.wire, "status":http.statusCode]
             if let retry = http.value(forHTTPHeaderField: "Retry-After") { input["retry_after"] = retry }
             let policy = try core.call(["kind":"translation","input":input])
-            if policy.service_blocked == true { blocked = true }
-            if let wait = policy.service_retry_ms, wait > 0 { resume = .now + .milliseconds(wait) }
+            if policy.service_blocked == true { blocked = true; lastFailureKind = .quota }
+            if let wait = policy.service_retry_ms, wait > 0 { resume = .now + .milliseconds(wait); lastFailureKind = .quota }
             if http.statusCode == 401 || http.statusCode == 403 { throw ServiceError.authenticationRejected }
             throw URLError(.badServerResponse)
         }

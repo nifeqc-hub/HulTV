@@ -481,7 +481,7 @@ struct TVMenuRowLabel: View {
                         .fixedSize(horizontal: collapsed, vertical: false)
                         .multilineTextAlignment(.leading)
                     if let subtitle, !subtitle.isEmpty, !collapsed {
-                        Text(verbatim: subtitle)
+                        Text(verbatim: InterfaceLanguage.bundle.localizedString(forKey: subtitle, value: subtitle, table: nil))
                             .font(AppTheme.Typography.rowDetail)
                             .foregroundStyle(secondaryColor)
                             .lineLimit(2)

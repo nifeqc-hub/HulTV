@@ -51,6 +51,15 @@ final class SourceCaptions {
     private boolean enabled;
     private boolean standaloneRequested;
     boolean needsSetup, missingSource;
+    java.util.function.IntConsumer onRuntimeNotice;
+    java.util.function.Consumer<Boolean> onInPlaceTranslationHoldChanged;
+    private boolean inPlaceTranslationHold;
+    private final Runnable inPlaceHoldTimeout = () -> {
+        if (inPlaceTranslationHold) {
+            if (engine != null) engine.setRequiresCaptionStartup(false);
+            setInPlaceTranslationHold(false);
+        }
+    };
     int speechModelDownloadPercent = -1;
     boolean speechModelDownloadFailed;
     int ocrModelDownloadPercent = -1;
@@ -79,9 +88,22 @@ final class SourceCaptions {
             else if (binding != null) repaintSnapshot();
         });
         translation.availabilityChanged = () -> stateChanged.run();
+        translation.onServiceNotice = res -> {
+            if (onRuntimeNotice != null) onRuntimeNotice.accept(res);
+        };
         translation.serviceTime = speechController::recordServiceTime;
+        translation.startupReady = () -> {
+            if (engine != null && binding != null && (engine.getRequiresCaptionStartup() || inPlaceTranslationHold)) {
+                logInfo("caption-start-ready");
+                engine.captionStartupReady(binding.optLong("session"));
+                if (inPlaceTranslationHold) {
+                    engine.setRequiresCaptionStartup(false);
+                    setInPlaceTranslationHold(false);
+                }
+            }
+        };
         translation.measuredSpeech = (onset, completed) ->
-                speechController.onMeasuredSpeech(onset, completed, engine, delay(), translation);
+                speechController.onMeasuredSpeech(onset, completed, engine, translation);
     }
 
     private static void logInfo(String msg) {
@@ -122,7 +144,6 @@ final class SourceCaptions {
     int ocrRegion() { return settings.ocrRegion(); }
     boolean ocrCompanion() { return settings.ocrCompanion(); }
     int order() { return settings.order(); }
-    int delay() { return settings.delay(); }
     boolean hasRememberedTranslationToRestore() { return settings.pendingRestoreTranslate; }
     String source() { return settings.source(); }
     String target() { return settings.target(); }
@@ -135,6 +156,7 @@ final class SourceCaptions {
         unusableEngineTracks.clear();
         detected = "";
         settings.switchChannel(id);
+        unusableEngineTracks.addAll(settings.loadUnusableTracks());
         cancelRecovery();
     }
 
@@ -192,7 +214,8 @@ final class SourceCaptions {
         if (translating) {
             settings.pendingRestoreTranslate = false;
             needsSetup = false;
-            boolean delayed = engine != null && engine.getAudioPrerollMs() > 0;
+            boolean delayed = engine != null && (engine.getAudioPrerollMs() > 0
+                    || engine.getRequiresCaptionStartup());
             if (translation.active() || delayed) {
                 boolean resumeSubtitles = subtitlesFeatureEnabled()
                         && (standaloneRequested || settings.pendingRestoreEnabled);
@@ -206,6 +229,9 @@ final class SourceCaptions {
                 turnOff();
                 boolean restarting = delayed && isLivePlayback.getAsBoolean()
                         && restartWithoutCaptionDelay.test(attempt);
+                if (!restarting && engine != null && engine.getRequiresCaptionStartup()) {
+                    engine.captionStartupReady(engine.getSessionGeneration());
+                }
                 if (resumeSubtitles) {
                     standaloneRequested = true;
                     if (restarting || (engine == null && player == null)) settings.pendingRestoreEnabled = true;
@@ -225,6 +251,38 @@ final class SourceCaptions {
         stateChanged.run();
     }
 
+    void suspendForBackground() {
+        boolean restoreTranslate = translationFeatureEnabled()
+                && (translation.active() || settings.pendingRestoreTranslate);
+        boolean restoreStandalone = subtitlesFeatureEnabled()
+                && (standaloneRequested || settings.pendingRestoreEnabled);
+        turnOff();
+        settings.pendingRestoreTranslate = restoreTranslate;
+        settings.pendingRestoreEnabled = restoreStandalone;
+    }
+
+    /** Re-arms pending translation restore before a same-channel network reconnect so the
+     *  very first reconnect attempt starts with speech preroll instead of pausing twice. */
+    void prepareForReconnect() {
+        if (translationFeatureEnabled() && !needsSetup && !missingSource
+                && (translation.active() || settings.pendingRestoreTranslate || settings.hasSavedTranslation())) {
+            suspendForBackground();
+            settings.pendingRestoreTranslate = true;
+        }
+    }
+
+    void setInPlaceTranslationHold(boolean active) {
+        main.removeCallbacks(inPlaceHoldTimeout);
+        if (active) main.postDelayed(inPlaceHoldTimeout, 15_200L);
+        if (inPlaceTranslationHold == active) return;
+        inPlaceTranslationHold = active;
+        if (onInPlaceTranslationHoldChanged != null) onInPlaceTranslationHoldChanged.accept(active);
+    }
+
+    boolean isInPlaceTranslationHold() {
+        return inPlaceTranslationHold;
+    }
+
     void turnOff() {
         if (enabled || translation.active()) {
             logInfo("turn_off translating=" + translation.active()
@@ -238,7 +296,11 @@ final class SourceCaptions {
         speechModelDownloadFailed = false;
         ocrModelDownloadFailed = false;
         detected = "";
-        if (engine != null) engine.setAudioPrerollMs(0);
+        if (engine != null) {
+            engine.endInPlaceTranslationPreroll();
+            engine.setAudioPrerollMs(0);
+        }
+        setInPlaceTranslationHold(false);
         translation.disable();
         if (!choose(null)) reset();
         stateChanged.run();
@@ -396,12 +458,24 @@ final class SourceCaptions {
                 resumeSpeech();
                 return false;
             }
-            if (translation.active() && needsSpeechDelay()) {
+            if (mode() == 0 && pinned < 0) {
+                settings.setSpeechPreferred(true);
+            }
+            if (translation.active() && isLivePlayback.getAsBoolean()
+                    && engine.getState() == TVEnginePlayer.State.PLAYING) {
+                if (engine.beginInPlaceTranslationHold(15_000)) {
+                    engine.setRequiresCaptionStartup(true);
+                    setInPlaceTranslationHold(true);
+                    logInfo("plan route=speech_in_place_hold lang=" + tag);
+                    detected = tag;
+                    recognize(tag);
+                    stateChanged.run();
+                    return false;
+                }
                 String previous = speechController.pendingLanguage();
                 speechController.setPendingLanguage(tag);
                 if (restartForCaptionDelay.test(attempt)) {
-                    logInfo("plan route=speech_delay_restart lang=" + tag
-                            + " delay_ms=" + delay());
+                    logInfo("plan route=speech_delay_restart lang=" + tag);
                     stateChanged.run();
                     return true;
                 }
@@ -424,12 +498,6 @@ final class SourceCaptions {
         }
         stateChanged.run();
         return false;
-    }
-
-    private boolean needsSpeechDelay() {
-        int wanted = delay();
-        int applied = engine.getAudioPrerollMs();
-        return wanted < 0 ? applied == 0 && engine.getCaptionStartupMs() == 0 : wanted > 0 && wanted != applied;
     }
 
     void cancelRecovery() {
@@ -510,6 +578,9 @@ final class SourceCaptions {
                 },
                 () -> {
                     if (!enabled || !captionWorkAllowed() || engine == null) return;
+                    if (engine.getRequiresCaptionStartup()) {
+                        translation.failStartup("caption-start-recognition");
+                    }
                     turnOff();
                     speechModelDownloadFailed = true;
                     speechController.setSpeechFailed(true);
@@ -519,6 +590,9 @@ final class SourceCaptions {
 
     void resumeSpeech() {
         speechController.resumeSpeech(() -> engine, this::captionWorkAllowed, this::recognize, () -> {
+            if (engine != null && engine.getRequiresCaptionStartup()) {
+                translation.failStartup("caption-start-recognition");
+            }
             if (enabled) turnOff();
             else cancelRecovery();
             speechController.setSpeechFailed(true);
@@ -527,34 +601,74 @@ final class SourceCaptions {
     }
 
     // Only the owner creating a new player can arm a caption delay.
-    void configureSpeechStartup(TVEnginePlayer player) {
-        // A saved speech-only selection needs no track discovery. Bind the
-        // pending language before play so the first preview can be consumed.
-        if (engine == player && mode() == 2 && settings.pendingRestoreEnabled
+    void prearmSpeechStartup(TVEnginePlayer player) {
+        // A saved speech-only or remembered speech-translation selection needs no
+        // track discovery. Bind the pending language before play so the first
+        // preview buffer is used without a fake-start restart.
+        if (engine == player && settings.pendingRestoreTranslate && translationFeatureEnabled()
+                && !translation.active() && !enabled && !speechController.hasPendingLanguage()
+                && (mode() == 2 || (mode() == 0 && settings.rememberedSpeechPreferred()))
+                && speechModelReady(source())) {
+            try {
+                TranslationVault store = translation.store(stage.getContext());
+                TranslationService.Backend choice = preferredBackend(store);
+                translation.activate(store, choice, effectiveTarget(), layout());
+                boolean wantStandalone = settings.pendingRestoreEnabled;
+                settings.pendingRestoreTranslate = false;
+                settings.pendingRestoreEnabled = false;
+                standaloneRequested = wantStandalone;
+                enabled = true;
+                String tag = "zh".equals(source()) ? "zh-Hans" : source();
+                if (!SpeechCaptions.LANGUAGES.contains(tag)) tag = "auto";
+                speechController.setPendingLanguage(tag);
+                logInfo("prearm_startup lang=" + tag + " mode=" + mode());
+            } catch (Exception ignored) {
+                // Fall back to regular restoreSelection() after playback starts.
+            }
+        } else if (engine == player && mode() == 2 && settings.pendingRestoreEnabled
                 && !settings.pendingRestoreTranslate && subtitlesFeatureEnabled()
                 && !translation.active() && !enabled && !speechController.hasPendingLanguage()) {
             restoreSelection();
         }
-        int manual = speechPrerollMs();
-        boolean translate = translation.active() && delay() < 0 && manual > 0;
+    }
+
+    SpeechModelWarmup.Target speechModelGateTarget() {
+        boolean wantsSpeech = (translationFeatureEnabled() && translation.active() && speechController.hasPendingLanguage())
+                || (!translation.active() && subtitlesFeatureEnabled() && speechController.hasPendingLanguage());
+        if (!wantsSpeech) return null;
+        android.content.Context ctx = stage.getContext();
+        if (RemoteAsrClient.Config.load(ctx).isReady()) return null;
+        GgufAsrClient.Pack gguf = GgufAsrClient.active(ctx);
+        if (gguf != null && gguf.installed(ctx) && !SpeechModelWarmup.isWarm(gguf.id)) {
+            return new SpeechModelWarmup.Target(gguf);
+        }
+        OnnxAsrModelStore.Pack onnx = OnnxAsrModelStore.selected(ctx);
+        if (onnx != null && onnx.installed(ctx) && !SpeechModelWarmup.isWarm(onnx.id)) {
+            return new SpeechModelWarmup.Target(onnx);
+        }
+        return null;
+    }
+
+    boolean wantsCaptionStartup() {
+        return translation.active() && speechController.hasPendingLanguage();
+    }
+
+    void applySpeechPreroll(TVEnginePlayer player) {
+        boolean translate = wantsCaptionStartup();
         boolean recognize = !translation.active() && subtitlesFeatureEnabled()
                 && speechController.hasPendingLanguage();
         // The automatic deadline is distinct from an explicit media delay.
-        player.setAudioPrerollMs(translate ? 0 : manual);
-        player.setCaptionStartupMs(translate ? Math.min(5000, manual) : recognize ? 750 : 0);
-    }
-
-    int speechPrerollMs() {
-        return speechController.speechPrerollMs(translationFeatureEnabled(), translation, delay());
+        player.setRequiresCaptionStartup(translate);
+        player.setAudioPrerollMs(0);
+        player.setCaptionStartupMs(translate ? 10_000 : recognize ? 750 : 0);
     }
 
     static final class Timing {
-        final boolean hasAudio, subtitlesReady, delayReady;
+        final boolean hasAudio, subtitlesReady;
 
-        Timing(boolean hasAudio, boolean subtitlesReady, boolean delayReady) {
+        Timing(boolean hasAudio, boolean subtitlesReady) {
             this.hasAudio = hasAudio;
             this.subtitlesReady = subtitlesReady;
-            this.delayReady = delayReady;
         }
     }
 
@@ -569,7 +683,12 @@ final class SourceCaptions {
     void recognize(String language) {
         if ((!BuildFlags.LOCAL_AI && !RemoteAsrClient.Config.load(stage.getContext()).isReady())
                 || !captionWorkAllowed() || engine == null
-                || !SpeechCaptions.LANGUAGES.contains(language)) return;
+                || !SpeechCaptions.LANGUAGES.contains(language)) {
+            if (engine != null && engine.getRequiresCaptionStartup()) {
+                translation.failStartup("caption-start-recognition");
+            }
+            return;
+        }
         if (!speechModelReady(language)) return;
         reset();
         tve.engine.android.TVERenderClockSnapshot clock = engine.currentRenderClock();
@@ -577,7 +696,7 @@ final class SourceCaptions {
                 "epoch", clock.getSessionId(), "source_revision", clock.getSourceRevision(),
                 "track", SpeechCaptions.LANGUAGES.indexOf(language), "generation", ++generation);
         binding = key;
-        speechController.startRecognition(engine, key, language, delay() < 0, () -> binding,
+        speechController.startRecognition(engine, key, language, () -> binding,
                 this::display,
                 lang -> {
                     if (!detected.equals(lang)) {
@@ -586,9 +705,25 @@ final class SourceCaptions {
                     }
                 },
                 failed -> {
+                    RemoteAsrClient.ErrorKind remoteErr = failed
+                            ? speechController.remoteErrorKind() : RemoteAsrClient.ErrorKind.NONE;
+                    if (failed && engine != null && engine.getRequiresCaptionStartup()
+                            && engine.getState() == TVEnginePlayer.State.PREPARING) {
+                        translation.failStartup("caption-start-recognition");
+                    }
                     reset();
                     if (failed && enabled) turnOff();
                     speechController.setSpeechFailed(failed);
+                    if (failed && remoteErr != RemoteAsrClient.ErrorKind.NONE && onRuntimeNotice != null) {
+                        int noticeRes = switch (remoteErr) {
+                            case AUTH -> R.string.caption_error_remote_asr_auth;
+                            case QUOTA -> R.string.caption_error_remote_asr_quota;
+                            case ENDPOINT -> R.string.caption_error_remote_asr_endpoint;
+                            case DISCONNECTED -> R.string.caption_error_remote_asr_disconnected;
+                            case NONE -> 0;
+                        };
+                        if (noticeRes != 0) onRuntimeNotice.accept(noticeRes);
+                    }
                     stateChanged.run();
                     if (!failed) {
                         speechController.setPendingLanguage(language);
@@ -713,6 +848,7 @@ final class SourceCaptions {
                         logWarn("track_unusable index=" + track.index + " reason=" + reason
                                 + " mode=" + mode() + " pinned=" + isPinned);
                         unusableEngineTracks.add(track.index);
+                        settings.saveUnusableTracks(unusableEngineTracks);
                         reset();
                         if (mode() == 0 && !isPinned && enabled && captionWorkAllowed()) {
                             enable();
@@ -821,10 +957,14 @@ final class SourceCaptions {
     void detach() { detach(false); }
 
     void detach(boolean recovering) {
+        setInPlaceTranslationHold(false);
         String savedLanguage = recovering
                 ? (speechController.hasPendingLanguage() ? speechController.pendingLanguage() : speechLanguage())
                 : null;
-        if (!recovering) unusableEngineTracks.clear();
+        if (!recovering) {
+            unusableEngineTracks.clear();
+            unusableEngineTracks.addAll(settings.loadUnusableTracks());
+        }
         if (player != null && binding != null) {
             try { player.setOnTimedTextListener(null); } catch (RuntimeException ignored) {}
         }
@@ -834,6 +974,187 @@ final class SourceCaptions {
         player = null;
         engine = null;
         agent = "";
+    }
+
+    static final class Readiness {
+        enum State { READY, CHECKING, NOT_READY }
+        final State state;
+        final int labelRes;
+        final boolean needsTranslationSetup;
+        final String lanAsrEndpoint;
+        final String lanTranslationEndpoint;
+
+        Readiness(State state, int labelRes, boolean needsTranslationSetup,
+                  String lanAsrEndpoint, String lanTranslationEndpoint) {
+            this.state = state;
+            this.labelRes = labelRes;
+            this.needsTranslationSetup = needsTranslationSetup;
+            this.lanAsrEndpoint = lanAsrEndpoint;
+            this.lanTranslationEndpoint = lanTranslationEndpoint;
+        }
+    }
+
+    boolean wantsAutoTranslationStartup() {
+        return translationFeatureEnabled() && (translation.active() || settings.pendingRestoreTranslate);
+    }
+
+    boolean wantsAutoSubtitlesStartup() {
+        return subtitlesFeatureEnabled() && (standaloneActive() || settings.pendingRestoreEnabled);
+    }
+
+    Readiness evaluateReadiness(boolean translating) {
+        android.content.Context ctx = stage.getContext();
+        int m = mode();
+        boolean hasStreamTracks = m != 2 && m != 3 && !tracks().isEmpty();
+        String lanAsr = null;
+        String lanTranslation = null;
+
+        if (!hasStreamTracks) {
+            if (m == 3) {
+                boolean ocrReady = false;
+                if (BuildFlags.LOCAL_AI) {
+                    for (OcrModelStore.Pack pack : OcrModelStore.Pack.values()) {
+                        if (pack.installed(ctx)) { ocrReady = true; break; }
+                    }
+                }
+                if (ocrModelDownloadPercent >= 0) {
+                    return new Readiness(Readiness.State.CHECKING, R.string.caption_readiness_checking, false, null, null);
+                }
+                if (!ocrReady) {
+                    return new Readiness(Readiness.State.NOT_READY, R.string.caption_readiness_ocr_missing, false, null, null);
+                }
+            } else {
+                RemoteAsrClient.Config remote = RemoteAsrClient.Config.load(ctx);
+                if (remote.enabled) {
+                    if (!remote.isReady()) {
+                        return new Readiness(Readiness.State.NOT_READY, R.string.caption_readiness_remote_asr_unconfigured, false, null, null);
+                    }
+                    String host = android.net.Uri.parse(remote.endpoint).getHost();
+                    if (RemoteAsrClient.Config.isLanHost(host)) {
+                        lanAsr = remote.endpoint;
+                    }
+                } else {
+                    if (speechModelDownloadPercent >= 0) {
+                        return new Readiness(Readiness.State.CHECKING, R.string.caption_readiness_checking, false, null, null);
+                    }
+                    boolean localAsrReady = false;
+                    if (BuildFlags.LOCAL_AI) {
+                        GgufAsrClient.Pack gguf = GgufAsrClient.active(ctx);
+                        OnnxAsrModelStore.Pack onnx = OnnxAsrModelStore.selected(ctx);
+                        localAsrReady = (gguf != null && gguf.installed(ctx))
+                                || (onnx != null && onnx.installed(ctx))
+                                || SpeechModelStore.active(ctx).installed(ctx);
+                    }
+                    if (!localAsrReady) {
+                        return new Readiness(Readiness.State.NOT_READY, R.string.caption_readiness_speech_missing, false, null, null);
+                    }
+                }
+            }
+        }
+
+        if (translating) {
+            TranslationVault store = translation.store(ctx);
+            TranslationService.Backend choice = preferredBackend(store);
+            if (choice == TranslationService.Backend.OFFLINE) {
+                if (!BuildFlags.LOCAL_AI || !OfflineTranslator.ready(ctx)) {
+                    return new Readiness(Readiness.State.NOT_READY, R.string.caption_readiness_translation_missing, true, null, null);
+                }
+            } else if (choice != TranslationService.Backend.FREE) {
+                try {
+                    TranslationService probe = TranslationService.configured(store, choice, effectiveTarget());
+                    try {
+                        if (probe.isLanEndpoint()) {
+                            lanTranslation = probe.endpoint();
+                        }
+                    } finally {
+                        probe.retire();
+                    }
+                } catch (Exception unavailable) {
+                    return new Readiness(Readiness.State.NOT_READY, R.string.caption_readiness_translation_unconfigured, true, null, null);
+                }
+            }
+        }
+
+        if (lanAsr != null || lanTranslation != null) {
+            return new Readiness(Readiness.State.CHECKING, R.string.caption_readiness_checking, false, lanAsr, lanTranslation);
+        }
+        return new Readiness(Readiness.State.READY,
+                translating ? R.string.caption_readiness_translation_ready : R.string.caption_readiness_ready,
+                false, null, null);
+    }
+
+    static int probeLanAsr(String rawUrl, int timeoutMs) {
+        if (!probeLanTcp(rawUrl, timeoutMs)) return R.string.caption_readiness_remote_asr_unreachable;
+        try {
+            java.net.URL base = new java.net.URL(rawUrl);
+            java.net.URL health = new java.net.URL(base.getProtocol(), base.getHost(), base.getPort(), "/health");
+            java.net.HttpURLConnection conn = (java.net.HttpURLConnection) health.openConnection();
+            try {
+                conn.setInstanceFollowRedirects(false);
+                conn.setConnectTimeout(timeoutMs);
+                conn.setReadTimeout(timeoutMs);
+                conn.setRequestMethod("GET");
+                int code = conn.getResponseCode();
+                if (code == 401 || code == 403) return R.string.caption_error_remote_asr_auth;
+                if (code >= 500) return R.string.caption_readiness_remote_asr_unreachable;
+                if (code == 404) {
+                    java.io.InputStream err = conn.getErrorStream();
+                    if (err != null) {
+                        byte[] buf = new byte[256];
+                        int n = err.read(buf);
+                        if (n > 0) {
+                            String body = new String(buf, 0, n, java.nio.charset.StandardCharsets.UTF_8);
+                            if (body.toLowerCase(java.util.Locale.ROOT).contains("translation")) {
+                                return R.string.caption_error_remote_asr_endpoint;
+                            }
+                        }
+                    }
+                }
+            } finally {
+                conn.disconnect();
+            }
+        } catch (Exception ignored) {
+            return R.string.caption_readiness_remote_asr_unreachable;
+        }
+        return 0;
+    }
+
+    static boolean probeLanTranslation(String rawUrl, int timeoutMs) {
+        if (!probeLanTcp(rawUrl, timeoutMs)) return false;
+        try {
+            java.net.URL base = new java.net.URL(rawUrl);
+            java.net.URL health = new java.net.URL(base.getProtocol(), base.getHost(), base.getPort(), "/health");
+            java.net.HttpURLConnection conn = (java.net.HttpURLConnection) health.openConnection();
+            try {
+                conn.setInstanceFollowRedirects(false);
+                conn.setConnectTimeout(timeoutMs);
+                conn.setReadTimeout(timeoutMs);
+                conn.setRequestMethod("GET");
+                int code = conn.getResponseCode();
+                return code < 500;
+            } finally {
+                conn.disconnect();
+            }
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    static boolean probeLanTcp(String rawUrl, int timeoutMs) {
+        if (rawUrl == null || rawUrl.isEmpty()) return false;
+        try {
+            java.net.URL u = new java.net.URL(rawUrl);
+            String host = u.getHost();
+            if (host == null || host.isEmpty()) return false;
+            int port = u.getPort();
+            if (port <= 0) port = "https".equalsIgnoreCase(u.getProtocol()) ? 443 : 80;
+            try (java.net.Socket socket = new java.net.Socket()) {
+                socket.connect(new java.net.InetSocketAddress(host, port), timeoutMs);
+                return true;
+            }
+        } catch (Exception ignored) {
+            return false;
+        }
     }
 
     private void reset() {

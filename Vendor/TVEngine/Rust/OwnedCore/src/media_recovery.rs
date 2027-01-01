@@ -12,6 +12,10 @@ pub(super) mod abr;
 #[path = "media_hls_follow.rs"]
 mod hls_follow;
 
+#[path = "media_continuation_log.rs"]
+mod continuation_log;
+use continuation_log::ContinuationLog;
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Job { PairedMap, FollowVideo, FollowAudio, DirectWindow, DashRefresh, Master, VideoChild, AudioChild, VideoInit, AudioInit, VideoKey, AudioKey, VideoUnit, AudioUnit,
     RefreshVideo, RefreshAudio, CandidateVideoInit, CandidateAudioInit, CandidateVideoKey, CandidateAudioKey,
@@ -399,12 +403,19 @@ fn quality_missing_record(source: &Recovery, binding: Option<&MediaRendererBindi
         held.ticks, held.scale, held.epoch, observation.request_id))
 }
 
-// Only consecutive muxed TS segments can cross an epoch without a new
-// initialization map. The demuxed random-access point is checked at publish.
+// Consecutive muxed TS segments can cross one or more discontinuity tags
+// without a new initialization map. The demuxed random-access point is checked at publish.
 fn adjacent_ts(old: &ScheduledPlaylist, next: &ScheduledPlaylist) -> bool {
     old.initialization_url.is_empty() && next.initialization_url.is_empty()
         && schedule::is_next_sequence(old.sequence, next.sequence)
-        && old.discontinuity.checked_add(1) == Some(next.discontinuity)
+        && next.discontinuity > old.discontinuity
+}
+
+fn live_ts_discontinuity(old: &ScheduledPlaylist, next: &ScheduledPlaylist) -> bool {
+    old.initialization_url.is_empty() && next.initialization_url.is_empty()
+        && !next.end_list
+        && next.sequence > old.sequence
+        && next.discontinuity > old.discontinuity
 }
 
 fn muxed_hls(m: &MediaState) -> bool {
@@ -684,12 +695,15 @@ pub(super) fn select_playlist(m: &mut MediaState, kind: MediaKind, rows: Vec<Sch
             }
             value.programme_date_time = map_programme(old.programme_date_time, old.duration)?;
         } else if !value.same_initialization(&old)
-            || (value.discontinuity > old.discontinuity && !adjacent_ts(&old, &value)) {
+            || (value.discontinuity > old.discontinuity && !adjacent_ts(&old, &value) && !live_ts_discontinuity(&old, &value)) {
             return Err(CoreError::InvalidTime);
         } else if ts && source.skipped_ts {
             // One unpublished live unit was abandoned. Do not insert its
             // duration into the playback clock or alter the source PDT.
-            if value.sequence != next || value.discontinuity != old.discontinuity {
+            if value.sequence != next && !live_ts_discontinuity(&old, &value) {
+                return Err(CoreError::InvalidTime);
+            }
+            if value.discontinuity < old.discontinuity {
                 return Err(CoreError::InvalidTime);
             }
             value.programme_date_time = old.programme_date_time;
@@ -699,6 +713,7 @@ pub(super) fn select_playlist(m: &mut MediaState, kind: MediaKind, rows: Vec<Sch
             value.programme_date_time = map_programme(old.programme_date_time, old.duration)?;
         }
         if kind == MediaKind::Video && !is_split { queue_ts(source, &value, &rows[idx + 1..])?; }
+        else if kind == MediaKind::Video { source.has_more = !value.end_list || idx + 1 < rows.len(); }
         source.candidate_rows[n] = Some(value.clone()); Ok((value, None))
     } else {
         #[cfg(debug_assertions)]
@@ -1183,7 +1198,11 @@ fn queue_media(g: &mut ledger::Ledger, i: usize, now: u64, clock: Option<Rationa
             } else if should_prefetch {
                 let next_queued = rm(g,i)?.ts_queue.pop_front();
                 if let Some(next_row) = next_queued {
-                    if r(g, i)?.old_rows[0].as_ref().is_some_and(|old| old.discontinuity != next_row.discontinuity && !adjacent_ts(old, &next_row)) {
+                    if r(g, i)?.old_rows[0].as_ref().is_some_and(|old| {
+                        old.discontinuity != next_row.discontinuity
+                            && !adjacent_ts(old, &next_row)
+                            && !live_ts_discontinuity(old, &next_row)
+                    }) {
                         return Err(CoreError::InvalidTime);
                     }
                     {
@@ -1474,7 +1493,9 @@ pub(super) fn validate_binding(m: &MediaState, request: u64, binding: &UnitBindi
 }
 fn schedule_continuous(g: &mut ledger::Ledger, i: usize, job: Job, now: u64) -> Result<FetchRequest, CoreError> {
     let fetch = request(g, i, job, now)?;
-    rm(g, i)?.pending = Some(Work { job, id: fetch.id, resource_id: None, superseded_by_hold: false, retried: false });
+    let source = rm(g, i)?;
+    source.pending = Some(Work { job, id: fetch.id, resource_id: None, superseded_by_hold: false, retried: false });
+    source.fetch_started_ns = now;
     state_mut(g, i)?.reaccount();
     Ok(fetch)
 }
@@ -1490,37 +1511,93 @@ fn staged_metadata(unit: &Unit) -> u64 {
         + unit.binding.init_digest.capacity() + unit.binding.config_digest.capacity()) as u64
 }
 
-pub(super) fn allows_init_replacement(m: &MediaState, kind: MediaKind) -> bool {
-    kind == MediaKind::Video
-        && m.recovery.as_ref().is_some_and(|s| {
-            s.follow.is_some()
-                && s.phase == MediaRecoveryPhase::Running
-                && s.pending.as_ref().is_some_and(|w| w.job == Job::VerifyVideoInit)
-        })
+fn changes_clear_audio_map(source: &Recovery) -> bool {
+    let (Some(previous), Some(next)) = (&source.old_rows[1], &source.continuous_rows[1]) else {
+        return false;
+    };
+    source.follow.is_some()
+        && previous.key_uri.is_none() && next.key_uri.is_none()
+        && !previous.initialization_url.is_empty() && !next.initialization_url.is_empty()
+        && schedule::is_next_sequence(previous.sequence, next.sequence)
+        && !previous.same_initialization(next)
 }
 
-fn eligible_extent(old: &Unit, new: &Unit, split: bool) -> Result<RationalTime, CoreError> {
+fn canonical_aac_config(bytes: &[u8]) -> &[u8] {
+    // Strip explicit ISO 14496-3 syncExtensionType 0x2b7 with sbrPresentFlag=0
+    // (56 e5 00) so plain AAC-LC [11 90] and [11 90 56 e5 00] match identically.
+    if bytes.len() == 5 && bytes[2] == 0x56 && bytes[3] == 0xe5 && bytes[4] == 0x00 {
+        &bytes[..2]
+    } else {
+        bytes
+    }
+}
+
+fn same_aac_decoder(previous: &MediaInitialization, next: &MediaInitialization) -> bool {
+    previous.codec == MediaCodec::Aac && next.codec == MediaCodec::Aac
+        && previous.kind == MediaKind::Audio && next.kind == MediaKind::Audio
+        && previous.sample_rate == next.sample_rate && previous.channels == next.channels
+        && canonical_aac_config(&previous.configuration) == canonical_aac_config(&next.configuration)
+}
+
+pub(super) fn allows_init_replacement(
+    m: &MediaState, previous: &MediaInitialization, next: &MediaInitialization,
+) -> bool {
+    m.recovery.as_ref().is_some_and(|source| {
+        source.follow.is_some() && source.phase == MediaRecoveryPhase::Running
+            && source.pending.as_ref().is_some_and(|work| match work.job {
+                Job::VerifyVideoInit => next.kind == MediaKind::Video,
+                Job::VerifyAudioInit => changes_clear_audio_map(source) && same_aac_decoder(previous, next),
+                _ => false,
+            })
+    })
+}
+
+fn eligible_extent(old: &Unit, new: &Unit, source: &Recovery)
+    -> Result<RationalTime, (&'static str, CoreError)>
+{
+    let split = source.follow.is_some();
     let split_video_abr = split
         && old.init.kind == MediaKind::Video
         && new.init.kind == MediaKind::Video
         && new.parsed.samples.first().is_some_and(|s| s.independent);
-    if !schedule::is_next_sequence(old.binding.msn, new.binding.msn)
-        || (old.binding.dsn != new.binding.dsn && !(split && old.binding.dsn.checked_add(1) == Some(new.binding.dsn)))
-        || old.binding.track != new.binding.track || old.binding.playlist != new.binding.playlist
-        || (!split_video_abr && (old.binding.init_digest != new.binding.init_digest
-            || old.binding.config_digest != new.binding.config_digest))
-    { return Err(CoreError::InvalidIdentity); }
-    let (_, tail) = extent(old)?;
-    let (head, _) = extent(new)?;
-    if compare_time(tail, head)? != 0 { return Err(CoreError::InvalidTime); }
+    // A different map gets its own parsed initialization and packet binding.
+    // Existing units still carry the identity of their original map.
+    // `same_aac_decoder` compares canonical AAC-LC configs (ignoring trailing
+    // `56 e5 00` sbrPresentFlag=0 extensions), so raw `config_digest` may differ.
+    let split_audio_map = changes_clear_audio_map(source) && same_aac_decoder(&old.init, &new.init);
+    if !schedule::is_next_sequence(old.binding.msn, new.binding.msn) {
+        return Err(("track_media_sequence", CoreError::InvalidIdentity));
+    }
+    if old.binding.dsn != new.binding.dsn && !(split && old.binding.dsn.checked_add(1) == Some(new.binding.dsn)) {
+        return Err(("track_discontinuity_sequence", CoreError::InvalidIdentity));
+    }
+    if old.binding.track != new.binding.track || old.binding.playlist != new.binding.playlist {
+        return Err(("track_identity", CoreError::InvalidIdentity));
+    }
+    if !split_video_abr && !split_audio_map && (old.binding.init_digest != new.binding.init_digest
+        || old.binding.config_digest != new.binding.config_digest)
+    {
+        return Err(("track_decoder_configuration", CoreError::InvalidIdentity));
+    }
+    let (_, tail) = extent(old).map_err(|error| ("track_old_extent", error))?;
+    let (head, _) = extent(new).map_err(|error| ("track_next_extent", error))?;
+    if compare_time(tail, head).map_err(|error| ("track_timeline", error))? != 0 {
+        return Err(("track_end_to_start", CoreError::InvalidTime));
+    }
     Ok(head)
 }
 
-// HLS programme dates can be rounded to milliseconds while AAC runs at
-// 1024 samples per frame. Only remove that rounding when the actual media
-// timestamps meet exactly. Never change the recorded source date or PTS.
-fn hls_rounding_matches(delta: RationalTime, previous_end: i64, next_start: i64) -> bool {
-    previous_end == next_start && delta.ticks.unsigned_abs() as u128 * 1000 <= delta.scale as u128
+// Split HLS can use a common programme cadence while AAC cuts only at
+// complete frames. The actual audio samples must meet exactly.
+fn hls_rounding_matches(
+    delta: RationalTime, previous_end: i64, next_start: i64, audio_frame: Option<RationalTime>,
+) -> bool {
+    if previous_end != next_start { return false; }
+    let offset = u128::from(delta.ticks.unsigned_abs());
+    offset * 1000 <= u128::from(delta.scale) || audio_frame.is_some_and(|frame| {
+        frame.ticks > 0 && paired_boundary_matches(delta, false)
+            && offset * u128::from(frame.scale) <= frame.ticks as u128 * u128::from(delta.scale)
+    })
 }
 
 fn paired_boundary_matches(skew: RationalTime, dash: bool) -> bool {
@@ -1529,15 +1606,43 @@ fn paired_boundary_matches(skew: RationalTime, dash: bool) -> bool {
     skew.ticks.unsigned_abs() as u128 * 1000 <= skew.scale as u128 * limit_ms
 }
 
-fn paired_vod_coverage_matches(
+fn paired_coverage_overlaps(
     video: (RationalTime, RationalTime), audio: (RationalTime, RationalTime),
 ) -> Result<bool, CoreError> {
     Ok(compare_time(video.0, audio.1)? < 0 && compare_time(audio.0, video.1)? < 0)
 }
 
+fn paired_live_fmp4_coverage_matches(
+    video: (RationalTime, RationalTime), audio: (RationalTime, RationalTime),
+) -> Result<bool, CoreError> {
+    let skew = crate::time::subtract(video.0, audio.0)?;
+    let within_live_skew = u128::from(skew.ticks.unsigned_abs()) * 10 <= u128::from(skew.scale);
+    Ok(within_live_skew && paired_coverage_overlaps(video, audio)?)
+}
+
+fn paired_live_fmp4_discontinuity_matches(
+    video: (RationalTime, RationalTime), audio: (RationalTime, RationalTime),
+) -> Result<bool, CoreError> {
+    let skew = crate::time::subtract(video.0, audio.0)?;
+    let within_discontinuity_skew = u128::from(skew.ticks.unsigned_abs()) * 4 <= u128::from(skew.scale);
+    Ok(within_discontinuity_skew && paired_coverage_overlaps(video, audio)?)
+}
+
+fn live_fmp4_dsn_aligned(old_video: i64, video: i64, old_audio: i64, audio: i64) -> Option<bool> {
+    let v_step = video.checked_sub(old_video)?;
+    let a_step = audio.checked_sub(old_audio)?;
+    if !(0..=1).contains(&v_step) || !(0..=1).contains(&a_step) {
+        return None;
+    }
+    if video.abs_diff(audio) > 1 {
+        return None;
+    }
+    Some(v_step > 0 || a_step > 0)
+}
+
 fn stage_or_commit_continuous(
     g: &mut ledger::Ledger, i: usize, id: u64, ctx: &ParseContext, mut unit: Unit,
-    owned_payload: Option<Box<[u8]>>,
+    owned_payload: Option<Box<[u8]>>, diagnostic: &mut ContinuationLog,
 ) -> Result<Option<MediaRecoveryReject>, CoreError> {
     let source = r(g, i)?;
     if source.phase != MediaRecoveryPhase::Running || source.effect.is_some()
@@ -1547,6 +1652,10 @@ fn stage_or_commit_continuous(
     }
     let m = state(g, i)?;
     let kind = unit.init.kind;
+    let reject_coverage = |diagnostic: &mut ContinuationLog, check, track, candidate: &Unit| {
+        diagnostic.running(check, track, m, source, candidate);
+        Ok(Some(MediaRecoveryReject::NoCommonProgrammeCoverage))
+    };
     let row_is_ts = source.continuous_rows[track(kind)].as_ref()
         .is_some_and(|row| row.initialization_url.is_empty());
     let old = m.units.iter().rev().find(|old| old.init.kind == kind).ok_or(CoreError::InvalidState)?;
@@ -1555,7 +1664,7 @@ fn stage_or_commit_continuous(
         // Never rewrite source PTS, dates or identities. Publication remains
         // atomic and the audio and video tails must pass the normal skew test.
         if kind == MediaKind::Video && !unit.parsed.samples.first().is_some_and(|s| s.independent) {
-            return Ok(Some(MediaRecoveryReject::NoCommonProgrammeCoverage));
+            return reject_coverage(diagnostic, "discontinuity_video_not_independent", Some(kind), &unit);
         }
         let (_, tail) = extent(old)?;
         let (head, _) = extent(&unit)?;
@@ -1569,7 +1678,7 @@ fn stage_or_commit_continuous(
                 || old.binding.config_digest != unit.binding.config_digest)
             && !unit.parsed.samples.first().is_some_and(|s| s.independent)
         {
-            return Ok(Some(MediaRecoveryReject::NoCommonProgrammeCoverage));
+            return reject_coverage(diagnostic, "ts_configuration_video_not_independent", Some(kind), &unit);
         }
         let (_, tail) = extent(old)?;
         let prev_end_pts = old.parsed.samples.iter()
@@ -1595,30 +1704,41 @@ fn stage_or_commit_continuous(
             || old.binding.config_digest != unit.binding.config_digest)
     {
         if !unit.parsed.samples.first().is_some_and(|s| s.independent) {
-            return Ok(Some(MediaRecoveryReject::NoCommonProgrammeCoverage));
+            return reject_coverage(diagnostic, "video_configuration_not_independent", Some(kind), &unit);
         }
         let (_, tail) = extent(old)?;
         let (head, _) = extent(&unit)?;
         let delta = crate::time::subtract(tail, head)?;
         if delta.ticks != 0 {
             if delta.ticks.unsigned_abs() as u128 * 1000 > delta.scale as u128 * 50 {
-                return Ok(Some(MediaRecoveryReject::NoCommonProgrammeCoverage));
+                return reject_coverage(diagnostic, "video_configuration_boundary_skew", Some(kind), &unit);
             }
             unit.programme = map_programme(unit.programme, delta)?;
         }
     } else if old.init.timescale == unit.init.timescale {
         let (_, tail) = extent(old)?;
         let delta = crate::time::subtract(tail, unit.programme)?;
-        if delta.ticks != 0
-            && old.parsed.samples.iter().max_by_key(|s| s.pts)
-                .and_then(|last| last.pts.checked_add(last.duration))
-                .is_some_and(|end| hls_rounding_matches(delta, end, unit.parsed.anchor.ticks))
-        {
-            unit.programme = tail;
+        if delta.ticks != 0 {
+            if let Some(last) = old.parsed.samples.iter().max_by_key(|sample| sample.pts) {
+                let clear_split_aac = source.follow.is_some() && kind == MediaKind::Audio
+                    && old.init.codec == MediaCodec::Aac && unit.init.codec == MediaCodec::Aac
+                    && !row_is_ts && source.continuous_rows[track(kind)].as_ref()
+                        .is_some_and(|row| row.key_uri.is_none());
+                let frame = clear_split_aac.then_some(RationalTime {
+                    ticks: last.duration, scale: old.init.timescale, epoch: 0,
+                });
+                if last.pts.checked_add(last.duration)
+                    .is_some_and(|end| hls_rounding_matches(delta, end, unit.parsed.anchor.ticks, frame))
+                {
+                    // Shift only the render programme axis.
+                    unit.programme = tail;
+                }
+            }
         }
     }
-    let Ok(head) = eligible_extent(old, &unit, source.follow.is_some()) else {
-        return Ok(Some(MediaRecoveryReject::NoCommonProgrammeCoverage));
+    let head = match eligible_extent(old, &unit, source) {
+        Ok(head) => head,
+        Err((check, _)) => return reject_coverage(diagnostic, check, Some(kind), &unit),
     };
     let final_audio = source.final_hls_audio();
     let detached = source.audio_ahead != 0 || (kind == MediaKind::Audio && m.staged_continuous_track.is_none()
@@ -1633,7 +1753,7 @@ fn stage_or_commit_continuous(
         let row = source.continuous_rows[track(kind)].as_ref().ok_or(CoreError::InvalidState)?;
         let skew = crate::time::subtract(head, row.programme_date_time)?;
         if !paired_boundary_matches(skew, source.dash_active()) {
-            return Ok(Some(MediaRecoveryReject::NoCommonProgrammeCoverage));
+            return reject_coverage(diagnostic, "detached_track_playlist_skew", Some(kind), &unit);
         }
     }
     if final_audio {
@@ -1644,7 +1764,7 @@ fn stage_or_commit_continuous(
         let (video_head, video_end) = extent(last_video)?;
         let (_, audio_end) = extent(&unit)?;
         if compare_time(head, video_end)? > 0 || compare_time(audio_end, video_head)? <= 0 {
-            return Ok(Some(MediaRecoveryReject::NoCommonProgrammeCoverage));
+            return reject_coverage(diagnostic, "final_audio_video_no_overlap", None, &unit);
         }
     }
     if let Some(first) = staged {
@@ -1652,15 +1772,42 @@ fn stage_or_commit_continuous(
         let (video, audio) = if kind == MediaKind::Video { (&unit, first) } else { (first, &unit) };
         let old_audio = m.units.iter().rev().find(|u| u.init.kind == MediaKind::Audio)
             .ok_or(CoreError::InvalidState)?;
-        let audio_head = eligible_extent(old_audio, audio, source.follow.is_some())?;
+        let audio_head = eligible_extent(old_audio, audio, source).map_err(|(check, error)| {
+            diagnostic.running(check, Some(MediaKind::Audio), m, source, &unit);
+            error
+        })?;
         let old_video = m.units.iter().rev().find(|old| old.init.kind == MediaKind::Video)
             .ok_or(CoreError::InvalidState)?;
-        let video_head = eligible_extent(old_video, video, source.follow.is_some())?;
+        let video_head = eligible_extent(old_video, video, source).map_err(|(check, error)| {
+            diagnostic.running(check, Some(MediaKind::Video), m, source, &unit);
+            error
+        })?;
         let skew = crate::time::subtract(video_head, audio_head)?;
         if !paired_boundary_matches(skew, source.dash_active()) {
+            let video_extent = extent(video)?;
+            let audio_extent = extent(audio)?;
             let split_ts_overlap = source.follow.is_some() && source.continuous_rows[1].as_ref().is_some_and(|a| a.initialization_url.is_empty())
                 && u128::from(skew.ticks.unsigned_abs()) * 4 <= u128::from(skew.scale)
-                && paired_vod_coverage_matches(extent(video)?, extent(audio)?)?;
+                && paired_coverage_overlaps(video_extent, audio_extent)?;
+            // A clear live pair can put the next frame on opposite sides of
+            // the nominal split. The confirmed per-track ends already meet,
+            // so keep both timelines when the new fragments also overlap.
+            let dsn_step = live_fmp4_dsn_aligned(
+                old_video.binding.dsn, video.binding.dsn, old_audio.binding.dsn, audio.binding.dsn,
+            );
+            let clear_live_fmp4 = source.follow.is_some()
+                && dsn_step.is_some()
+                && source.old_rows.iter().chain(&source.continuous_rows).all(|row| {
+                    row.as_ref().is_some_and(|row| {
+                        !row.end_list && row.key_uri.is_none() && !row.initialization_url.is_empty()
+                    })
+                });
+            let split_live_overlap = clear_live_fmp4
+                && if dsn_step == Some(true) {
+                    paired_live_fmp4_discontinuity_matches(video_extent, audio_extent)?
+                } else {
+                    paired_live_fmp4_coverage_matches(video_extent, audio_extent)?
+                };
             // Finite, relative HLS tracks can have different frame-aligned
             // segment lengths. Each track has already passed its continuity
             // check. Allow overlapping coverage without shifting either clock.
@@ -1671,8 +1818,15 @@ fn stage_or_commit_continuous(
                 && old_video.binding.init_digest == video.binding.init_digest
                 && old_video.binding.config_digest == video.binding.config_digest
                 && old_audio.binding.dsn == audio.binding.dsn;
-            if !split_ts_overlap && (!relative_vod || !paired_vod_coverage_matches(extent(video)?, extent(audio)?)?) {
-                return Ok(Some(MediaRecoveryReject::NoCommonProgrammeCoverage));
+            if !split_ts_overlap && !split_live_overlap
+                && (!relative_vod || !paired_coverage_overlaps(video_extent, audio_extent)?)
+            {
+                let check = if paired_coverage_overlaps(video_extent, audio_extent).unwrap_or(false) {
+                    "pair_boundary_skew"
+                } else {
+                    "pair_no_overlap"
+                };
+                return reject_coverage(diagnostic, check, None, &unit);
             }
         }
     }
@@ -1684,7 +1838,7 @@ fn stage_or_commit_continuous(
         tokens = tokens.checked_add(candidate.parsed.samples.len()).ok_or(CoreError::Overflow)?;
         for sample in &candidate.parsed.samples {
             if startup::project_sample(candidate, sample, mapping).is_err() {
-                return Ok(Some(MediaRecoveryReject::NoCommonProgrammeCoverage));
+                return reject_coverage(diagnostic, "render_clock_projection", Some(candidate.init.kind), &unit);
             }
             bytes = bytes.checked_add(sample.length).ok_or(CoreError::Overflow)?;
         }
@@ -1946,6 +2100,7 @@ fn complete_continuous(
             }
         }
     });
+    let mut diagnostic = ContinuationLog::default();
     let mut rejected = finish(id, &ctx, parsed, now, |g, i, (init, parsed, owned_payload, byte_count)| {
         let row = row.ok_or(CoreError::InvalidState)?;
         let source = r(g, i)?;
@@ -1964,8 +2119,9 @@ fn complete_continuous(
             id: 0, binding, init, parsed, lease: 0, programme: map_programme(row.programme_date_time, edit)?,
             source_programme_time: row.source_programme_time,
             programme_time_origin: row.programme_time_origin,
-        }, owned_payload)
+        }, owned_payload, &mut diagnostic)
     })?;
+    drop(diagnostic);
     drop(ctx);
 
     let (discarded_lease, retired) = {
@@ -2718,6 +2874,7 @@ pub(crate) fn abr_probe(scope: u64, request: u64, action: u32) -> Result<u64, Co
 }
 
 pub(crate) fn complete_fetch(id:u64,buffer:u64,c:HttpCompletion,now:u64)->Result<MediaAdvance,CoreError>{
+    let mut continuation_diagnostic = ContinuationLog::default();
     let completed_bytes = c.actual_bytes;
     let partial_body = c.content_length.is_some_and(|total| total > completed_bytes);
     let received = now;
@@ -3001,7 +3158,7 @@ pub(crate) fn complete_fetch(id:u64,buffer:u64,c:HttpCompletion,now:u64)->Result
         issue(&mut g, i, MediaEffectKind::Resume, now)?;
     }
     if job==Job::CandidateAudio || (job==Job::CandidateVideo && shared_media) {
-        validate_candidate(&mut g,i)?;
+        validate_candidate(&mut g, i, &mut continuation_diagnostic)?;
         issue(&mut g,i,MediaEffectKind::InstallContinuation,now)?;
     }
     state_mut(&mut g,i)?.reaccount();g.check_metadata(i,0,0)?;
@@ -3140,7 +3297,9 @@ fn extent(u:&Unit)->Result<(RationalTime,RationalTime),CoreError>{
     }
     Ok((first.ok_or(CoreError::InvalidTime)?,end.ok_or(CoreError::InvalidTime)?))
 }
-fn validate_candidate(g:&mut ledger::Ledger,i:usize)->Result<(),CoreError>{
+fn validate_candidate(g: &mut ledger::Ledger, i: usize, diagnostic: &mut ContinuationLog) -> Result<(), CoreError> {
+    let mut check = "held_context";
+    let mut failed_track = None;
     let result=(||{
         let m=state(g,i)?;let source=r(g,i)?;let t=source.target.ok_or(CoreError::InvalidState)?;
         let prev_rev=source.source_revision.saturating_sub(1).max(1);
@@ -3150,32 +3309,67 @@ fn validate_candidate(g:&mut ledger::Ledger,i:usize)->Result<(),CoreError>{
         let splice = !muxed_hls(m) && source.old_rows.iter().zip(&source.candidate_rows)
             .any(|(a,b)| a.as_ref().zip(b.as_ref()).is_some_and(|(old,new)|
                 old.discontinuity != new.discontinuity || !old.same_initialization(new)));
+        check = "held_splice_compatibility";
         if splice && !split_change(source, &source.candidate_rows)? { return Err(CoreError::InvalidTime); }
         let max_jitter = RationalTime { ticks: if splice { 50 } else { 300 }, scale: 1000, epoch: 0 };
         for kind in [MediaKind::Video,MediaKind::Audio] {
+            failed_track = Some(kind);
+            check = "held_track_presence";
             let old=m.units.iter().rev().find(|u|u.init.kind==kind&&u.binding.playlist_revision==prev_rev).ok_or(CoreError::InvalidIdentity)?;
             let new=m.units.iter().rev().find(|u|u.init.kind==kind&&u.binding.playlist_revision==next_rev).ok_or(CoreError::InvalidIdentity)?;
-            if old.init.digest!=new.init.digest||old.init.configuration_digest!=new.init.configuration_digest
-                || (splice && kind == MediaKind::Video && !new.parsed.samples.first().is_some_and(|s| s.independent))
-                || (old.binding.dsn != new.binding.dsn && !((splice || muxed_hls(m) || split_ts_hls(m))
-                    && old.binding.dsn.checked_add(1) == Some(new.binding.dsn)
-                    && schedule::is_next_sequence(old.binding.msn, new.binding.msn))) {
+            check = "held_track_decoder_configuration";
+            if old.init.digest != new.init.digest || old.init.configuration_digest != new.init.configuration_digest {
                 return Err(CoreError::InvalidTime);
             }
+            check = "held_video_not_independent";
+            if splice && kind == MediaKind::Video && !new.parsed.samples.first().is_some_and(|s| s.independent) {
+                return Err(CoreError::InvalidTime);
+            }
+            check = "held_track_discontinuity_sequence";
+            if old.binding.dsn != new.binding.dsn && !((splice || muxed_hls(m) || split_ts_hls(m))
+                && old.binding.dsn.checked_add(1) == Some(new.binding.dsn)
+                && schedule::is_next_sequence(old.binding.msn, new.binding.msn)) {
+                return Err(CoreError::InvalidTime);
+            }
+            check = "held_track_extent";
             let (of,ot)=extent(old)?;let (nf,nt)=extent(new)?;
             let gap=if compare_time(nf,ot)? >= 0 { crate::time::subtract(nf,ot)? } else { crate::time::subtract(ot,nf)? };
-            if compare_time(gap,max_jitter)? > 0 || compare_time(t,of)? < 0 || compare_time(t,nt)? >= 0 || compare_time(nt,ot)? <= 0 {
+            check = "held_track_boundary_skew";
+            if compare_time(gap,max_jitter)? > 0 { return Err(CoreError::InvalidTime); }
+            check = "held_track_target_coverage";
+            if compare_time(t,of)? < 0 || compare_time(t,nt)? >= 0 || compare_time(nt,ot)? <= 0 {
                 return Err(CoreError::InvalidTime);
             }
+            check = "held_decoded_output_coverage";
             let (accepted_from,accepted_end)=startup::output_coverage(m,kind).ok_or(CoreError::InvalidState)?;
             let accepted_from=map_programme(mapping.origin_programme,accepted_from)?;
             let accepted_end=map_programme(mapping.origin_programme,accepted_end)?;
-            if compare_time(accepted_from,t)? > 0||compare_time(accepted_end,ot)? < 0{return Err(CoreError::InvalidState);}
+            let tail_gap = if compare_time(ot, accepted_end)? > 0 {
+                crate::time::subtract(ot, accepted_end)?
+            } else {
+                RationalTime { ticks: 0, scale: 1000, epoch: 0 }
+            };
+            if compare_time(accepted_from,t)? > 0
+                || compare_time(accepted_end,t)? < 0
+                || compare_time(tail_gap,max_jitter)? > 0
+            {
+                return Err(CoreError::InvalidState);
+            }
             if kind==MediaKind::Video{boundary=Some(crate::time::subtract(nf,mapping.origin_programme)?);}
         }
         Ok(boundary)
     })();
-    match result {Ok(boundary)=>{rm(g,i)?.boundary=boundary;Ok(())},Err(e)=>{reject(g,i,MediaRecoveryReject::NoCommonProgrammeCoverage)?;g.scope_mut(i).revoke(Some(e));Err(e)}}
+    match result {
+        Ok(boundary) => { rm(g,i)?.boundary=boundary; Ok(()) }
+        Err(error) => {
+            if let (Ok(m), Ok(source)) = (state(g, i), r(g, i)) {
+                diagnostic.held(check, failed_track, m, source);
+            }
+            reject(g,i,MediaRecoveryReject::NoCommonProgrammeCoverage)?;
+            g.scope_mut(i).revoke(Some(error));
+            Err(error)
+        }
+    }
 }
 // Read existing custody only. No sample loan, output fact or credit is created.
 fn audio_reserve_available(
@@ -3260,21 +3454,27 @@ fn ts_resume_ready(held: RationalTime, boundary: RationalTime,
         && compare_time(video.0, audio.1)? < 0)
 }
 
-fn can_resume(g: &ledger::Ledger, i: usize, fact: &MediaPlatformFact) -> Result<bool, CoreError> {
+// A reason is returned only for a failed readiness check; polling need not log it.
+fn resume_blocker(g: &ledger::Ledger, i: usize, fact: &MediaPlatformFact)
+    -> Result<Option<(&'static str, Option<MediaKind>)>, CoreError>
+{
     let m = state(g, i)?;
     let source = r(g, i)?;
     let h = source.held.ok_or(CoreError::InvalidState)?;
     if muxed_hls(m) {
         if !source.installed || fact.configuring || !fact.rate_is_zero
-            || compare_time(fact.clock, h)? != 0 { return Ok(false); }
+            || compare_time(fact.clock, h)? != 0 { return Ok(Some(("resume_renderer_state", None))); }
         // A paused sample-buffer renderer may stop accepting after just a few
         // frames. Require real new output on both tracks, not a full segment.
         let boundary = source.boundary.ok_or(CoreError::InvalidState)?;
         let (v, a) = candidate_outputs(m);
-        if v == 0 || a == 0 { return Ok(false); }
-        let Some(video) = startup::output_coverage(m, MediaKind::Video) else { return Ok(false); };
-        let Some(audio) = startup::output_coverage(m, MediaKind::Audio) else { return Ok(false); };
-        return ts_resume_ready(h, boundary, video, audio);
+        if v == 0 { return Ok(Some(("resume_no_candidate_output", Some(MediaKind::Video)))); }
+        if a == 0 { return Ok(Some(("resume_no_candidate_output", Some(MediaKind::Audio)))); }
+        let Some(video) = startup::output_coverage(m, MediaKind::Video)
+            else { return Ok(Some(("resume_no_decoded_output", Some(MediaKind::Video)))); };
+        let Some(audio) = startup::output_coverage(m, MediaKind::Audio)
+            else { return Ok(Some(("resume_no_decoded_output", Some(MediaKind::Audio)))); };
+        return Ok((!ts_resume_ready(h, boundary, video, audio)?).then_some(("resume_ts_pair_coverage", None)));
     }
     let five_sec = map_programme(h, RationalTime { ticks: 5, scale: 1, epoch: 0 })?;
     let end = if let Some(mapping) = m.startup.mapping.as_ref() {
@@ -3301,27 +3501,27 @@ fn can_resume(g: &ledger::Ledger, i: usize, fact: &MediaPlatformFact) -> Result<
         five_sec
     };
     if !source.installed { return Err(CoreError::InvalidState); }
-    if fact.configuring || !fact.rate_is_zero || compare_time(fact.clock, h)? != 0 { return Ok(false); }
+    if fact.configuring || !fact.rate_is_zero || compare_time(fact.clock, h)? != 0 { return Ok(Some(("resume_renderer_state", None))); }
 
     // Keep the video gate on real decoded/backend output, not encoded supply.
     let small_gap = RationalTime { ticks: 3, scale: 10, epoch: 0 };
     let Some((video_from, video_through)) = startup::output_coverage(m, MediaKind::Video)
-        else { return Ok(false); };
+        else { return Ok(Some(("resume_no_decoded_output", Some(MediaKind::Video)))); };
     let video_starts_near_h = compare_time(video_from, h)? <= 0
         || crate::time::subtract(video_from, h)
             .is_ok_and(|gap| compare_time(gap, small_gap).unwrap_or(1) <= 0);
     if !video_starts_near_h || compare_time(video_through, end)? < 0 {
-        return Ok(false);
+        return Ok(Some(("resume_decoded_output_coverage", Some(MediaKind::Video))));
     }
     let Some((audio_from, mut through)) = startup::output_coverage(m, MediaKind::Audio)
-        else { return Ok(false); };
+        else { return Ok(Some(("resume_no_decoded_output", Some(MediaKind::Audio)))); };
     let audio_starts_near_h = compare_time(audio_from, h)? <= 0
         || crate::time::subtract(audio_from, h)
             .is_ok_and(|gap| compare_time(gap, small_gap).unwrap_or(1) <= 0);
     if !audio_starts_near_h || compare_time(through, h)? <= 0 {
-        return Ok(false);
+        return Ok(Some(("resume_decoded_output_coverage", Some(MediaKind::Audio))));
     }
-    if compare_time(through, end)? >= 0 { return Ok(true); }
+    if compare_time(through, end)? >= 0 { return Ok(None); }
 
     // Audio tokens retain publication/decode order in this zero-B domain.
     // Extend the real accepted prefix using owned, ready-to-submit AAC only.
@@ -3334,13 +3534,13 @@ fn can_resume(g: &ledger::Ledger, i: usize, fact: &MediaPlatformFact) -> Result<
         if compare_time(sample_end, through)? <= 0 { continue; }
         if compare_time(timing.pts, through)? > 0 {
             let gap = crate::time::subtract(timing.pts, through)?;
-            if compare_time(gap, RationalTime { ticks: 3, scale: 10, epoch: 0 })? > 0 { return Ok(false); }
+            if compare_time(gap, RationalTime { ticks: 3, scale: 10, epoch: 0 })? > 0 { return Ok(Some(("resume_audio_reserve_gap", Some(MediaKind::Audio)))); }
         }
-        if !audio_reserve_available(g, i, m, source, unit, token, fact)? { return Ok(false); }
+        if !audio_reserve_available(g, i, m, source, unit, token, fact)? { return Ok(Some(("resume_audio_reserve_unavailable", Some(MediaKind::Audio)))); }
         through = sample_end;
-        if compare_time(through, end)? >= 0 { return Ok(true); }
+        if compare_time(through, end)? >= 0 { return Ok(None); }
     }
-    Ok(false)
+    Ok(Some(("resume_audio_reserve_short", Some(MediaKind::Audio))))
 }
 fn evict_prior_units(g: &mut ledger::Ledger, i: usize, keep_rev: u64) -> Vec<crate::handles::Entry> {
     let evict_pairs: Vec<(u64, u64)> = {
@@ -3382,22 +3582,46 @@ fn evict_prior_units(g: &mut ledger::Ledger, i: usize, keep_rev: u64) -> Vec<cra
 fn evict_drained_ts_units(g: &mut ledger::Ledger, i: usize) -> Vec<crate::handles::Entry> {
     let evict_pairs: Vec<(u64, u64)> = {
         let Ok(m) = state(g, i) else { return Vec::new(); };
+        if m.units.len() <= 2 { return Vec::new(); }
         let newest_video = m.units.iter().rev().find(|u| u.init.kind == MediaKind::Video).map(|u| u.id).unwrap_or(0);
         let newest_audio = m.units.iter().rev().find(|u| u.init.kind == MediaKind::Audio).map(|u| u.id).unwrap_or(0);
-        let clock_prog = m.recovery.as_ref().and_then(|r| r.fact.as_ref()).and_then(|fact| {
-            let origin = m.startup.mapping.as_ref()?.origin_programme;
-            let now_prog = map_programme(origin, fact.clock).ok()?;
-            crate::time::subtract(now_prog, RationalTime { ticks: 5, scale: 1, epoch: 0 }).ok()
-        });
+        // Single O(T) pass to classify each unit's token readiness before ever touching sample extents.
+        // Bit 0: has any non-returned/leased token; Bit 1: has any returned-but-unsettled token.
+        let mut flags: std::collections::HashMap<u64, u8> = std::collections::HashMap::with_capacity(m.units.len());
+        let mut unit_kind: std::collections::HashMap<u64, MediaKind> = std::collections::HashMap::with_capacity(m.units.len());
+        for u in &m.units {
+            if u.id != newest_video && u.id != newest_audio {
+                unit_kind.insert(u.id, u.init.kind);
+            }
+        }
+        for t in &m.tokens {
+            let Some(&kind) = unit_kind.get(&t.unit) else { continue; };
+            let entry = flags.entry(t.unit).or_insert(0);
+            if t.state != TokenState::Returned || t.lease.is_some() {
+                *entry |= 1;
+            } else if (*entry & 1) == 0 {
+                let required_bit = if kind == MediaKind::Video { 2 } else { 4 };
+                if (t.output_bits & required_bit) == 0 && !t.output_settled(kind) {
+                    *entry |= 2;
+                }
+            }
+        }
+        let mut clock_prog: Option<Option<RationalTime>> = None;
         m.units.iter()
             .filter(|u| u.id != newest_video && u.id != newest_audio)
             .filter(|u| {
-                let required_bit = if u.init.kind == MediaKind::Video { 2 } else { 4 };
-                let long_past = clock_prog.is_some_and(|cutoff| {
-                    extent(u).is_ok_and(|(_, end)| compare_time(end, cutoff).unwrap_or(1) < 0)
+                let f = flags.get(&u.id).copied().unwrap_or(0);
+                if (f & 1) != 0 { return false; }
+                if (f & 2) == 0 { return true; }
+                // Only compute sample extent in the rare case of returned-but-unsettled tokens.
+                let cutoff = *clock_prog.get_or_insert_with(|| {
+                    m.recovery.as_ref().and_then(|r| r.fact.as_ref()).and_then(|fact| {
+                        let origin = m.startup.mapping.as_ref()?.origin_programme;
+                        let now_prog = map_programme(origin, fact.clock).ok()?;
+                        crate::time::subtract(now_prog, RationalTime { ticks: 5, scale: 1, epoch: 0 }).ok()
+                    })
                 });
-                m.tokens.iter().filter(|t| t.unit == u.id)
-                    .all(|t| t.state == TokenState::Returned && t.lease.is_none() && (long_past || (t.output_bits & required_bit) != 0 || t.output_settled(u.init.kind)))
+                cutoff.is_some_and(|c| extent(u).is_ok_and(|(_, end)| compare_time(end, c).unwrap_or(1) < 0))
             })
             .map(|u| (u.id, u.lease))
             .collect()
@@ -3411,9 +3635,11 @@ fn evict_drained_ts_units(g: &mut ledger::Ledger, i: usize) -> Vec<crate::handle
             }
         }
     }
+    let evicted_ids: std::collections::HashSet<_> =
+        evict_pairs.iter().map(|&(id, _)| id).collect();
     if let Ok(m) = state_mut(g, i) {
-        m.tokens.retain(|t| !evict_pairs.iter().any(|&(uid, _)| uid == t.unit));
-        m.units.retain(|u| !evict_pairs.iter().any(|&(uid, _)| uid == u.id));
+        m.tokens.retain(|t| !evicted_ids.contains(&t.unit));
+        m.units.retain(|u| !evicted_ids.contains(&u.id));
         m.reaccount();
     }
     entries
@@ -3475,7 +3701,7 @@ pub(crate) fn advance_media(id:u64,event:MediaControlEvent,now:u64)->Result<Medi
                 && r(&g,i)?.next_job.is_none() && can_hold(state(&g,i)?,&fact)? {
                 issue(&mut g,i,MediaEffectKind::Hold,now)?;
             }
-            if phase==MediaRecoveryPhase::PublishingHeld&&can_resume(&g,i,&fact)?{issue(&mut g,i,MediaEffectKind::Resume,now)?;}
+            if phase==MediaRecoveryPhase::PublishingHeld&&resume_blocker(&g,i,&fact)?.is_none(){issue(&mut g,i,MediaEffectKind::Resume,now)?;}
             if phase==MediaRecoveryPhase::Resumed&&fact.rate_is_one {
                 let boundary=r(&g,i)?.boundary.ok_or(CoreError::InvalidState)?;
                 let (v,a)=candidate_outputs(state(&g,i)?);
@@ -3522,6 +3748,7 @@ pub(crate) fn advance_media(id:u64,event:MediaControlEvent,now:u64)->Result<Medi
     advance_locked(&mut g,i,now)
 }
 pub(crate) fn claim_effect(id:u64,command:MediaEffectCommand,fact:MediaPlatformFact,now:u64)->Result<MediaAdvance,CoreError>{
+    let mut continuation_diagnostic = ContinuationLog::default();
     let mut g=ledger::lock(false)?;let i=g.index(id)?;let now=g.admission(i,now)?;valid_fact(state(&g,i)?,&fact)?;
     let effect=r(&g,i)?.effect.as_ref().ok_or(CoreError::StaleAck)?;
     if effect.command!=command||effect.claimed{return Err(CoreError::StaleAck);}
@@ -3544,9 +3771,15 @@ pub(crate) fn claim_effect(id:u64,command:MediaEffectCommand,fact:MediaPlatformF
         let mut out=advance_locked(&mut g,i,resumed_now)?;out.rejected=Some(MediaRecoveryReject::SupplyRestored);return Ok(out);
     }
     if command.kind!=MediaEffectKind::Hold&&(!fact.rate_is_zero||r(&g,i)?.held.is_none_or(|h|compare_time(fact.clock,h).unwrap_or(1)!=0)){return Err(CoreError::InvalidTime);}
-    if command.kind == MediaEffectKind::Resume && !r(&g,i)?.resume_final_tail && !can_resume(&g, i, &fact)? {
+    let blocked_resume = if command.kind == MediaEffectKind::Resume && !r(&g,i)?.resume_final_tail {
+        resume_blocker(&g, i, &fact)?
+    } else {
+        None
+    };
+    if let Some((check, track)) = blocked_resume {
         // Only an unclaimed command reaches here. A legal transfer gap must
         // not turn into Host failure or keep reissuing this same command.
+        continuation_diagnostic.held(check, track, state(&g, i)?, r(&g, i)?);
         let source = rm(&mut g, i)?;
         source.effect = None;
         source.phase = MediaRecoveryPhase::PublishingHeld;
@@ -3708,6 +3941,31 @@ mod m3_deadline_tests {
     }
 
     #[test]
+    fn clear_audio_map_transition_requires_a_new_declared_initialization() {
+        let (mut source, _, mut old, _) = quality_observation_case();
+        old.initialization_url = "https://quality.invalid/audio/init-a.mp4".into();
+        let mut next = old.clone();
+        next.sequence += 1;
+        source.follow = Some(hls_follow::Follow::default());
+        source.old_rows[1] = Some(old);
+        source.continuous_rows[1] = Some(next.clone());
+        assert!(!changes_clear_audio_map(&source));
+
+        next.initialization_url = "https://quality.invalid/audio/init-b.mp4".into();
+        source.continuous_rows[1] = Some(next.clone());
+        assert!(changes_clear_audio_map(&source));
+
+        next.key_uri = Some("https://quality.invalid/key".into());
+        source.continuous_rows[1] = Some(next.clone());
+        assert!(!changes_clear_audio_map(&source));
+
+        next.key_uri = None;
+        next.sequence += 1;
+        source.continuous_rows[1] = Some(next);
+        assert!(!changes_clear_audio_map(&source));
+    }
+
+    #[test]
     fn short_ts_batches_keep_time_reserve_within_the_live_epoch() {
         let (source, _, mut row, _) = quality_observation_case();
         let poll = &source.polls[0];
@@ -3758,6 +4016,20 @@ mod m3_deadline_tests {
         assert_eq!(source.ts_queue[1].programme_date_time, time(76, 1));
         splice.initialization_url = "init.mp4".into();
         assert!(!adjacent_ts(&old, &splice));
+
+        // Multi-discontinuity SSAI splice and live-edge jump across discontinuity.
+        let mut double_dsn = old.clone();
+        double_dsn.sequence += 1;
+        double_dsn.discontinuity += 2;
+        assert!(adjacent_ts(&old, &double_dsn));
+
+        let mut live_jump = old.clone();
+        live_jump.sequence += 5;
+        live_jump.discontinuity += 2;
+        live_jump.end_list = false;
+        assert!(live_ts_discontinuity(&old, &live_jump));
+        live_jump.end_list = true;
+        assert!(!live_ts_discontinuity(&old, &live_jump));
     }
 
     #[test]
@@ -3982,7 +4254,6 @@ mod m3_deadline_tests {
     }
 
     #[test]
-#[ignore = "requires independently pinned private QA fixtures"]
     fn m3_attempt_expiry_and_completed_batch_keep_real_ownership() {
         idle();
         let assets = read_inputs();
@@ -4125,7 +4396,7 @@ mod m3_deadline_tests {
                     g.scope(i).deadline
                 };
                 let wake = f.scope.advance_media(MediaControlEvent::Wake, clock_now_ns()).unwrap();
-                if stop_owned { assert_eq!(wake.observe_at_ns, None); }
+                if stop_owned { assert!(wake.observe_at_ns.is_some_and(|deadline| deadline <= clock_now_ns() + 300_000_000)); }
                 else { assert!(wake.observe_at_ns.is_some_and(|deadline| deadline <= root)); }
             }
             let last = if late {
@@ -4137,6 +4408,7 @@ mod m3_deadline_tests {
                 let mut g = ledger::lock(true).unwrap();
                 let i = g.scopes.iter().position(|s| s.as_ref().is_some_and(|s| s.key == f.key)).unwrap();
                 rm(&mut g, i).unwrap().deadline = clock_now_ns().checked_sub(1).unwrap();
+                if late { startup::set_audio_backend_deadline(state_mut(&mut g, i).unwrap(), clock_now_ns().checked_sub(1).unwrap()); }
                 if !stop_owned { g.scope_mut(i).deadline = clock_now_ns().checked_sub(1).unwrap(); }
             }
             if let Some(fact) = last {
@@ -4148,7 +4420,8 @@ mod m3_deadline_tests {
             } else if stop_owned {
                 assert!(!f.scope.snapshot().revoked);
                 assert!(f.scope.media_member_snapshot().unwrap().recovery_logically_complete);
-                assert_eq!(f.scope.advance_media(MediaControlEvent::Wake, clock_now_ns()).unwrap().observe_at_ns, None);
+                assert!(f.scope.advance_media(MediaControlEvent::Wake, clock_now_ns()).unwrap().observe_at_ns
+                    .is_some_and(|deadline| deadline <= clock_now_ns() + 300_000_000));
             } else {
                 assert!(matches!(f.scope.advance_media(MediaControlEvent::Wake, clock_now_ns()), Err(CoreError::Expired)));
                 assert_eq!(f.scope.snapshot().first_error, Some(CoreError::Expired));
@@ -4161,10 +4434,15 @@ mod m3_deadline_tests {
 #[test]
 fn hls_rounding_requires_contiguous_samples_and_bounded_skew() {
     let us = |ticks| RationalTime { ticks, scale: 1_000_000, epoch: 0 };
-    assert!(hls_rounding_matches(us(-333), 287744, 287744));
-    assert!(hls_rounding_matches(us(1000), 287744, 287744));
-    assert!(!hls_rounding_matches(us(1001), 287744, 287744));
-    assert!(!hls_rounding_matches(us(1), 287744, 288768));
+    assert!(hls_rounding_matches(us(-333), 287744, 287744, None));
+    assert!(hls_rounding_matches(us(1000), 287744, 287744, None));
+    assert!(!hls_rounding_matches(us(1001), 287744, 287744, None));
+    assert!(!hls_rounding_matches(us(1), 287744, 288768, None));
+    let aac = Some(RationalTime { ticks: 1024, scale: 48_000, epoch: 0 });
+    assert!(hls_rounding_matches(us(10_000), 287744, 287744, aac));
+    assert!(hls_rounding_matches(us(-21_333), 287744, 287744, aac));
+    assert!(!hls_rounding_matches(us(21_334), 287744, 287744, aac));
+    assert!(!hls_rounding_matches(us(10_000), 287744, 287745, aac));
     assert!(paired_boundary_matches(us(-17000), false));
     assert!(!paired_boundary_matches(us(51000), false));
     assert!(paired_boundary_matches(us(100000), true));
@@ -4177,6 +4455,33 @@ fn split_hls_vod_pairs_overlapping_six_second_video_and_ac3_fragments() {
     let video = (ms(24_000), ms(30_000));
     let ac3 = (ms(23_936), ms(29_920));
     assert!(!paired_boundary_matches(ms(64), false));
-    assert!(paired_vod_coverage_matches(video, ac3).unwrap());
-    assert!(!paired_vod_coverage_matches(video, (ms(18_016), ms(24_000))).unwrap());
+    assert!(paired_coverage_overlaps(video, ac3).unwrap());
+    assert!(!paired_coverage_overlaps(video, (ms(18_016), ms(24_000))).unwrap());
+}
+
+#[test]
+fn split_live_fmp4_requires_bounded_skew_and_overlapping_coverage() {
+    let us = |ticks| RationalTime { ticks, scale: 1_000_000, epoch: 0 };
+    let video = (us(0), us(6_006_000));
+    assert!(paired_live_fmp4_coverage_matches(video, (us(72_200), us(6_088_200))).unwrap());
+    assert!(paired_live_fmp4_coverage_matches(video, (us(100_000), us(6_116_000))).unwrap());
+    assert!(!paired_live_fmp4_coverage_matches(video, (us(100_001), us(6_116_001))).unwrap());
+    assert!(!paired_live_fmp4_coverage_matches((us(0), us(72_200)), (us(72_200), us(100_000))).unwrap());
+}
+
+#[test]
+fn split_live_fmp4_discontinuity_allows_matched_dsn_advance_with_bounded_skew() {
+    let us = |ticks| RationalTime { ticks, scale: 1_000_000, epoch: 0 };
+    assert_eq!(live_fmp4_dsn_aligned(0, 0, 0, 0), Some(false));
+    assert_eq!(live_fmp4_dsn_aligned(0, 1, 0, 1), Some(true));
+    assert_eq!(live_fmp4_dsn_aligned(0, 1, 0, 0), Some(true));
+    assert_eq!(live_fmp4_dsn_aligned(1, 1, 0, 1), Some(true));
+    assert_eq!(live_fmp4_dsn_aligned(0, 2, 0, 0), None);
+    assert_eq!(live_fmp4_dsn_aligned(0, 1, 0, 3), None);
+    let video = (us(12_000_000), us(18_000_000));
+    assert!(paired_live_fmp4_discontinuity_matches(video, (us(12_210_000), us(18_210_000))).unwrap());
+    assert!(!paired_live_fmp4_discontinuity_matches(video, (us(12_260_000), us(18_260_000))).unwrap());
+    assert!(!paired_live_fmp4_discontinuity_matches((us(0), us(200_000)), (us(200_000), us(400_000))).unwrap());
+    assert_eq!(canonical_aac_config(&[0x11, 0x90]), canonical_aac_config(&[0x11, 0x90, 0x56, 0xe5, 0x00]));
+    assert_ne!(canonical_aac_config(&[0x11, 0x90]), canonical_aac_config(&[0x11, 0x90, 0x56, 0xe5, 0x80]));
 }

@@ -1,4 +1,4 @@
 [toolchain]
 channel = "1.95.0"
 profile = "minimal"
-targets = ["aarch64-apple-tvos", "aarch64-apple-tvos-sim", "aarch64-linux-android", "armv7-linux-androideabi"]
+targets = ["aarch64-apple-tvos", "aarch64-apple-tvos-sim"]

@@ -101,11 +101,47 @@ class TVEPlayerController(
     @Volatile var generation = 0L
         private set
     @Volatile var captionStartupMs = 0
-    internal fun releaseCaptionStartup(session: Long) {
+    @Volatile var requiresCaptionStartup = false
+    internal fun releaseCaptionStartup(session: Long, ready: Boolean) {
         lock.withLock {
-            if (session == generation && state == State.Loading) activeHost?.releaseCaptionStartup()
+            val host = activeHost ?: return
+            if (session != generation) return
+            if (state == State.Loading || (state == State.Playing && host.isInPlaceTranslationHeld)) {
+                val now = System.nanoTime()
+                displayDeadlineNs = maxOf(displayDeadlineNs ?: 0L, now + STALL_NS)
+                host.releaseCaptionStartup(ready)
+            }
         }
     }
+
+    internal fun beginInPlaceTranslationHold(maxHoldMs: Int): Boolean {
+        return lock.withLock {
+            val host = activeHost ?: return false
+            if (state != State.Playing || host.isCancelled) return false
+            val clampedMs = maxHoldMs.coerceIn(1_000, 20_000).toLong()
+            if (!host.beginInPlaceTranslationHold(clampedMs)) return false
+            val now = System.nanoTime()
+            val holdDeadline = now + clampedMs * 1_000_000L + STALL_NS
+            displayDeadlineNs = maxOf(displayDeadlineNs ?: 0L, holdDeadline)
+            displayWatch?.cancel(false)
+            watchDisplay(host, (displayDeadlineNs ?: holdDeadline) - now)
+            true
+        }
+    }
+
+    internal fun endInPlaceTranslationPreroll() {
+        lock.withLock {
+            val host = activeHost ?: return
+            if (host.isInPlaceTranslationHeld) {
+                val now = System.nanoTime()
+                displayDeadlineNs = maxOf(displayDeadlineNs ?: 0L, now + STALL_NS)
+                host.endInPlaceTranslationPreroll()
+            }
+        }
+    }
+
+    internal val isInPlaceTranslationHeld: Boolean
+        get() = activeHost?.isInPlaceTranslationHeld == true
 
     @Volatile var speechPreviewRequested = false
     @Volatile var audioPrerollMs: Int = 0
@@ -310,7 +346,8 @@ class TVEPlayerController(
             val host = TVERustMediaHost(renderer = renderer, headers = headers, generation = generation.toULong(),
                 audioPrerollMs = effectivePrerollMs, recoveringPlayback = recoveringPlayback,
                 speechPreviewRequested = speechPreviewRequested,
-                captionStartupMs = if (recoveringPlayback) 0 else captionStartupMs)
+                captionStartupMs = if (recoveringPlayback && !requiresCaptionStartup) 0 else captionStartupMs,
+                requiresCaptionStartup = requiresCaptionStartup)
             host.history = historySession?.invoke()
             historyAtNs = STABLE_PLAYBACK_RESET_NS
             activeHost = host

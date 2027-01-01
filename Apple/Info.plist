@@ -17,9 +17,9 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.0.62</string>
+	<string>1.1.0</string>
 	<key>CFBundleVersion</key>
-	<string>127</string>
+	<string>167</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -39,6 +39,6 @@
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Used to access live TV tuners and sources you add on your local network, and to receive playlists or configuration from a device on the same network.</string>
 	<key>TVEngineVersion</key>
-	<string>0.1.31 (33)</string>
+	<string>0.1.34 (36)</string>
 </dict>
 </plist>

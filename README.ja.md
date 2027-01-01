@@ -2,14 +2,12 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md) | **日本語** | [Español](README.es.md)
 
-**HulTV**（`v1.0.62`）は、**Apple TV（tvOS）** と **Android TV** 向けに作られた、シンプルで広告のない IPTV プレーヤーです。本リポジトリでは tvOS 版と Android TV 版をまとめて公開しています（32 ビット版の単独リリースは行いません）。
+**HulTV**（`v1.1.0`）は、**Apple TV（tvOS）** と **Android TV** 向けに作られた、シンプルで広告のない IPTV プレーヤーです。本リポジトリでは tvOS 版と Android TV 版をまとめて公開しています（32 ビット版の単独リリースは行いません）。
 
-> **ライセンスと免責事項**  
-> - **HulTV アプリ本体**：**[PolyForm Noncommercial License 1.0.0](LICENSE)** の下で公開されており、個人利用・学習・非営利共有は無料ですが、**商用利用は禁止**されています。  
-> - **TVEngine（再生エンジン）**：別リポジトリにて **[MIT ライセンス](Vendor/TVEngine/README.ja.md)** で公開されており、**商用利用が可能**です。  
+> **ライセンスと免責事項**
+> - **HulTV アプリ本体**：**[PolyForm Noncommercial License 1.0.0](LICENSE)** の下で公開されており、個人利用・学習・非営利共有は無料ですが、**商用利用は禁止**されています。
+> - **TVEngine（再生エンジン）**：別リポジトリにて **[MIT ライセンス](Vendor/TVEngine/LICENSE)** で公開されており、**商用利用が可能**です。
 > - **免責事項**：HulTV はローカルメディアプレーヤーおよび字幕支援ツールであり、**ライブチャンネル・プレイリスト・映像コンテンツの提供・内蔵・配信・推奨は一切行いません**。
-
-[ソースからビルド](BUILD.md)
 
 ---
 
@@ -66,5 +64,5 @@
 ## ライセンス
 
 - **HulTV アプリ本体**：[PolyForm Noncommercial License 1.0.0](LICENSE)（**非商用限定**）。
-- **TVEngine 再生エンジン**：[MIT ライセンス](Vendor/TVEngine/LICENSE)（**商用利用可**）。
+- **TVEngine 再生エンジン**：[MIT ライセンス](Vendor/TVEngine-OpenSource/LICENSE)（**商用利用可**）。
 - **サードパーティ表記**：[Licenses/THIRD-PARTY-NOTICES.txt](Licenses/THIRD-PARTY-NOTICES.txt)。

@@ -16,8 +16,7 @@ actor StartupCue {
     #endif
 
     func play(before deadline: ContinuousClock.Instant) async {
-        guard !ProcessInfo.processInfo.arguments.contains("--qa-mute-output"),
-              !Task.isCancelled, ContinuousClock.now < deadline,
+        guard !Task.isCancelled, ContinuousClock.now < deadline,
               let data = NSDataAsset(name: "StartupSound")?.data,
               let player = try? AVAudioPlayer(data: data),
               player.prepareToPlay(),

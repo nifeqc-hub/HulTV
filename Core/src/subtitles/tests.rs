@@ -918,7 +918,7 @@ fn joined_speech_never_rewrites_visible_or_invalidates_fallback() {
                 if late {
                     "他带着行李站在车站。"
                 } else {
-                    "车站有42人。"
+                    "。"
                 },
             ),
         );
@@ -1073,7 +1073,7 @@ fn translation_rejects_late_finals_and_honors_fallback() {
         let first = run(&mut t, clock(1, 2_000_000));
         assert_eq!(first["rows"], json!([]));
         assert_eq!(
-            run(&mut t, mock_reply(&first, "3 goals."))["status"],
+            run(&mut t, mock_reply(&first, "。"))["status"],
             "rejected"
         );
         let shown = run(&mut t, clock(2, 2_100_000));
@@ -1855,7 +1855,7 @@ fn eager_live_translation_runs_before_clock_and_enforces_start_window() {
 }
 
 #[test]
-fn eager_live_translation_does_not_display_a_rejected_number() {
+fn eager_live_translation_warns_without_dropping_number_mismatch() {
     let mut t = bound();
     let mut config = translate(1, "fr", "bilingual");
     config["eager"] = json!(true);
@@ -1864,16 +1864,15 @@ fn eager_live_translation_does_not_display_a_rejected_number() {
     speech["language"] = json!("en");
     speech["stage"] = json!("final");
     let request = run(&mut t, speech);
-    assert_eq!(
-        run(&mut t, mock_reply(&request, "It starts at 9."))["translation_rejection"],
-        "numbers"
-    );
+    let reply = run(&mut t, mock_reply(&request, "It starts at 9."));
+    assert_eq!(reply["status"], "queued");
+    assert_eq!(reply["translation_warning"], "numbers");
     let rows = run(&mut t, clock(1, 5_000_000))["rows"]
         .as_array()
         .unwrap()
         .clone();
-    assert_eq!(rows.len(), 1);
-    assert_eq!(rows[0]["body"], "The event starts at 7.");
+    assert_eq!(rows.len(), 2);
+    assert_eq!(rows[1]["body"], "It starts at 9.");
 }
 
 #[test]
@@ -2048,6 +2047,168 @@ fn translation_jobs_carry_up_to_two_recent_context_sentences_and_reset_on_reconf
     fresh["stage"] = json!("final");
     let after_reset = run(&mut t, fresh);
     assert!(after_reset["translation_job"].get("context").is_none());
+}
+
+#[test]
+fn caption_start_requires_the_first_sentence_even_with_concurrent_translations() {
+    let mut t = bound();
+    let mut config = translate(1, "fr", "translatedOnly");
+    config["eager"] = json!(true);
+    config["require_speech_translation"] = json!(true);
+    config["max_in_flight"] = json!(3);
+    run(&mut t, config);
+    let final_sentence = |id, onset, phrase: &str| {
+        let mut sentence = cue(id, onset, onset + 1_500_000, phrase);
+        sentence["language"] = json!("en");
+        sentence["stage"] = json!("final");
+        sentence
+    };
+    let first = run(&mut t, final_sentence(1, 900_000, "Hello everyone."));
+    let offered = run(&mut t, final_sentence(2, 3_000_000, "Welcome back."));
+    assert!(first["caption_start_ready"].is_null());
+    let later = json!({"translation_job": offered["translation_jobs"][1]});
+    let later_reply = run(&mut t, mock_reply(&later, "Bon retour."));
+    assert_eq!(later_reply["status"], "queued");
+    assert!(later_reply["caption_start_ready"].is_null());
+    let ready = run(&mut t, mock_reply(&first, "Bonjour à tous."));
+    assert_eq!(ready["caption_start_ready"], true);
+    assert_eq!(run(&mut t, clock(1, 900_000))["rows"][0]["body"], "Bonjour à tous.");
+}
+
+#[test]
+fn caption_start_accepts_final_speech_already_in_the_target_language() {
+    let mut t = bound();
+    let mut config = translate(1, "en", "translatedOnly");
+    config["eager"] = json!(true);
+    config["require_speech_translation"] = json!(true);
+    run(&mut t, config);
+    let mut sentence = cue(1, 900_000, 2_400_000, "Hello everyone.");
+    sentence["language"] = json!("en");
+    sentence["stage"] = json!("final");
+    let output = run(&mut t, sentence);
+    assert!(output["translation_job"].is_null());
+    assert_eq!(output["caption_start_ready"], true);
+}
+
+#[test]
+fn caption_start_releases_fast_stream_and_caption_progress_without_waiting_for_a_second_cue() {
+    let mut t = bound();
+    let mut config = translate(1, "en", "translatedOnly");
+    config["eager"] = json!(true);
+    run(&mut t, config);
+    let mut first = cue(1, 100_000, 1_350_000, "Welcome to the news.");
+    first["language"] = json!("en");
+    first["stage"] = json!("final");
+    run(&mut t, first);
+    let mut probe = clock(1, 0);
+    probe["running"] = json!(false);
+    probe["preroll"] = json!(true);
+    probe["startup_probe"] = json!({"elapsed_ms": 900, "audio_end_us": 1_900_000, "expects_video": true});
+    assert_eq!(run(&mut t, probe.clone())["caption_start_phase"], "caption-start-media");
+    probe["sequence"] = json!(2);
+    probe["startup_probe"]["expects_video"] = json!(false);
+    assert_eq!(run(&mut t, probe.clone())["caption_start_phase"], "ready");
+    probe["sequence"] = json!(3);
+    probe["startup_probe"] = json!({
+        "elapsed_ms": 1000, "audio_end_us": 2_000_000, "video_end_us": 800_000, "expects_video": true
+    });
+    assert_eq!(run(&mut t, probe)["caption_start_phase"], "ready");
+}
+
+#[test]
+fn caption_start_waits_for_more_coverage_when_the_pipeline_is_slower() {
+    let mut t = bound();
+    let mut config = translate(1, "en", "translatedOnly");
+    config["eager"] = json!(true);
+    run(&mut t, config);
+    let make_final = |id, onset, end, message| {
+        let mut line = cue(id, onset, end, message);
+        line["language"] = json!("en");
+        line["stage"] = json!("final");
+        line
+    };
+    let probe = |seq, elapsed, audio, video| {
+        let mut clock = clock(seq, 0);
+        clock["running"] = json!(false);
+        clock["preroll"] = json!(true);
+        clock["startup_probe"] =
+            json!({"elapsed_ms":elapsed,"audio_end_us":audio,"video_end_us":video});
+        clock
+    };
+    assert_eq!(run(&mut t, probe(1, 1100, 200_000, 200_000))["caption_start_phase"], "caption-start-media");
+    assert_eq!(run(&mut t, probe(2, 1300, 1_450_000, 350_000))["caption_start_phase"], "caption-start-recognition");
+    run(&mut t, make_final(1, 100_000, 1_650_000, "Welcome to the news."));
+    assert_eq!(run(&mut t, probe(3, 1800, 2_000_000, 350_000))["caption_start_phase"], "caption-start-unstable");
+    run(&mut t, make_final(2, 1_700_000, 3_000_000, "Here are the headlines."));
+    assert_eq!(run(&mut t, probe(4, 3050, 3_300_000, -33_000))["caption_start_phase"], "caption-start-media");
+    assert_eq!(run(&mut t, probe(5, 3100, 3_350_000, 400_000))["caption_start_phase"], "ready");
+    let stalled = run(&mut t, probe(6, 8000, 3_350_000, 400_000));
+    assert_eq!(stalled["caption_start_phase"], "caption-start-media");
+    assert_eq!(stalled["caption_start_timed_out"], true);
+}
+
+#[test]
+fn caption_start_releases_short_video_queue_with_a_buffered_translation() {
+    let mut t = bound();
+    let mut config = translate(1, "zh-Hans", "translatedOnly");
+    config["eager"] = json!(true);
+    config["require_speech_translation"] = json!(true);
+    run(&mut t, config);
+
+    let origin = 29_530_873_000_i64;
+    let mut sentence = cue(1, origin, origin + 1_600_000, "Welcome to the news.");
+    sentence["language"] = json!("en");
+    sentence["stage"] = json!("final");
+    let job = run(&mut t, sentence);
+    let mut probe = clock(1, origin);
+    probe["running"] = json!(false);
+    probe["preroll"] = json!(true);
+    probe["startup_probe"] = json!({
+        "elapsed_ms": 5_100,
+        "audio_end_us": origin + 5_050_000,
+        "video_end_us": origin + 166_667,
+        "expects_video": true
+    });
+    assert_eq!(run(&mut t, probe)["caption_start_phase"], "caption-start-unavailable");
+
+    let translated = run(&mut t, mock_reply(&job, "欢迎收看新闻。"));
+    assert_eq!(translated["caption_start_phase"], "ready");
+    assert_eq!(run(&mut t, clock(2, origin))["rows"][0]["body"], "欢迎收看新闻。");
+}
+
+#[test]
+fn caption_start_releases_silent_healthy_stream_at_deadline_instead_of_failing() {
+    let mut t = bound();
+    let mut config = translate(1, "zh-Hans", "translatedOnly");
+    config["eager"] = json!(true);
+    config["require_speech_translation"] = json!(true);
+    run(&mut t, config);
+    let mut probe = clock(1, 0);
+    probe["running"] = json!(false);
+    probe["preroll"] = json!(true);
+    probe["startup_probe"] = json!({"elapsed_ms": 8000, "audio_end_us": 7_800_000, "video_end_us": 600_000, "expects_video": true});
+    let reply = run(&mut t, probe);
+    assert_eq!(reply["caption_start_phase"], "ready");
+    assert!(reply["caption_start_timed_out"].is_null());
+}
+
+#[test]
+fn caption_start_releases_live_stream_when_translation_caught_up_before_speaker_pause() {
+    let mut t = bound();
+    let mut config = translate(1, "en", "translatedOnly");
+    config["eager"] = json!(true);
+    run(&mut t, config);
+    let mut first = cue(1, 100_000, 1_500_000, "Welcome back.");
+    first["language"] = json!("en");
+    first["stage"] = json!("final");
+    run(&mut t, first);
+    let mut probe = clock(1, 0);
+    probe["running"] = json!(false);
+    probe["preroll"] = json!(true);
+    probe["startup_probe"] = json!({"elapsed_ms": 5100, "audio_end_us": 5_050_000, "video_end_us": 500_000, "expects_video": true});
+    let reply = run(&mut t, probe);
+    assert_eq!(reply["caption_start_phase"], "ready");
+    assert!(reply["caption_start_timed_out"].is_null());
 }
 
 #[test]
@@ -2336,7 +2497,6 @@ fn speech_drop_diagnostics_are_per_request_and_exclude_text_and_tracks() {
 #[test]
 fn caption_feedback_preserves_rejection_reason_and_cue_identity() {
     for (output, reason) in [
-        ("今年入学的是两名学生。", "numbers"),
         ("今年は学生が3人です。", "copied_source"),
         ("。", "invalid_text"),
         ("，今年入学的是3名学生。", "layout"),
@@ -2350,6 +2510,11 @@ fn caption_feedback_preserves_rejection_reason_and_cue_identity() {
         assert_eq!(reply["translation_rejection"], reason);
         assert!(reply["translation_job"].is_null());
     }
+    let mut t = joined_timeline(false, 1_000_000);
+    let first = run(&mut t, joined_part(1, "ja", "今年は学生が3人です。"));
+    let reply = run(&mut t, mock_reply(&first, "今年入学的是两名学生。"));
+    assert_eq!(reply["status"], "queued");
+    assert_eq!(reply["translation_warning"], "numbers");
 }
 
 #[test]
@@ -2387,13 +2552,13 @@ fn joined_speech_respects_service_budget_and_keeps_duration_cap() {
             run(&mut t, cfg);
         }
         let mut a = joined_part(1, "ja", "参加者が公園の木を");
-        a["end_us"] = json!(9_000_000);
+        a["end_us"] = json!(7_100_000);
         let mut b = joined_part(2, "ja", "力を合わせて植えました。");
-        b["start_us"] = json!(9_300_000);
+        b["start_us"] = json!(7_300_000);
         b["end_us"] = json!(if case == "long" {
-            13_500_000
+            10_800_000
         } else {
-            12_500_000
+            10_200_000
         });
         if case == "different" {
             b["speaker"] = json!(2);
@@ -2618,7 +2783,6 @@ fn graded_live_cues_cannot_trim_the_next_speakers_opening() {
 fn readonly_speech_has_a_single_budgeted_context_free_retry() {
     for case in [
         "repeat",
-        "numbers",
         "instruction",
         "too_slow",
         "no_elapsed",
@@ -2952,6 +3116,54 @@ fn joined_speech_recovers_failed_short_fragment_and_mid_clause_window_cut() {
 }
 
 #[test]
+fn forced_cut_open_holds_only_short_fragments_and_dispatches_full_clauses_immediately() {
+    let setup = || {
+        let mut t = bound();
+        let mut cfg = translate(1, "zh-Hans", "translatedOnly");
+        cfg["eager"] = json!(true);
+        cfg["semantic_hold"] = json!(true);
+        run(&mut t, cfg);
+        run(&mut t, clock(1, 1_000_000));
+        t
+    };
+
+    // Short forced-cut fragment without strong stop is still held briefly.
+    let mut t_short = setup();
+    let mut short_cue = joined_part(1, "en", "We talked about the plan");
+    short_cue["continues"] = json!(true);
+    short_cue["pause_ms"] = json!(0);
+    short_cue["end_us"] = json!(6_500_000);
+    let short_res = run(&mut t_short, short_cue);
+    assert!(short_res["translation_job"].is_null());
+    assert_eq!(short_res["semantic_decision"]["action"], "hold");
+    assert_eq!(short_res["semantic_decision"]["reason"], "forced_cut_open");
+
+    // Full-length forced-cut clause without a grammatical connector dispatches immediately.
+    let mut t_long = setup();
+    let mut long_cue = joined_part(
+        1,
+        "en",
+        "We talked about the schedule for the entire upcoming weekend broadcast",
+    );
+    long_cue["continues"] = json!(true);
+    long_cue["pause_ms"] = json!(0);
+    long_cue["end_us"] = json!(7_500_000);
+    let long_res = run(&mut t_long, long_cue);
+    assert!(long_res["translation_job"].is_object());
+    assert!(long_res["semantic_decision"].is_null());
+
+    // Acoustic pause >= 250ms without a grammatical connector dispatches immediately.
+    let mut t_pause = setup();
+    let mut paused_cue = joined_part(1, "en", "We talked about the plan");
+    paused_cue["continues"] = json!(true);
+    paused_cue["pause_ms"] = json!(300);
+    paused_cue["end_us"] = json!(6_500_000);
+    let pause_res = run(&mut t_pause, paused_cue);
+    assert!(pause_res["translation_job"].is_object());
+    assert!(pause_res["semantic_decision"].is_null());
+}
+
+#[test]
 fn semantic_hold_buffers_incomplete_clauses_merges_and_releases_on_deadline() {
     let setup = |target: &str| {
         let mut t = bound();
@@ -3142,8 +3354,8 @@ fn semantic_hold_buffers_incomplete_clauses_merges_and_releases_on_deadline() {
         "fallback retry tickets {retry_tickets:?} must exceed highest dispatched {highest_dispatched}"
     );
 
-    // 7. P2 #4: Two merged windows that still form an incomplete fragment stay held
-    // within the first cue's deadline instead of dispatching immediately.
+    // 7. Merged two-cue pairs dispatch immediately without a secondary hold so long
+    // merged sentences never consume the remaining headroom before audio onset.
     let mut t_two = setup("zh-Hans");
     let mut w1 = joined_part(1, "en", "Styles could lag behind by");
     w1["start_us"] = json!(8_000_000);
@@ -3153,8 +3365,21 @@ fn semantic_hold_buffers_incomplete_clauses_merges_and_releases_on_deadline() {
     w2["start_us"] = json!(9_000_000);
     w2["end_us"] = json!(10_000_000);
     let w2_res = run(&mut t_two, w2);
-    assert_eq!(w2_res["semantic_decision"]["action"], "merged_hold");
-    assert!(w2_res["translation_job"].is_null());
+    assert_eq!(w2_res["semantic_decision"]["action"], "merged");
+    assert_eq!(w2_res["translation_job"]["text"], "Styles could lag behind by 25 to");
+
+    // 7b. Long single cues (>= 90 Latin chars) are never held for merging.
+    let mut t_long = setup("zh-Hans");
+    let mut long_es = joined_part(
+        1,
+        "es",
+        "En las proximas horas esperamos cambios importantes en las temperaturas y viento fuerte en toda la costa",
+    );
+    long_es["start_us"] = json!(8_000_000);
+    long_es["end_us"] = json!(12_000_000);
+    let long_res = run(&mut t_long, long_es);
+    assert!(long_res["semantic_decision"].is_null());
+    assert!(long_res["translation_job"]["ticket"].is_u64());
 
     // 8. P2 #5: Auto-language Latin text (e.g. Spanish) is NOT misclassified as English.
     let mut t_auto = setup("zh-Hans");
@@ -3392,4 +3617,107 @@ fn concurrent_eager_translation_offers_multiple_jobs_and_accepts_out_of_order_re
         run(&mut t, clock(2, 5_500_000))["rows"][0]["body"],
         "Comment allez-vous?"
     );
+}
+
+#[test]
+fn caption_start_skips_terminally_rejected_first_cue_when_second_is_ready() {
+    let mut t = bound();
+    let mut config = translate(1, "zh-Hans", "translatedOnly");
+    config["eager"] = json!(true);
+    config["require_speech_translation"] = json!(true);
+    config["max_in_flight"] = json!(2);
+    run(&mut t, config);
+
+    let mut first = timed_line(1, 1_000_000, 3_000_000, "\u{4eca}\u{5e74}\u{306f}\u{5b66}\u{751f}\u{304c}3\u{4eba}\u{3067}\u{3059}\u{3002}");
+    first["language"] = json!("ja");
+    let first_reply = run(&mut t, first);
+    let mut second = timed_line(2, 3_100_000, 5_200_000, "\u{516c}\u{5712}\u{306f}\u{660e}\u{65e5}\u{306e}\u{671d}\u{306b}\u{958b}\u{304d}\u{307e}\u{3059}\u{3002}");
+    second["language"] = json!("ja");
+    let second_reply = run(&mut t, second);
+
+    let probe = json!({
+        "action": "clock",
+        "binding": B,
+        "sequence": 1,
+        "running": false,
+        "preroll": true,
+        "position_us": 1_000_000,
+        "startup_probe": {
+            "elapsed_ms": 3000,
+            "audio_end_us": 5_500_000,
+            "video_end_us": 3_000_000,
+            "expects_video": true
+        }
+    });
+    assert_eq!(run(&mut t, probe.clone())["caption_start_phase"], "caption-start-unavailable");
+
+    // First cue is terminally rejected (copied source), second cue succeeds.
+    let rej = run(&mut t, mock_reply(&first_reply, "\u{4eca}\u{5e74}\u{306f}\u{5b66}\u{751f}\u{304c}3\u{4eba}\u{3067}\u{3059}\u{3002}"));
+    assert_eq!(rej["status"], "rejected");
+    assert_eq!(rej["translation_rejection"], "copied_source");
+
+    let t2 = second_reply["translation_jobs"][1]["ticket"].as_u64().unwrap();
+    let ok = run(
+        &mut t,
+        json!({
+            "action": "translated",
+            "generation": 1,
+            "ticket": t2,
+            "complete": true,
+            "text": "\u{516c}\u{56ed}\u{660e}\u{65e9}\u{5f00}\u{653e}\u{3002}"
+        }),
+    );
+    assert_eq!(ok["status"], "queued");
+    assert_eq!(ok["caption_start_ready"], true);
+    assert_eq!(ok["caption_start_phase"], "ready");
+}
+
+#[test]
+fn preview_speech_reveals_up_to_200ms_early_without_cutting_previous_cue() {
+    let mut t = bound();
+    let mut c1 = cue(1, 2_000_000, 3_500_000, "First sentence ready early.");
+    c1["stage"] = json!("final");
+    c1["language"] = json!("en");
+    c1["readable_preview"] = json!(true);
+    let mut c2 = cue(2, 3_600_000, 4_800_000, "Second sentence after 100ms gap.");
+    c2["stage"] = json!("final");
+    c2["language"] = json!("en");
+    c2["readable_preview"] = json!(true);
+    let mut c3 = cue(3, 4_800_000, 5_800_000, "Third sentence back to back.");
+    c3["stage"] = json!("final");
+    c3["language"] = json!("en");
+    c3["readable_preview"] = json!(true);
+
+    assert_eq!(run(&mut t, c1)["status"], "ready");
+    assert_eq!(run(&mut t, c2)["status"], "ready");
+    assert_eq!(run(&mut t, c3)["status"], "ready");
+
+    // Before the 200ms lead window: nothing visible, wakes at 1_800_000.
+    let before = run(&mut t, clock(1, 1_799_000));
+    assert!(before["visible"].is_null());
+    assert_eq!(before["next_us"], 1_800_000);
+
+    // At 200ms before onset: c1 appears early, preserving acoustic speech_start_us.
+    let lead = run(&mut t, clock(2, 1_800_000));
+    assert_eq!(lead["visible"]["id"], 1);
+    assert_eq!(lead["speech_start_us"], 2_000_000);
+    assert_eq!(lead["caption_presentation_us"], 1_800_000);
+    // Next wakeup is c1's end (3_500_000), clamping c2's 200ms lead to the 100ms gap.
+    assert_eq!(lead["next_us"], 3_500_000);
+
+    // At 3_450_000 (50ms before c1 ends): c1 is still visible, never cut short by c2.
+    assert_eq!(run(&mut t, clock(3, 3_450_000))["visible"]["id"], 1);
+
+    // At 3_500_000 (c1 ends, 100ms before c2 onset): c2 reveals cleanly in the gap.
+    let second = run(&mut t, clock(4, 3_500_000));
+    assert_eq!(second["visible"]["id"], 2);
+    assert_eq!(second["speech_start_us"], 3_600_000);
+    assert_eq!(second["caption_presentation_us"], 3_500_000);
+    // Back-to-back c3 has 0ms gap, so it waits until 4_800_000.
+    assert_eq!(second["next_us"], 4_800_000);
+
+    assert_eq!(run(&mut t, clock(5, 4_799_000))["visible"]["id"], 2);
+    let third = run(&mut t, clock(6, 4_800_000));
+    assert_eq!(third["visible"]["id"], 3);
+    assert_eq!(third["caption_presentation_us"], 4_800_000);
 }

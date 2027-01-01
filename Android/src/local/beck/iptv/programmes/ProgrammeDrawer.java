@@ -355,9 +355,12 @@ final class ProgrammeDrawer extends LinearLayout {
             JSONObject recognition = item.optJSONObject("recognition");
             JSONObject target = recognition == null ? null : recognition.optJSONObject("target");
             String category = target == null ? "" : target.optString("category");
+            String langCode = target == null ? "" : target.optString("language");
+            String langLabel = langCode.isEmpty() ? "" : java.util.Locale.forLanguageTag(langCode).getDisplayLanguage(ui.interfaceLocale());
+            String meta = langLabel.isEmpty() ? category : (category.isEmpty() ? langLabel : category + " · " + langLabel);
             detail = text(12, 1, false);
-            detail.setText(category);
-            if (category.isEmpty()) detail.setVisibility(GONE);
+            detail.setText(meta);
+            if (meta.isEmpty()) detail.setVisibility(GONE);
             body.addView(detail);
             station = text(13, 1, false);
             JSONObject first = item.optJSONObject("default_choice");

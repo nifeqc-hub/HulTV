@@ -383,21 +383,8 @@ final class RemoteTests: XCTestCase {
         remote.press(.down)
         focused("translation.advanced")
         remote.press(.select)
-        focused("translation.delay")
-        remote.press(.select)
-        let manual = app.buttons["translation.delay.manual"]
-        if !manual.wait(for: \.hasFocus, toEqual: true, timeout: 1) {
-            focused("translation.delay.auto")
-            remote.press(.down)
-        }
-        focused("translation.delay.manual")
-        remote.press(.select)
-        XCTAssertTrue(app.buttons["translation.seconds.0"].waitForExistence(timeout: 4))
-        remote.press(.menu)
-        focused("translation.delay.manual")
-        remote.press(.menu)
-        focused("translation.delay")
-        remote.press(.down)
+        XCTAssertFalse(app.buttons["translation.delay"].exists)
+        XCTAssertFalse(app.buttons["translation.delay.manual"].exists)
         focused("translation.delay.cache")
         remote.press(.select)
         XCTAssertTrue(app.buttons["translation.cache.500"].waitForExistence(timeout: 4))

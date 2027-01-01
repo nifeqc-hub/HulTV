@@ -2,7 +2,7 @@
 
 [English](README.md) | **简体中文** | [日本語](README.ja.md) | [Español](README.es.md)
 
-**TVEngine (TVE)**（`v0.1.31`）是一款面向 **Apple TV（tvOS）** 与 **Android TV** 的跨平台电视直播播放引擎。
+**TVEngine (TVE)**（`v0.1.34`）是一款面向 **Apple TV（tvOS）** 与 **Android TV** 的跨平台电视直播播放引擎。
 
 TVEngine 采用 **[MIT 许可证](LICENSE)** 开源，**允许商业使用**。（配套的 HulTV IPTV 应用在独立仓库中以非商用协议发布。）
 

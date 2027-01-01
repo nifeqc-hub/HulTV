@@ -30,10 +30,13 @@ final class TVEPlayerController: ObservableObject {
     @Published var urlText: String = "http://127.0.0.1:18080/master.m3u8"
     @Published private(set) var state: State = .idle
     @Published private(set) var stats = TVEPlaybackStats()
+    private var latestRendererStats = TVEPlaybackStats()
+    private var lastStatsPublicationNs: UInt64 = 0
     @Published private(set) var lastTerminalSummary: String = "—"
 
     private var activeHost: TVERustMediaHost?
     var liveAudioDelay: TVELiveAudioDelay = .off
+    var requiresCaptionStartup = false
     var translationCacheBytes: UInt64 = 500 * 1024 * 1024
     private(set) var translationCacheLimitReached = false
     private var recoverySpeechDelay: UInt32?
@@ -59,6 +62,8 @@ final class TVEPlayerController: ObservableObject {
         liveAudioDelay = .off
         displayDeadlineNs = max(displayDeadlineNs, DispatchTime.now().uptimeNanoseconds + Self.stallNs)
     }
+
+    func captionStartupReady() { activeHost?.captionStartupReady() }
 
     func releaseTranslationPreroll(stabilizing: Bool) {
         activeHost?.releaseTranslationPreroll(stabilizing: stabilizing)
@@ -182,11 +187,12 @@ final class TVEPlayerController: ObservableObject {
             Task { @MainActor [weak self] in
                 guard let self, let host = self.activeHost, host.key == key, !host.isCancelled,
                       self.state == .loading || self.state == .playing,
-                      newStats.videoFrames >= self.stats.videoFrames else { return }
-                let progressed = newStats.progressCount > self.stats.progressCount
+                      newStats.videoFrames >= self.latestRendererStats.videoFrames else { return }
+                let progressed = newStats.progressCount > self.latestRendererStats.progressCount
                 let now = DispatchTime.now().uptimeNanoseconds
                 guard now < self.displayDeadlineNs else { self.expireDisplay(host); return }
-                self.stats = newStats
+                self.latestRendererStats = newStats
+                self.publishStats(newStats, now: now)
                 guard progressed, newStats.status == "playing", newStats.rate == 1,
                       newStats.outputReady, newStats.currentTimeSeconds.isFinite else { return }
                 if self.lastDisplayNs == 0 || now - self.lastDisplayNs > Self.retryRunwayNs {
@@ -207,6 +213,16 @@ final class TVEPlayerController: ObservableObject {
                 }
             }
         }
+    }
+
+    private func publishStats(_ sample: TVEPlaybackStats, now: UInt64) {
+        let steady = sample.status == "playing" && stats.status == "playing"
+            && sample.rate == 1 && stats.rate == 1 && sample.outputReady && stats.outputReady
+            && stats.progressCount > 0 && sample.audioOnly == stats.audioOnly
+            && sample.errorMessage == nil && stats.errorMessage == nil
+        if steady && now &- lastStatsPublicationNs < 500_000_000 { return }
+        lastStatsPublicationNs = now
+        stats = sample
     }
 
     func playCurrentURL() {
@@ -310,9 +326,12 @@ final class TVEPlayerController: ObservableObject {
                 liveAudioDelay = .translation(deadlineNs: clockNowNs())
             }
             let host = try TVERustMediaHost(renderer: renderer, headers: headers, generation: generation, hint: hint, liveAudioDelay: liveAudioDelay,
-                                            recoveringPlayback: recoveringPlayback, translationCacheBytes: translationCacheBytes)
+                                            recoveringPlayback: recoveringPlayback, translationCacheBytes: translationCacheBytes,
+                                            requiresCaptionStartup: requiresCaptionStartup)
             activeHost = host
-            stats = TVEPlaybackStats()
+            latestRendererStats = TVEPlaybackStats()
+            lastStatsPublicationNs = 0
+            stats = latestRendererStats
             state = .loading
             lastTerminalSummary = "—"
             watchDisplay(host)
@@ -464,6 +483,15 @@ public final class TVEnginePlayer: ObservableObject {
         set { controller.liveAudioDelay = newValue }
     }
 
+    public var requiresCaptionStartup: Bool {
+        get { controller.requiresCaptionStartup }
+        set { controller.requiresCaptionStartup = newValue }
+    }
+
+    public func captionStartupReady() {
+        controller.captionStartupReady()
+    }
+
     public var translationCacheBytes: UInt64 {
         get { controller.translationCacheBytes }
         set { controller.translationCacheBytes = newValue }
@@ -515,6 +543,15 @@ public final class TVEnginePlayer: ObservableObject {
     @discardableResult
     public func selectAudioTrack(index: Int) -> Bool { controller.selectAudioTrack(index: index) }
 
+    /// Audio channel routing: 0 = auto, 1 = stereo, 2 = left only (L->L+R), 3 = right only (R->L+R).
+    public var audioChannelMode: Int = 0 {
+        didSet {
+            let clamped = max(0, min(3, audioChannelMode))
+            if audioChannelMode != clamped { audioChannelMode = clamped }
+            controller.renderer.setAudioChannelMode(clamped)
+        }
+    }
+
     /// Synchronous, non-blocking snapshot of the active render clock for 60Hz subtitle alignment.
     public func currentRenderClock() -> TVERenderClockSnapshot {
         controller.renderer.currentRenderClock()
@@ -523,6 +560,11 @@ public final class TVEnginePlayer: ObservableObject {
     /// Best-effort snapshot of the currently displayed video pixel buffer for on-screen OCR.
     public func copyDisplayedPixelBuffer() -> CVPixelBuffer? {
         controller.renderer.copyDisplayedPixelBuffer()
+    }
+
+    /// Freezes the currently displayed video frame on the surface across an in-place restart.
+    public func holdCurrentFrame() {
+        surface.holdCurrentFrame()
     }
 
     public init() {
@@ -534,6 +576,7 @@ public final class TVEnginePlayer: ObservableObject {
             renderer.setAudioTap(self.onAudioPacket)
             renderer.setPreviewAudioTap(self.onPreviewAudioPacket)
             renderer.setCaptionTimingTap(self.onCaptionTiming)
+            renderer.setAudioChannelMode(self.audioChannelMode)
             self.surface.display(renderer.displayLayer)
         }.store(in: &observations)
         controller.$state.sink { [weak self] state in

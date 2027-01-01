@@ -98,8 +98,12 @@ impl Controller {
         let capacity = self.fast.zip(self.slow).map_or(0, |(a,b)| a.min(b));
         let low = lead.is_some_and(|v| v < (duration / 2).clamp(500_000_000, 2 * SECOND));
         let healthy_lead = lead.is_some_and(|v| v >= 3 * SECOND);
-        let urgent = (cost >= 95 && !healthy_lead) || cost >= 150 || (low && cost >= 70);
-        let weak = cost >= 80 || (cost >= 55 && capacity < current.bandwidth);
+        let ample_capacity = capacity >= current.bandwidth.saturating_mul(2);
+        let urgent = (cost >= 95 && !healthy_lead)
+            || (cost >= 150 && !(healthy_lead && ample_capacity))
+            || (low && cost >= 70);
+        let weak = (cost >= 80 && !(healthy_lead && ample_capacity))
+            || (cost >= 55 && capacity < current.bandwidth);
         self.weak = if weak { self.weak.saturating_add(1) } else { 0 };
         if now < self.retry_after { return; }
 

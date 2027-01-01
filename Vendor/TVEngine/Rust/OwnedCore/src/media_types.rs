@@ -5,7 +5,7 @@ use crate::{CoreError, Id128, RationalTime, SampleBinding, ScopeKey};
 pub enum MediaKind { Video, Audio }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
-pub enum MediaCodec { H264, Hevc, Av1, Vp9, Mpeg2, Aac, Mp2, Mp3, Ac3, Eac3, Opus }
+pub enum MediaCodec { H264, Hevc, Av1, Vp9, Mpeg2, Aac, Mp2, Mp3, Ac3, Eac3, Opus, Flac, Pcm, Dts }
 
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct MediaAuthorization {

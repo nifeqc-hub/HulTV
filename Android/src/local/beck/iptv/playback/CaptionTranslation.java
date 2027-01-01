@@ -63,7 +63,17 @@ final class CaptionTranslation {
     }
 
     boolean unavailable;
+    java.util.function.IntConsumer onServiceNotice;
+    private int lastNotifiedNotice;
+    int unavailableReasonRes() { return lastNotifiedNotice; }
     Runnable availabilityChanged = () -> {};
+    Runnable startupReady = () -> {};
+    java.util.function.Consumer<String> startupFailed = phase -> {};
+    private boolean startupFailureReported;
+    private boolean startupConfirmed;
+    private String startupFailureCode = "caption-start-media";
+    String startupFailureCode() { return startupFailureCode; }
+    boolean isStartupConfirmed() { return startupConfirmed; }
     boolean active() { return provider != null; }
     long configurationGeneration() { return generation; }
     boolean bilingual() { return layout == Layout.bilingual; }
@@ -72,7 +82,11 @@ final class CaptionTranslation {
     void disable() { if (active()) configure(null, null); }
 
     void authorize(String origin, String model, String language, Layout order) {
-        configure(language,order,true,new TranslationService(core,origin,model));
+        TranslationService service = new TranslationService(core,origin,model);
+        configure(language,order,false,service);
+        if (service.isLanEndpoint()) {
+            Core.ASYNC.execute(() -> service.warmup(language));
+        }
     }
 
     TranslationVault store(android.content.Context context) { return new TranslationVault(context,core); }
@@ -86,7 +100,7 @@ final class CaptionTranslation {
         }
         TranslationService service = TranslationService.configured(store,choice,language);
         AppLogStore.translation(false, "activate backend=" + choice.id() + " target=" + language + " layout=" + order.name());
-        configure(language,order,true,service);
+        configure(language,order,false,service);
         if (choice == TranslationService.Backend.OFFLINE) {
             jobs.execute(() -> {
                 try {
@@ -96,7 +110,10 @@ final class CaptionTranslation {
                             + (unavailable.getMessage() != null ? ":" + unavailable.getMessage() : ""));
                 }
             });
+        } else if (service.isLanEndpoint()) {
+            Core.ASYNC.execute(() -> service.warmup(language));
         }
+        RemoteAsrClient.warmupIfColdLan(store.context);
     }
 
     void configure(String target, Provider provider) {
@@ -108,6 +125,7 @@ final class CaptionTranslation {
         translatedPts = Long.MIN_VALUE;
         if (service()!=null) service().retire();
         unavailable = false;
+        lastNotifiedNotice = 0;
         this.target = provider == null ? null : target;
         this.provider = target == null ? null : provider;
         this.layout = layout;
@@ -138,6 +156,7 @@ final class CaptionTranslation {
         cancel();
         translatedPts = Long.MIN_VALUE;
         unavailable = false;
+        lastNotifiedNotice = 0;
         binding = key;
         eager = previewSpeech;
         if (provider != null) configureBinding();
@@ -149,9 +168,13 @@ final class CaptionTranslation {
     }
 
     private void configureBinding() {
+        startupConfirmed = false;
+        startupFailureReported = false;
+        startupFailureCode = "caption-start-media";
         int concurrency = maxInFlight();
         JSONObject event = fields("binding",binding,"action","translate","generation",++generation,
                 "target",target,"layout",layout.name(),"fallback",fallback,"eager",eager,
+                "require_speech_translation",eager,
                 "joined_speech",eager && service()!=null && service().joinsSpeech(),
                 "readonly_speech",eager && service()!=null && service().joinsSpeech(),
                 "semantic_hold",eager,
@@ -187,10 +210,33 @@ final class CaptionTranslation {
     // Only the clock may paint. Cue and provider replies can start work on
     // the next buffered sentence without changing the visible subtitle.
     void acceptEager(JSONObject output) {
-        if (eager && (output.has("translation_jobs") || output.has("translation_job"))) accept(output);
+        if (eager && (output.has("translation_jobs") || output.has("translation_job")
+                || output.has("caption_start_phase"))) accept(output);
+    }
+
+    void failStartup(String phase) {
+        if (startupFailureReported) return;
+        startupFailureReported = true;
+        startupFailureCode = phase;
+        startupFailed.accept(phase);
     }
 
     boolean accept(JSONObject output) {
+        if (active() && eager && !startupConfirmed && !startupFailureReported
+                && generation == output.optLong("translation_generation")
+                && output.has("caption_start_phase")) {
+            String phase = output.optString("caption_start_phase");
+            if ("ready".equals(phase)) {
+                startupConfirmed = true;
+                startupFailureCode = "caption-start-media";
+                startupReady.run();
+            } else {
+                startupFailureCode = phase;
+                if (output.optBoolean("caption_start_timed_out")) {
+                    failStartup(phase);
+                }
+            }
+        }
         if (provider == null) return !output.has("translation_generation");
         if (generation != output.optLong("translation_generation")
                 || !layout.name().equals(output.optString("translation_layout"))) return false;
@@ -312,11 +358,27 @@ final class CaptionTranslation {
         long completedAt = android.os.SystemClock.elapsedRealtime();
         long elapsedMs = completedAt - startedAt;
         if (text != null) {
+            lastNotifiedNotice = 0;
             AppLogStore.translation(false, "done ticket=" + id + " gen=" + epoch + " lang=" + srcLang + "->" + dstLang
                     + " elapsedMS=" + elapsedMs + " outChars=" + text.length());
         } else {
             AppLogStore.translation(true, "failed ticket=" + id + " gen=" + epoch + " lang=" + srcLang + "->" + dstLang
                     + " elapsedMS=" + elapsedMs + " reason=" + (failReason != null ? failReason : "unknown"));
+            if (!"display_deadline".equals(failReason)) {
+                TranslationService activeService = service();
+                TranslationService.FailureKind kind = activeService != null
+                        ? activeService.lastFailureKind() : TranslationService.FailureKind.NONE;
+                int noticeRes = switch (kind) {
+                    case AUTH -> R.string.caption_error_translation_auth;
+                    case QUOTA -> R.string.caption_error_translation_quota;
+                    case DISCONNECTED -> R.string.caption_error_translation_disconnected;
+                    case NONE -> 0;
+                };
+                if (noticeRes != 0 && noticeRes != lastNotifiedNotice) {
+                    lastNotifiedNotice = noticeRes;
+                    if (onServiceNotice != null) onServiceNotice.accept(noticeRes);
+                }
+            }
         }
         if (!"display_deadline".equals(failReason) && unavailable != (text == null)) {
             unavailable = text == null;
@@ -330,6 +392,10 @@ final class CaptionTranslation {
             JSONObject reply = request(fields("binding",key,"action","translated","generation",epoch,
                     "ticket",id,"service_ms",Math.max(0L, elapsedMs),"text",text,"complete",text != null));
             if (reply != null) {
+                String rejection = reply.optString("translation_rejection", "");
+                if (!rejection.isEmpty()) {
+                    AppLogStore.translation(true, "rejected ticket=" + id + " gen=" + epoch + " reason=" + rejection);
+                }
                 String warning = reply.optString("translation_warning", "");
                 if (!warning.isEmpty()) {
                     AppLogStore.translation(false, "warning ticket=" + id + " gen=" + epoch + " warning=" + warning);

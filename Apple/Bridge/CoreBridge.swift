@@ -220,6 +220,9 @@ struct CoreReply: Decodable {
     let translation_job: CaptionJob?
     let translation_jobs: [CaptionJob]?
     let translation_preroll_ready: Bool?
+    let caption_start_ready: Bool?
+    let caption_start_phase: String?
+    let caption_start_timed_out: Bool?
     let translation_rejection: String?
     let translation_warning: String?
     let translation_generation, translation_id: UInt64?
@@ -483,7 +486,7 @@ enum IPTVError: Error {
         case .core("invalidSource"): "Enter a source name."
         case .core("catalogUnavailable"): "Can’t load channel list"
         case .core("internalError"): "Action unavailable."
-        default: "No valid channels or incomplete M3U file."
+        default: "Action unavailable."
         }
     }
 }

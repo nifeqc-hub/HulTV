@@ -85,6 +85,8 @@ struct ProgrammeFilter {
     var recognized = false
     var curated = false
     var personalPicks = false
+    var progressiveSchedule = false
+    var previousScheduleWindow = false
     var fixtureTerms = ""
 
     var fields: [String: Any] {
@@ -94,6 +96,8 @@ struct ProgrammeFilter {
         result["language"] = language == .system ? (Bundle.main.preferredLocalizations.first ?? "en") : language.rawValue
         result["followed"] = followed
         if personalPicks { result["personalPicks"] = true }
+        if progressiveSchedule { result["progressiveSchedule"] = true }
+        if previousScheduleWindow { result["previousScheduleWindow"] = true }
         result["group"] = group
         result["category"] = category
         result["categoryRoot"] = categoryRoot
@@ -120,6 +124,7 @@ struct ProgrammeWake: Equatable {
 
 struct GuidePage: Decodable {
     let window_count: Int
+    let schedule_window: Int?
     let from: Int64
     let until: Int64
     let wake_at: Int64?
@@ -238,6 +243,19 @@ struct ProgrammeTarget: Decodable, Identifiable {
     let id: String
     let name: String
     let category: String
+    let language: String?
+
+    var localizedLanguage: String? {
+        guard let code = language, !code.isEmpty else { return nil }
+        let locale = InterfaceLanguage.presentationLocale
+        let display = locale.localizedString(forLanguageCode: code) ?? code
+        return display.isEmpty ? nil : display
+    }
+
+    var categoryWithLanguage: String {
+        guard let lang = localizedLanguage else { return category }
+        return category.isEmpty ? lang : "\(category) · \(lang)"
+    }
 }
 
 struct ProgrammeRecognition: Decodable {

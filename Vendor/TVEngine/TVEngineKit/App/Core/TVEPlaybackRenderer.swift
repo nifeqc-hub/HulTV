@@ -17,6 +17,7 @@ final class TVEPlaybackRenderer: @unchecked Sendable {
 
     private weak var activeHost: TVERustMediaHost?
     private var executor: TVERustRendererExecutor?
+    private var audioChannelMode: Int = 0
     private var generation = 0
     private var factSequence: UInt64 = 0
     private var actuationSequence: UInt64 = 0
@@ -30,6 +31,11 @@ final class TVEPlaybackRenderer: @unchecked Sendable {
     private var minimumLeadMS: Int?
     private var lateEnqueues = 0
     private var lastVideoEndTime: CMTime = .invalid
+    private var lastAudioEndTime: CMTime = .invalid
+    private var pendingPtsGaps: [(from: CMTime, to: CMTime)] = []
+    private var ptsGapObserver: Any?
+    private var bufferedVideoEnd: CMTime?
+    private var startupExpectsVideo: Bool?
     private var underrunStalled = false
     private var underrunStalledVideoFrames: UInt64 = 0
     private var underrunFirstVideoPTS: CMTime = .invalid
@@ -84,6 +90,15 @@ final class TVEPlaybackRenderer: @unchecked Sendable {
 
     var onStatsUpdate: (@Sendable (ScopeKey, TVEPlaybackStats) -> Void)?
 
+    func setAudioChannelMode(_ mode: Int) {
+        let clamped = max(0, min(3, mode))
+        queue.async { [weak self] in
+            guard let self else { return }
+            self.audioChannelMode = clamped
+            self.executor?.audioChannelMode = clamped
+        }
+    }
+
     func setAudioTap(_ handler: (@Sendable (TVEAudioTapPacket) -> Void)?) {
         clockMetaLock.withLock { audioTapHandler = handler }
     }
@@ -124,7 +139,9 @@ final class TVEPlaybackRenderer: @unchecked Sendable {
         let time = synchronizer.currentTime()
         let rate = synchronizer.rate
         let secs = time.isNumeric ? CMTimeGetSeconds(time) : 0
-        let (sid, rev, previewOrigin) = clockMetaLock.withLock { (clockSessionID, clockSourceRevision, self.previewOrigin) }
+        let (sid, rev, previewOrigin, videoEnd, expectsVideo) = clockMetaLock.withLock {
+            (clockSessionID, clockSourceRevision, self.previewOrigin, bufferedVideoEnd, startupExpectsVideo)
+        }
         return TVERenderClockSnapshot(
             sessionID: sid,
             sourceRevision: rev,
@@ -133,7 +150,9 @@ final class TVEPlaybackRenderer: @unchecked Sendable {
             rate: rate,
             isPlaying: rate > 0,
             hostUptimeNs: DispatchTime.now().uptimeNanoseconds,
-            previewOrigin: previewOrigin
+            previewOrigin: previewOrigin,
+            bufferedVideoEnd: videoEnd,
+            expectsVideo: expectsVideo
         )
     }
 
@@ -141,9 +160,14 @@ final class TVEPlaybackRenderer: @unchecked Sendable {
         generation = previousGeneration
         displayLayer.videoGravity = .resizeAspect
         synchronizer.addRenderer(displayLayer.sampleBufferRenderer)
-        audioRenderer.isMuted = ProcessInfo.processInfo.arguments.contains("--qa-mute-output")
         synchronizer.addRenderer(audioRenderer)
         synchronizer.setRate(0.0, time: .zero)
+    }
+
+    deinit {
+        if let observer = ptsGapObserver {
+            synchronizer.removeTimeObserver(observer)
+        }
     }
 
     func muteOutput() {
@@ -160,6 +184,8 @@ final class TVEPlaybackRenderer: @unchecked Sendable {
             clockMetaLock.withLock {
                 clockSessionID = UInt64(generation)
                 clockSourceRevision = 0
+                bufferedVideoEnd = nil
+                startupExpectsVideo = nil
                 resetPreviewLocked()
                 previewBinding = nil
                 previewFormats = [:]
@@ -170,6 +196,8 @@ final class TVEPlaybackRenderer: @unchecked Sendable {
             minimumLeadMS = nil
             lateEnqueues = 0
             lastVideoEndTime = .invalid
+            lastAudioEndTime = .invalid
+            clearPendingPtsGaps()
             underrunStalled = false
             underrunStalledVideoFrames = 0
             underrunFirstVideoPTS = .invalid
@@ -182,7 +210,7 @@ final class TVEPlaybackRenderer: @unchecked Sendable {
             audioSamples = 0
             displayLayer.sampleBufferRenderer.flush(removingDisplayedImage: true)
             audioRenderer.flush()
-            audioRenderer.isMuted = ProcessInfo.processInfo.arguments.contains("--qa-mute-output")
+            audioRenderer.isMuted = false
             synchronizer.setRate(0.0, time: .zero)
             emitStats(status: "loading", error: nil)
         }
@@ -199,6 +227,7 @@ final class TVEPlaybackRenderer: @unchecked Sendable {
                     throw CoreError.Revoked
                 }
                 audioOnly = !initializations.contains { $0.kind == .video }
+                clockMetaLock.withLock { startupExpectsVideo = !audioOnly }
                 let formatDesc = initializations.map { initItem in
                     initItem.kind == .video
                         ? "V:\(initItem.codec) \(initItem.width)x\(initItem.height)"
@@ -253,6 +282,7 @@ final class TVEPlaybackRenderer: @unchecked Sendable {
                     ) { [weak self] kind, info, sample in
                         self?.recordOutputOnQueue(kind: kind, info: info, sample: sample) ?? false
                     }
+                    executor?.audioChannelMode = audioChannelMode
                     installedSourceRevision = source.sourceRevision
                     clockMetaLock.withLock {
                         clockSourceRevision = source.sourceRevision
@@ -284,6 +314,7 @@ final class TVEPlaybackRenderer: @unchecked Sendable {
             guard nowTime.isNumeric else { return nil }
             underrunStalled = false
             underrunFirstVideoPTS = .invalid
+            clearPendingPtsGaps()
             translationHeld = true
             translationHoldTime = nowTime
             synchronizer.setRate(0.0, time: nowTime)
@@ -397,6 +428,7 @@ final class TVEPlaybackRenderer: @unchecked Sendable {
                     underrunFirstVideoPTS = .invalid
                     translationHeld = false
                     translationHoldTime = .invalid
+                    clearPendingPtsGaps()
                     actuationSequence += 1
                     synchronizer.setRate(0.0, time: before)
                     sequence = actuationSequence
@@ -408,8 +440,14 @@ final class TVEPlaybackRenderer: @unchecked Sendable {
                     translationHeld = false
                     translationHoldTime = .invalid
                     lastVideoEndTime = .invalid
+                    lastAudioEndTime = .invalid
+                    clearPendingPtsGaps()
                     installedSourceRevision = command.sourceRevision
-                    clockMetaLock.withLock { clockSourceRevision = command.sourceRevision; resetPreviewLocked() }
+                    clockMetaLock.withLock {
+                        clockSourceRevision = command.sourceRevision
+                        bufferedVideoEnd = nil
+                        resetPreviewLocked()
+                    }
                     sequence = 0
                     // Flush stale pre-hold queues while preserving the frozen frame so
                     // isReadyForMoreMediaData unblocks immediately for continuation frames.
@@ -421,6 +459,7 @@ final class TVEPlaybackRenderer: @unchecked Sendable {
                 case .resume:
                     underrunStalled = false
                     underrunFirstVideoPTS = .invalid
+                    clearPendingPtsGaps()
                     actuationSequence += 1
                     synchronizer.setRate(1.0, time: target)
                     sequence = actuationSequence
@@ -465,6 +504,8 @@ final class TVEPlaybackRenderer: @unchecked Sendable {
             underrunStalled = false
             underrunFirstVideoPTS = .invalid
             lastVideoEndTime = .invalid
+            lastAudioEndTime = .invalid
+            clearPendingPtsGaps()
             stopMonitoring()
             slots.setAvailabilityCallback(nil)
             displayLayer.sampleBufferRenderer.stopRequestingMediaData()
@@ -541,6 +582,7 @@ final class TVEPlaybackRenderer: @unchecked Sendable {
             let nowTime = synchronizer.currentTime()
             let lead = CMTimeGetSeconds(lastVideoEndTime) - CMTimeGetSeconds(nowTime)
             if lead.isFinite, lead <= 0.02, lead > -30, !finalInputDrained() {
+                clearPendingPtsGaps()
                 synchronizer.setRate(0.0, time: nowTime)
                 underrunStalled = true
                 underrunStalledVideoFrames = videoFrames
@@ -597,9 +639,15 @@ final class TVEPlaybackRenderer: @unchecked Sendable {
                 videoFrames += 1
                 let frameDur = (outputDuration.isValid && CMTimeGetSeconds(outputDuration) > 0)
                     ? outputDuration : CMTime(value: 1, timescale: 30)
+                if !audioOnly, lastVideoEndTime.isValid, outputPTS.isValid {
+                    schedulePtsGapIfNeeded(from: lastVideoEndTime, to: outputPTS)
+                }
                 let frameEnd = CMTimeAdd(outputPTS, frameDur)
                 if !lastVideoEndTime.isValid || CMTimeCompare(frameEnd, lastVideoEndTime) > 0 {
                     lastVideoEndTime = frameEnd
+                    if synchronizer.rate == 0 {
+                        clockMetaLock.withLock { bufferedVideoEnd = frameEnd }
+                    }
                 }
                 if underrunStalled {
                     if !underrunFirstVideoPTS.isValid, outputPTS.isValid {
@@ -622,12 +670,27 @@ final class TVEPlaybackRenderer: @unchecked Sendable {
             if kind == .audioBackendAccepted {
                 emitCaptionTiming(video: false, info: info, pts: outputPTS)
                 audioSamples += 1
+                if audioOnly, lastAudioEndTime.isValid, outputPTS.isValid {
+                    schedulePtsGapIfNeeded(from: lastAudioEndTime, to: outputPTS)
+                }
+                if outputPTS.isValid {
+                    let dur = (outputDuration.isValid && CMTimeGetSeconds(outputDuration) > 0)
+                        ? outputDuration : CMTime(value: 1024, timescale: 48_000)
+                    let audioEnd = CMTimeAdd(outputPTS, dur)
+                    if !lastAudioEndTime.isValid || CMTimeCompare(audioEnd, lastAudioEndTime) > 0 {
+                        lastAudioEndTime = audioEnd
+                    }
+                }
                 emitAudioTapIfNeeded(sample: sample, pts: outputPTS, duration: outputDuration)
             }
 
             try startIfReady(scope, binding: info.timing.binding, host: host)
             return true
         } catch {
+            if case CoreError.StaleAck = error {
+                TVEFlightRecorder.shared.record("OUTPUT", "stale-ack ignored kind=\(kind) token=\(info.packet.token)")
+                return false
+            }
             if case CoreError.InvalidTime = error {
                 let pts = sample.presentationTimeStamp
                 let duration = sample.duration
@@ -641,7 +704,8 @@ final class TVEPlaybackRenderer: @unchecked Sendable {
 
     private func startIfReady(_ scope: ContractScope, binding: MediaRendererBinding,
                               host: TVERustMediaHost) throws {
-        if let command = try scope.prepareMediaStartup(binding: binding, nowNs: clockNowNs()) {
+        if let command = try scope.prepareMediaStartup(binding: binding, nowNs: clockNowNs()),
+           host.canStartPlayback {
             let target = try tveRustCMTime(command.renderTarget)
             let targetValue = try tveRustRational(target)
             guard generation == Int(command.binding.rendererGeneration), !retirementStarted else {
@@ -765,7 +829,56 @@ final class TVEPlaybackRenderer: @unchecked Sendable {
         TVEFlightRecorder.shared.record("PRESENT", "session=\(generation) revision=\(installedSourceRevision) token=\(marker[2]) pts=\(marker[3])/\(marker[4]) observedUptimeNs=\(DispatchTime.now().uptimeNanoseconds) source=\(details)")
     }
 
+    private func clearPendingPtsGaps() {
+        pendingPtsGaps.removeAll()
+        if let observer = ptsGapObserver {
+            synchronizer.removeTimeObserver(observer)
+            ptsGapObserver = nil
+        }
+    }
+
+    private func schedulePtsGapIfNeeded(from: CMTime, to: CMTime) {
+        guard startupReceipt != nil, !retirementStarted, !underrunStalled, !translationHeld else { return }
+        let gap = CMTimeGetSeconds(to) - CMTimeGetSeconds(from)
+        guard gap.isFinite, gap > 0.35, gap < 30.0 else { return }
+        if pendingPtsGaps.count >= 16 { pendingPtsGaps.removeFirst() }
+        pendingPtsGaps.append((from: from, to: to))
+        applyOrArmNextPtsGap()
+    }
+
+    private func applyOrArmNextPtsGap() {
+        guard !retirementStarted, !underrunStalled, !translationHeld, synchronizer.rate == 1 else { return }
+        while let next = pendingPtsGaps.first {
+            let now = synchronizer.currentTime()
+            guard now.isNumeric else { return }
+            if CMTimeCompare(now, next.from) >= 0 {
+                pendingPtsGaps.removeFirst()
+                if let observer = ptsGapObserver {
+                    synchronizer.removeTimeObserver(observer)
+                    ptsGapObserver = nil
+                }
+                if CMTimeCompare(now, next.to) < 0 {
+                    let gapMS = Int(((CMTimeGetSeconds(next.to) - CMTimeGetSeconds(now)) * 1000).rounded())
+                    synchronizer.setRate(1.0, time: next.to)
+                    TVEFlightRecorder.shared.record(
+                        "SYNC",
+                        "pts-gap-skip from=\(String(format: "%.2f", CMTimeGetSeconds(next.from)))s to=\(String(format: "%.2f", CMTimeGetSeconds(next.to)))s gapMS=\(gapMS)"
+                    )
+                }
+            } else {
+                if ptsGapObserver == nil {
+                    let target = NSValue(time: next.from)
+                    ptsGapObserver = synchronizer.addBoundaryTimeObserver(forTimes: [target], queue: queue) { [weak self] in
+                        self?.applyOrArmNextPtsGap()
+                    }
+                }
+                return
+            }
+        }
+    }
+
     private func samplePresentation() {
+        applyOrArmNextPtsGap()
         guard !sampling, !retirementStarted, monitor != nil, synchronizer.rate == 1 else { return }
         let session = generation
         sampling = true
@@ -843,13 +956,11 @@ final class TVEPlaybackRenderer: @unchecked Sendable {
         let reason: String?
         if finalInputDrained() {
             reason = "final-drain"
-        } else if lead.isFinite, lead >= 0.25 {
+        } else if lead.isFinite, lead >= 0.60 {
             reason = "lead"
         } else if !videoReady {
             // Display layer queue is full while rate == 0; resume immediately to break deadlock.
             reason = "renderer-full"
-        } else if videoFrames > underrunStalledVideoFrames, hasPendingVideo, lead.isFinite, lead > 0 {
-            reason = "pending-video"
         } else {
             reason = nil
         }

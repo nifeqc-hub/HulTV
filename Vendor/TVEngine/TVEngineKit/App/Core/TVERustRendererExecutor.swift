@@ -1,3 +1,4 @@
+import AudioToolbox
 import AVFoundation
 import CoreMedia
 import Foundation
@@ -67,15 +68,28 @@ final class TVERustRendererExecutor: @unchecked Sendable {
         }
     }
 
-    private static let maxDecodeInFlight = 12
-    private static let maxPendingVideos = 12
-    private static let bFrameReorderDepth = 4
+    private static let maxDecodeInFlight = 24
+    private static let maxPendingVideos = 24
+    private static let bFrameReorderDepth = 8
 
     let binding: MediaRendererBinding
     private weak var host: TVERustMediaHost?
     private let queue: DispatchQueue
     private let videoLayer: AVSampleBufferDisplayLayer
     private let audioRenderer: AVSampleBufferAudioRenderer
+    /// 0 = auto, 1 = stereo, 2 = left channel (L->L+R), 3 = right channel (R->L+R).
+    var audioChannelMode: Int = 0 {
+        didSet {
+            if audioChannelMode == 0 && !autoStereoPcmFallback {
+                dualMonoRouter?.reset()
+            }
+        }
+    }
+    /// Engaged automatically in Auto mode (0) if AVSampleBufferAudioRenderer rejects a
+    /// multichannel/mid-stream channel-change compressed buffer, falling back to 2.0 PCM.
+    private var autoStereoPcmFallback = false
+    private var lastAudioChannelCount: UInt32 = 0
+    private var dualMonoRouter: TVEDualMonoAudioRouter?
     private let report: @Sendable (MediaOutputFactKind, TVERustMediaSampleContext, CMSampleBuffer) -> Bool
     private var formats: [MediaKind: CMFormatDescription]
     private var configurationDigests: [MediaKind: Data]
@@ -216,6 +230,12 @@ final class TVERustRendererExecutor: @unchecked Sendable {
                 return tve_owned_copy_eac3_format(sampleRate, channels)
             case .opus:
                 return tve_owned_copy_opus_format(sampleRate, channels)
+            case .flac:
+                return tve_owned_copy_flac_format(address, count, sampleRate, channels)
+            case .pcm:
+                return tve_owned_copy_pcm_format(address, count, sampleRate, channels)
+            case .dts:
+                return nil
             default:
                 return tve_owned_copy_aac_format(address, count, sampleRate, channels)
             }
@@ -369,6 +389,18 @@ final class TVERustRendererExecutor: @unchecked Sendable {
             configurationDigests[kind] = packet.binding.unit.configDigest
             initializationDigests[kind] = cached.initDigest
             knownFormats[kind] = [packet.binding.unit.configDigest: cached]
+            if kind == .audio {
+                dualMonoRouter?.reset()
+                if let asbd = CMAudioFormatDescriptionGetStreamBasicDescription(cached.format)?.pointee {
+                    if lastAudioChannelCount != 0 && asbd.mChannelsPerFrame != lastAudioChannelCount {
+                        // Mid-stream channel layout switch (e.g. 2.0 <-> 5.1 commercial break):
+                        // normalize via 2.0 stereo PCM so AVSampleBufferAudioRenderer never stalls or fails.
+                        autoStereoPcmFallback = true
+                        TVEFlightRecorder.shared.record("DECODER", "audio-channel-change \(lastAudioChannelCount)ch->\(asbd.mChannelsPerFrame)ch -> auto-stereo-pcm")
+                    }
+                    lastAudioChannelCount = asbd.mChannelsPerFrame
+                }
+            }
         }
         guard let host, !host.isCancelled, let configurationDigest = configurationDigests[kind],
               let initializationDigest = initializationDigests[kind],
@@ -627,10 +659,55 @@ final class TVERustRendererExecutor: @unchecked Sendable {
             host?.fail(error)
             return
         }
-        audioRenderer.enqueue(pending.sample)
+        if let fmt = CMSampleBufferGetFormatDescription(pending.sample),
+           let asbd = CMAudioFormatDescriptionGetStreamBasicDescription(fmt)?.pointee {
+            if lastAudioChannelCount == 0 {
+                lastAudioChannelCount = asbd.mChannelsPerFrame
+            } else if asbd.mChannelsPerFrame != lastAudioChannelCount {
+                autoStereoPcmFallback = true
+                dualMonoRouter?.reset()
+                TVEFlightRecorder.shared.record("DECODER", "audio-channel-change \(lastAudioChannelCount)ch->\(asbd.mChannelsPerFrame)ch -> auto-stereo-pcm")
+                lastAudioChannelCount = asbd.mChannelsPerFrame
+            }
+        }
+        let needsPcmRouting: Bool = {
+            if audioChannelMode == 2 || audioChannelMode == 3 { return true }
+            if audioChannelMode == 1 || autoStereoPcmFallback {
+                guard let fmt = CMSampleBufferGetFormatDescription(pending.sample),
+                      let asbd = CMAudioFormatDescriptionGetStreamBasicDescription(fmt)?.pointee else { return false }
+                return autoStereoPcmFallback || asbd.mChannelsPerFrame != 2
+            }
+            return false
+        }()
+        let effectiveMode = (audioChannelMode == 2 || audioChannelMode == 3) ? audioChannelMode : 1
+        let sampleToEnqueue: CMSampleBuffer
+        if needsPcmRouting {
+            let router = dualMonoRouter ?? TVEDualMonoAudioRouter()
+            dualMonoRouter = router
+            sampleToEnqueue = router.process(sample: pending.sample, mode: effectiveMode) ?? pending.sample
+        } else {
+            sampleToEnqueue = pending.sample
+        }
+        audioRenderer.enqueue(sampleToEnqueue)
         if audioRenderer.status == .failed {
-            TVEFlightRecorder.shared.record("DECODER", "audioRenderer failed post-enqueue err=\(audioRenderer.error.map { tveDiagnosticError($0) } ?? "nil")")
-            host?.fail(TVERendererFailure.audioOutput)
+            if !needsPcmRouting && !autoStereoPcmFallback {
+                // Auto-recover from multichannel / format-rejection audio failure by flushing
+                // and switching to 16-bit 2.0 stereo PCM downmix via AudioToolbox.
+                TVEFlightRecorder.shared.record("DECODER", "audioRenderer failed post-enqueue err=\(audioRenderer.error.map { tveDiagnosticError($0) } ?? "nil") -> auto-stereo-pcm-fallback")
+                audioRenderer.flush()
+                autoStereoPcmFallback = true
+                let router = dualMonoRouter ?? TVEDualMonoAudioRouter()
+                dualMonoRouter = router
+                if let fallbackSample = router.process(sample: pending.sample, mode: 1) {
+                    audioRenderer.enqueue(fallbackSample)
+                }
+            }
+            if audioRenderer.status == .failed {
+                TVEFlightRecorder.shared.record("DECODER", "audioRenderer failed post-enqueue err=\(audioRenderer.error.map { tveDiagnosticError($0) } ?? "nil")")
+                host?.fail(TVERendererFailure.audioOutput)
+            } else {
+                _ = report(.audioBackendAccepted, pending.info, pending.sample)
+            }
         } else {
             _ = report(.audioBackendAccepted, pending.info, pending.sample)
         }
@@ -655,6 +732,8 @@ final class TVERustRendererExecutor: @unchecked Sendable {
 
     func close(_ completion: @escaping @Sendable (TVERustCodecCloseReceipt) -> Void) {
         closing = true
+        dualMonoRouter?.reset()
+        dualMonoRouter = nil
         knownFormats.removeAll()
         pendingAudio?.slot.releaseTransferred()
         pendingAudio = nil
@@ -686,5 +765,227 @@ final class TVERustRendererExecutor: @unchecked Sendable {
 
     var physicallyIdle: Bool {
         decoder == nil && decodeInFlight == 0 && pendingVideos.isEmpty && pendingAudio == nil
+    }
+}
+
+/// Decodes stereo/multichannel audio packets to 16-bit interleaved stereo PCM via AudioToolbox
+/// only when dual-mono channel routing (Left-only or Right-only) is active.
+private final class TVEDualMonoAudioRouter {
+    private var converter: AudioConverterRef?
+    private var inputASBD = AudioStreamBasicDescription()
+    private var inputMagicCookie = Data()
+    private var pcmFormatDesc: CMAudioFormatDescription?
+    private var outputSampleRate: Float64 = 0
+
+    deinit { reset() }
+
+    func reset() {
+        if let converter {
+            AudioConverterDispose(converter)
+            self.converter = nil
+        }
+        inputASBD = AudioStreamBasicDescription()
+        inputMagicCookie = Data()
+        pcmFormatDesc = nil
+        outputSampleRate = 0
+    }
+
+    /// mode: 1 = stereo 2.0 downmix/upmix, 2 = left only (L->L+R), 3 = right only (R->L+R).
+    func process(sample: CMSampleBuffer, mode: Int) -> CMSampleBuffer? {
+        guard mode == 1 || mode == 2 || mode == 3,
+              let formatDesc = CMSampleBufferGetFormatDescription(sample),
+              let asbdPtr = CMAudioFormatDescriptionGetStreamBasicDescription(formatDesc),
+              let blockBuf = CMSampleBufferGetDataBuffer(sample) else { return nil }
+        let srcASBD = asbdPtr.pointee
+        guard srcASBD.mSampleRate >= 8000, srcASBD.mChannelsPerFrame >= 1 else { return nil }
+
+        var cookieSize: Int = 0
+        let cookiePtr = CMAudioFormatDescriptionGetMagicCookie(formatDesc, sizeOut: &cookieSize)
+        let cookie = (cookiePtr != nil && cookieSize > 0) ? Data(bytes: cookiePtr!, count: cookieSize) : Data()
+
+        if converter == nil
+            || srcASBD.mFormatID != inputASBD.mFormatID
+            || srcASBD.mSampleRate != inputASBD.mSampleRate
+            || srcASBD.mChannelsPerFrame != inputASBD.mChannelsPerFrame
+            || srcASBD.mFormatFlags != inputASBD.mFormatFlags
+            || srcASBD.mBitsPerChannel != inputASBD.mBitsPerChannel
+            || cookie != inputMagicCookie {
+            reset()
+            var inDesc = srcASBD
+            var outDesc = AudioStreamBasicDescription(
+                mSampleRate: srcASBD.mSampleRate,
+                mFormatID: kAudioFormatLinearPCM,
+                mFormatFlags: kAudioFormatFlagIsSignedInteger | kAudioFormatFlagIsPacked,
+                mBytesPerPacket: 4,
+                mFramesPerPacket: 1,
+                mBytesPerFrame: 4,
+                mChannelsPerFrame: 2,
+                mBitsPerChannel: 16,
+                mReserved: 0
+            )
+            var conv: AudioConverterRef?
+            guard AudioConverterNew(&inDesc, &outDesc, &conv) == noErr, let conv else { return nil }
+            if !cookie.isEmpty {
+                cookie.withUnsafeBytes { raw in
+                    if let base = raw.baseAddress {
+                        _ = AudioConverterSetProperty(conv, kAudioConverterDecompressionMagicCookie, UInt32(cookie.count), base)
+                    }
+                }
+            }
+            var pcmDesc: CMAudioFormatDescription?
+            guard CMAudioFormatDescriptionCreate(
+                allocator: kCFAllocatorDefault,
+                asbd: &outDesc,
+                layoutSize: 0,
+                layout: nil,
+                magicCookieSize: 0,
+                magicCookie: nil,
+                extensions: nil,
+                formatDescriptionOut: &pcmDesc
+            ) == noErr, let pcmDesc else {
+                AudioConverterDispose(conv)
+                return nil
+            }
+            converter = conv
+            inputASBD = srcASBD
+            inputMagicCookie = cookie
+            pcmFormatDesc = pcmDesc
+            outputSampleRate = srcASBD.mSampleRate
+        }
+
+        guard let converter, let pcmFormatDesc else { return nil }
+        let totalLen = CMBlockBufferGetDataLength(blockBuf)
+        guard totalLen > 0 else { return nil }
+        var inBytes = Data(count: totalLen)
+        let copyStatus = inBytes.withUnsafeMutableBytes { raw -> OSStatus in
+            guard let base = raw.baseAddress else { return -1 }
+            return CMBlockBufferCopyDataBytes(blockBuf, atOffset: 0, dataLength: totalLen, destination: base)
+        }
+        guard copyStatus == noErr else { return nil }
+
+        let maxFrames: UInt32 = max(4096, srcASBD.mFramesPerPacket > 0 ? srcASBD.mFramesPerPacket * 2 : 4096)
+        var outBytes = Data(count: Int(maxFrames) * 4)
+        var outPackets: UInt32 = maxFrames
+
+        final class InputState {
+            let data: Data
+            let isPCM: Bool
+            let bytesPerPacket: UInt32
+            var consumed = false
+            var packetDesc = AudioStreamPacketDescription()
+            init(data: Data, isPCM: Bool, bytesPerPacket: UInt32) {
+                self.data = data
+                self.isPCM = isPCM
+                self.bytesPerPacket = bytesPerPacket
+            }
+        }
+        let state = InputState(
+            data: inBytes,
+            isPCM: srcASBD.mFormatID == kAudioFormatLinearPCM,
+            bytesPerPacket: srcASBD.mBytesPerPacket
+        )
+        let refCon = Unmanaged.passUnretained(state).toOpaque()
+        let status = outBytes.withUnsafeMutableBytes { outRaw -> OSStatus in
+            var abl = AudioBufferList(
+                mNumberBuffers: 1,
+                mBuffers: AudioBuffer(
+                    mNumberChannels: 2,
+                    mDataByteSize: UInt32(outRaw.count),
+                    mData: outRaw.baseAddress
+                )
+            )
+            return AudioConverterFillComplexBuffer(
+                converter,
+                { _, ioNumberDataPackets, ioData, outDataPacketDescription, inUserData in
+                    guard let inUserData else { return -1 }
+                    let st = Unmanaged<InputState>.fromOpaque(inUserData).takeUnretainedValue()
+                    if st.consumed {
+                        ioNumberDataPackets.pointee = 0
+                        return noErr
+                    }
+                    st.consumed = true
+                    let count = st.data.count
+                    return st.data.withUnsafeBytes { raw in
+                        ioData.pointee.mNumberBuffers = 1
+                        ioData.pointee.mBuffers.mData = UnsafeMutableRawPointer(mutating: raw.baseAddress)
+                        ioData.pointee.mBuffers.mDataByteSize = UInt32(count)
+                        if st.isPCM && st.bytesPerPacket > 0 {
+                            ioNumberDataPackets.pointee = UInt32(count) / st.bytesPerPacket
+                        } else {
+                            ioNumberDataPackets.pointee = 1
+                            if let descPtr = outDataPacketDescription {
+                                st.packetDesc = AudioStreamPacketDescription(
+                                    mStartOffset: 0,
+                                    mVariableFramesInPacket: 0,
+                                    mDataByteSize: UInt32(count)
+                                )
+                                descPtr.pointee = withUnsafeMutablePointer(to: &st.packetDesc) { $0 }
+                            }
+                        }
+                        return noErr
+                    }
+                },
+                refCon,
+                &outPackets,
+                &abl,
+                nil
+            )
+        }
+        guard (status == noErr || status == 1), outPackets > 0 else { return nil }
+        let pcmByteCount = Int(outPackets) * 4
+        if (mode == 2 || mode == 3) && srcASBD.mChannelsPerFrame >= 2 {
+            outBytes.withUnsafeMutableBytes { raw in
+                let samples = raw.bindMemory(to: Int16.self)
+                let frames = Int(outPackets)
+                for i in 0..<frames {
+                    let l = i * 2
+                    let r = l + 1
+                    if mode == 2 {
+                        samples[r] = samples[l]
+                    } else {
+                        samples[l] = samples[r]
+                    }
+                }
+            }
+        }
+
+        var outBlock: CMBlockBuffer?
+        guard CMBlockBufferCreateWithMemoryBlock(
+            allocator: kCFAllocatorDefault,
+            memoryBlock: nil,
+            blockLength: pcmByteCount,
+            blockAllocator: kCFAllocatorDefault,
+            customBlockSource: nil,
+            offsetToData: 0,
+            dataLength: pcmByteCount,
+            flags: 0,
+            blockBufferOut: &outBlock
+        ) == noErr, let outBlock else { return nil }
+
+        let fillStatus = outBytes.withUnsafeBytes { raw -> OSStatus in
+            guard let base = raw.baseAddress else { return -1 }
+            return CMBlockBufferReplaceDataBytes(with: base, blockBuffer: outBlock, offsetIntoDestination: 0, dataLength: pcmByteCount)
+        }
+        guard fillStatus == noErr else { return nil }
+
+        var timing = CMSampleTimingInfo(
+            duration: CMTime(value: 1, timescale: CMTimeScale(outputSampleRate)),
+            presentationTimeStamp: CMSampleBufferGetPresentationTimeStamp(sample),
+            decodeTimeStamp: .invalid
+        )
+        var sampleSize = 4
+        var outSample: CMSampleBuffer?
+        guard CMSampleBufferCreateReady(
+            allocator: kCFAllocatorDefault,
+            dataBuffer: outBlock,
+            formatDescription: pcmFormatDesc,
+            sampleCount: CMItemCount(outPackets),
+            sampleTimingEntryCount: 1,
+            sampleTimingArray: &timing,
+            sampleSizeEntryCount: 1,
+            sampleSizeArray: &sampleSize,
+            sampleBufferOut: &outSample
+        ) == noErr else { return nil }
+        return outSample
     }
 }

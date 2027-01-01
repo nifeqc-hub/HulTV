@@ -44,8 +44,6 @@ struct TranslationSettings: View {
     @Environment(\.scenePhase) private var phase
     @AppStorage("translation.snapshotPlay") private var snapshotPlay = false
     @AppStorage("translation.lastChoice") private var lastChoice = "offline"
-    @AppStorage(SourceCaptions.automaticDelayKey) private var automaticDelay = true
-    @AppStorage(SourceCaptions.manualDelayKey) private var manualDelayMs = 4_000
     @AppStorage(SourceCaptions.translationCacheKey) private var cacheMiB = 500
     @State private var backend = TranslationBackend.offline
     @State private var invalid = false
@@ -56,7 +54,14 @@ struct TranslationSettings: View {
     @State private var sticky = ""
     @State private var installed = OfflineTranslator.ready
     @State private var activeOfflineTier = OfflineTranslator.activeTier
+    @State private var activeCustomModel = OfflineTranslator.activeCustomModel
+    @State private var customModels = CustomTranslationModelStore.catalog
     @State private var downloadingOfflineTier: OfflineModelTier?
+    @State private var downloadingCustomModelID: String?
+    @State private var addingCustomModel = false
+    @State private var customModelName = ""
+    @State private var customModelURL = ""
+    @State private var customModelError = false
     @State private var download: Task<Void,Never>?
     @State private var downloadID: UUID?
     @State private var downloadPercent = 0
@@ -76,8 +81,6 @@ struct TranslationSettings: View {
         case providers = "Service"
         case freeProviders = "Manage translation services"
         case advanced = "Advanced"
-        case delay = "Live playback delay"
-        case seconds = "Manual"
         case cache = "Delay buffer limit"
     }
 
@@ -85,10 +88,6 @@ struct TranslationSettings: View {
         case feature
         case snapshot
         case advanced
-        case delay
-        case automatic
-        case manual
-        case seconds(Int)
         case cache
         case capacity(Int)
         case method
@@ -105,8 +104,6 @@ struct TranslationSettings: View {
     @State private var lastServiceFocus: FocusTarget = .test
     @State private var removalRequested = false
     @State private var lastSetupFocus: FocusTarget = .configure
-    @State private var lastAdvancedFocus: FocusTarget = .delay
-    @State private var lastDelayFocus: FocusTarget = .automatic
     private let groups = ["Free", "Local", "API", "AI"]
     private let methodHints: [String.LocalizationValue] = [
         "Switch between authorized services in priority order. Providers set the free limits.",
@@ -115,7 +112,6 @@ struct TranslationSettings: View {
         "Use a cloud or self-hosted language model. Speed and cost vary by service."
     ]
 
-    private var manualSeconds: Int { max(0, min(10, manualDelayMs / 1000)) }
     private var bufferLimit: Int { SourceCaptions.translationCacheOptions.contains(cacheMiB) ? cacheMiB : 500 }
 
     private func capacityName(_ value: Int) -> String {
@@ -205,6 +201,55 @@ struct TranslationSettings: View {
                 }
                 if service.connection?.backend == .offline { captions.turnOff() }
                 activeOfflineTier = OfflineTranslator.activeTier
+                activeCustomModel = OfflineTranslator.activeCustomModel
+                installed = OfflineTranslator.ready
+            } catch {
+                invalid = !Task.isCancelled
+            }
+        }
+    }
+
+    private func customModelStatus(_ model: CustomTranslationModel) -> String {
+        if downloadingCustomModelID == model.id {
+            return downloadPercent == 100
+                ? String(localized: "Verifying", bundle: InterfaceLanguage.bundle)
+                : (Double(downloadPercent) / 100).formatted(.percent)
+        }
+        if activeCustomModel?.id == model.id {
+            return String(localized: "Active", bundle: InterfaceLanguage.bundle)
+        }
+        if model.installed { return String(localized: "Downloaded", bundle: InterfaceLanguage.bundle) }
+        return String(localized: "Download & install", bundle: InterfaceLanguage.bundle)
+    }
+
+    private func selectCustomModel(_ model: CustomTranslationModel) {
+        if downloadingCustomModelID == model.id {
+            download?.cancel()
+            return
+        }
+        guard downloadingOfflineTier == nil, downloadingCustomModelID == nil else { return }
+        if activeCustomModel?.id == model.id { return }
+        invalid = false
+        let id = UUID()
+        downloadID = id
+        downloadingCustomModelID = model.id
+        downloadPercent = 0
+        self.download = Task {
+            defer {
+                self.download = nil
+                downloadID = nil
+                downloadingCustomModelID = nil
+            }
+            do {
+                try await OfflineTranslator.installCustom(model) { percent in
+                    Task { @MainActor in
+                        if downloadID == id { downloadPercent = max(downloadPercent, percent) }
+                    }
+                }
+                if service.connection?.backend == .offline { captions.turnOff() }
+                activeOfflineTier = OfflineTranslator.activeTier
+                activeCustomModel = OfflineTranslator.activeCustomModel
+                customModels = CustomTranslationModelStore.catalog
                 installed = OfflineTranslator.ready
             } catch {
                 invalid = !Task.isCancelled
@@ -220,7 +265,51 @@ struct TranslationSettings: View {
                     selected: activeOfflineTier == tier) {
                     selectOfflineTier(tier)
                 }
-                .disabled(downloadingOfflineTier != nil && downloadingOfflineTier != tier)
+                .disabled((downloadingOfflineTier != nil && downloadingOfflineTier != tier) || downloadingCustomModelID != nil)
+            }
+            ForEach(customModels) { model in
+                row(LocalizedStringKey(model.displayName),
+                    value: customModelStatus(model),
+                    selected: activeCustomModel?.id == model.id) {
+                    selectCustomModel(model)
+                }
+                .disabled(downloadingOfflineTier != nil || (downloadingCustomModelID != nil && downloadingCustomModelID != model.id))
+            }
+            if addingCustomModel {
+                TextField("Model name (e.g. HY-MT / Qwen GGUF)", text: $customModelName)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                TextField("https://... or http://192.168.x.x/.../model.gguf", text: $customModelURL)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                if customModelError {
+                    Text("Invalid model name or URL (HTTPS or LAN HTTP required)")
+                        .font(AppTheme.Typography.rowDetail)
+                        .foregroundStyle(.red)
+                        .padding(.horizontal, 14)
+                }
+                row("Save & Download") {
+                    if let added = CustomTranslationModelStore.add(name: customModelName, urlString: customModelURL) {
+                        customModelError = false
+                        addingCustomModel = false
+                        customModelName = ""
+                        customModelURL = ""
+                        customModels = CustomTranslationModelStore.catalog
+                        selectCustomModel(added)
+                    } else {
+                        customModelError = true
+                    }
+                }
+                row("Cancel") {
+                    customModelError = false
+                    addingCustomModel = false
+                }
+            } else {
+                row("Add custom GGUF model", disclosure: true) {
+                    customModelError = false
+                    addingCustomModel = true
+                }
+                .disabled(downloadingOfflineTier != nil || downloadingCustomModelID != nil)
             }
             note("Installing a new model automatically deletes the previously downloaded one.")
         } else {
@@ -272,51 +361,12 @@ struct TranslationSettings: View {
                 .id(FocusTarget.group(index))
             }
         case .advanced:
-            row("Live playback delay", value: automaticDelay ? String(localized: "Auto", bundle: InterfaceLanguage.bundle)
-                                              : "\(manualSeconds) s", disclosure: true) {
-                lastAdvancedFocus = .delay
-                lastDelayFocus = automaticDelay ? .automatic : .manual
-                page = .delay
-            }
-            .accessibilityIdentifier("translation.delay")
-            .focused($focus, equals: .delay)
-            .id(FocusTarget.delay)
-            note("Automatic is recommended. A longer delay gives speech captions time to sync, but playback starts later and falls further behind live.")
             row("Delay buffer limit", value: capacityName(bufferLimit), disclosure: true) {
-                lastAdvancedFocus = .cache
                 page = .cache
             }
             .accessibilityIdentifier("translation.delay.cache")
             .focused($focus, equals: .cache)
             .id(FocusTarget.cache)
-            note("Limits buffer space in automatic mode without changing the delay in seconds.")
-        case .delay:
-            row("Auto", selected: automaticDelay) {
-                automaticDelay = true
-                page = .advanced
-            }
-            .accessibilityIdentifier("translation.delay.auto")
-            .focused($focus, equals: .automatic)
-            .id(FocusTarget.automatic)
-            row("Manual", value: "\(manualSeconds) s", disclosure: true, selected: !automaticDelay) {
-                lastDelayFocus = .manual
-                page = .seconds
-            }
-            .accessibilityIdentifier("translation.delay.manual")
-            .focused($focus, equals: .manual)
-            .id(FocusTarget.manual)
-            note("Automatic is recommended. A longer delay gives speech captions time to sync, but playback starts later and falls further behind live.")
-        case .seconds:
-            ForEach(0...10, id: \.self) { seconds in
-                row(LocalizedStringKey("\(seconds) s"), selected: !automaticDelay && seconds == manualSeconds) {
-                    manualDelayMs = seconds * 1000
-                    automaticDelay = false
-                    page = .delay
-                }
-                .accessibilityIdentifier("translation.seconds.\(seconds)")
-                .focused($focus, equals: .seconds(seconds))
-                .id(FocusTarget.seconds(seconds))
-            }
         case .cache:
             ForEach(SourceCaptions.translationCacheOptions, id: \.self) { capacity in
                 row(LocalizedStringKey(capacityName(capacity)), selected: bufferLimit == capacity) {
@@ -365,7 +415,6 @@ struct TranslationSettings: View {
             .accessibilityIdentifier("translation.service")
             row("Advanced", disclosure: true) {
                 lastRootFocus = .advanced
-                lastAdvancedFocus = .delay
                 page = .advanced
             }
             .focused($focus, equals: .advanced)
@@ -428,9 +477,7 @@ struct TranslationSettings: View {
     private var desiredFocus: FocusTarget {
         switch page {
         case .method: return .group(backend.group)
-        case .advanced: return lastAdvancedFocus
-        case .delay: return lastDelayFocus
-        case .seconds: return .seconds(manualSeconds)
+        case .advanced: return .cache
         case .cache: return .capacity(bufferLimit)
         case .service: return lastServiceFocus
         case .providers: return .backend(backend)
@@ -445,8 +492,7 @@ struct TranslationSettings: View {
         switch page {
         case .providers, .freeProviders: page = .service
         case .method, .service, .advanced: page = nil
-        case .delay, .cache: page = .advanced
-        case .seconds: page = .delay
+        case .cache: page = .advanced
         case nil: close()
         }
     }
@@ -825,7 +871,10 @@ struct TranslationSetup: View {
             else if backend == .baidu { Text("50,000 characters by default. Adjust after verification.") }
             else { Text("Use a RAM user limited to TranslateGeneral.") }
             Toggle("Include in free auto-switch",isOn:$enabled)
-            Button("Allowance and priority") { advanced.toggle() }
+            Button { advanced.toggle() } label: {
+                TVMenuRowLabel(title: "Allowance and priority", disclosure: true)
+            }
+            .buttonStyle(TVMenuRowButtonStyle())
             if advanced {
                 HStack { Text("Monthly characters"); TextField("",text:$limit).keyboardType(.numberPad) }
                 HStack { Text("Priority (1 first)"); TextField("",text:$priority).keyboardType(.numberPad) }
@@ -851,7 +900,10 @@ struct TranslationSetup: View {
                 SecureField(configured ? LocalizedStringKey("Key (leave blank to keep)") :
                             LocalizedStringKey("translation.optional_key"), text: $secret)
                     .textInputAutocapitalization(.never)
-                Button("translation.mapping") { advanced.toggle() }
+                Button { advanced.toggle() } label: {
+                    TVMenuRowLabel(title: "translation.mapping", disclosure: true)
+                }
+                .buttonStyle(TVMenuRowButtonStyle())
                 if advanced {
                     TextField("translation.auth_header", text: $authHeader).textInputAutocapitalization(.never)
                     TextField("translation.text_field", text: $textField).textInputAutocapitalization(.never)

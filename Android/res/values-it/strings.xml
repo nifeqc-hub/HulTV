@@ -327,6 +327,7 @@
     <string name="caption_yellow">Giallo chiaro</string>
     <string name="caption_blue">Azzurro</string>
     <string name="caption_green">Verde chiaro</string>
+    <string name="caption_background_enabled">Sfondo dei sottotitoli</string>
     <string name="caption_background">Colore sfondo</string>
     <string name="caption_black">Nero</string>
     <string name="speech_local">Voce offline</string>
@@ -435,6 +436,8 @@
     <string name="playback_fail_data">Dati del flusso non validi o incompleti</string>
     <string name="playback_fail_player">Errore del lettore</string>
     <string name="playback_fail_output">Uscita video non disponibile</string>
+    <string name="playback_fail_stream_progress">Impossibile avviare la riproduzione. I dati audio o video sono arrivati troppo lentamente.</string>
+    <string name="playback_fail_caption_progress">Impossibile avviare la riproduzione. I sottotitoli tradotti non hanno tenuto il passo con la diretta.</string>
     <string name="playback_fail_startup">Tempo scaduto in attesa della prima immagine</string>
     <string name="playback_fail_stall">La riproduzione si è bloccata</string>
     <string name="playback_fail_reconnect">Riproduzione interrotta anche dopo la riconnessione</string>
@@ -729,8 +732,19 @@
     <string name="update_downloading">Download aggiornamento... %1$d%%</string>
     <string name="update_patching">Applicazione patch delta...</string>
     <string name="update_verifying">Verifica checksum e firma...</string>
-    <string name="update_installing">Avvio programma di installazione...</string>
+    <string name="update_error_install">Impossibile aprire il programma di installazione. Riprova.</string>
     <string name="update_permission_required">Consenti l’installazione di app sconosciute e riprova.</string>
+    <string name="update_save_apk">Salva APK</string>
+    <string name="update_try_other_installer">Prova un altro programma di installazione</string>
+    <string name="update_installer_resume">Riapri HulTV e riprova a installare.</string>
+    <string name="update_installer_opened">Se non appare la conferma di sistema, prova un altro programma di installazione o salva l’APK.</string>
+    <string name="update_installer_waiting">In attesa del programma di installazione di sistema…</string>
+    <string name="update_installer_completed">Installazione di sistema completata.</string>
+    <string name="update_installer_blocked">Le regole del dispositivo bloccano l’installazione. Controlla le impostazioni.</string>
+    <string name="update_manual_download">Selezione file non disponibile. Scarica l’APK HulTV corrispondente dalla fonte originale usando un altro dispositivo.</string>
+    <string name="update_apk_saved">APK salvato. Aprilo nel gestore file per installarlo.</string>
+    <string name="update_apk_saved_location">APK salvato. Aprilo nel gestore file. %1$s</string>
+    <string name="update_apk_save_failed">Impossibile salvare l’APK. Scarica il pacchetto corrispondente dalla fonte originale.</string>
     <string name="update_error_url">Inserisci un URL http:// (LAN) o https:// valido.</string>
     <string name="update_error_network">Aggiornamento non riuscito: %1$s</string>
     <string name="update_error_signature">Verifica firma non riuscita. Aggiornamento annullato.</string>
@@ -747,4 +761,10 @@
     <string name="about_privacy_title">Informativa sulla privacy</string>
     <string name="speech_section_semantic">Modelli di confine semantico (Opzionale)</string>
     <string name="speech_semantic_hint">Controllo locale opzionale delle frasi (solo regole se disattivo) · RAM &gt;= %1$d GB</string>
+    <string name="audio_channel">Canale audio</string>
+    <string name="audio_channel_stereo">Stereo</string>
+    <string name="audio_channel_left">Canale sinistro</string>
+    <string name="audio_channel_right">Canale destro</string>
+    <string name="audio_channel_switch">Cambio canale audio</string>
+    <string name="audio_channel_switch_hint">Manuale consente di cambiare tra stereo o canale sinistro/destro nei controlli di riproduzione</string>
 </resources>

@@ -18,6 +18,7 @@ final class MediaAdapter {
     interface PlaybackEvents { void accept(long attempt, String event, long observedAt, String failureCode); }
     private static final long WATCHDOG_POLL_MS = 150;
     private static final long OUTPUT_REPORT_MS = 450;
+    private static final long SPEECH_MODEL_GATE_TIMEOUT_MS = 120_000L;
     private static final ExecutorService RELEASER = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "iptv-media-release");
         t.setDaemon(true);
@@ -52,6 +53,12 @@ final class MediaAdapter {
                  java.util.function.Consumer<Boolean> buffering, PlaybackEvents events,
                  BiConsumer<Long, Integer> presentation) {
         captions = new SourceCaptions(core, stage);
+        captions.onRuntimeNotice = noticeRes -> main.post(() -> {
+            Attempt active = current;
+            if (active != null && noticeRes != 0) {
+                events.accept(active.id, "captionReadinessFailed", SystemClock.elapsedRealtime(), String.valueOf(noticeRes));
+            }
+        });
         this.focusLost = focusLost;
         this.buffering = buffering;
         audio = (AudioManager) stage.getContext().getSystemService(android.content.Context.AUDIO_SERVICE);
@@ -59,6 +66,25 @@ final class MediaAdapter {
         this.stage = stage;
         this.events = events;
         this.presentation = presentation;
+        captions.translation.startupFailed = phase -> {
+            Attempt attempt = current;
+            if (attempt == null || attempt.engine == null) return;
+            var player = attempt.engine.player();
+            long session = player.getSessionGeneration();
+            main.post(() -> {
+                if (current == attempt && player.getSessionGeneration() == session
+                        && ((attempt.firstOutput < 0 && player.getRequiresCaptionStartup())
+                                || captions.isInPlaceTranslationHold())) {
+                    // Release the same host so already buffered media and captions can play.
+                    attempt.trace("caption-start-released stage=" + phase);
+                    player.captionStartupReady(session);
+                    if (captions.isInPlaceTranslationHold()) {
+                        player.setRequiresCaptionStartup(false);
+                        captions.setInPlaceTranslationHold(false);
+                    }
+                }
+            });
+        };
     }
 
     int source(long id) { return current != null && current.id == id ? current.slot : 0; }
@@ -68,7 +94,13 @@ final class MediaAdapter {
     }
 
     void start(long id, boolean tve, String address, int slot, String credential, String agentRef) {
-        if (current != null) throw new IllegalStateException("attemptStillActive");
+        if (current != null) {
+            Attempt stale = current;
+            current = null;
+            AppLogStore.record("ADAPTER", "start_overlap stale=" + stale.id + " next=" + id);
+            captions.detach(resumed);
+            stale.close(() -> {});
+        }
         current = new Attempt(id, address, slot, tve);
         if (!resumed) current.hold();
         main.postDelayed(current, WATCHDOG_POLL_MS);
@@ -82,6 +114,12 @@ final class MediaAdapter {
         current = null;
         captions.detach(resumed);
         previous.close(() -> events.accept(id, "released", SystemClock.elapsedRealtime(), null));
+    }
+
+    boolean skipSpeechModelWait() {
+        if (current == null || !current.waitingForSpeechModel) return false;
+        current.skipSpeechModelWait();
+        return true;
     }
 
     static String mediaError(int what, int extra) {
@@ -118,6 +156,19 @@ final class MediaAdapter {
         };
     }
 
+    // UI mode: 0 = auto, 1 = stereo, 2 = left channel, 3 = right channel.
+    private int audioChannelMode = 0;
+
+    int audioChannelMode() { return audioChannelMode; }
+
+    void setAudioChannelMode(int mode) {
+        audioChannelMode = Math.max(0, Math.min(3, mode));
+        Attempt active = current;
+        if (active != null && active.engine != null) {
+            active.engine.player().setAudioChannelMode(audioChannelMode);
+        }
+    }
+
     // A separate SurfaceView per attempt prevents late frames from acknowledging the next line
     // while using hardware overlay zero-copy rendering on 32-bit boxes and projectors.
     private final class Attempt implements SurfaceHolder.Callback, Runnable {
@@ -136,7 +187,8 @@ final class MediaAdapter {
         final View.OnLayoutChangeListener stageLayoutListener = (v, l, t, r, b, ol, ot, or, ob) -> {
             if ((r - l) != (or - ol) || (b - t) != (ob - ot)) fitVideo(r - l, b - t);
         };
-        boolean output, rendering, prepared, started, held, enginePaused;
+        boolean output, rendering, prepared, started, held, enginePaused, waitingForSpeechModel;
+        private Runnable modelGateTimeout;
         String pendingFailure;
         private long pendingOutputAt = -1;
         private long lastOutputReport = -1;
@@ -163,6 +215,12 @@ final class MediaAdapter {
             if (held) {
                 if (pendingFailure == null) pendingFailure = code;
                 return;
+            }
+            if (engine != null && engine.player().getRequiresCaptionStartup() && firstOutput < 0
+                    && (code == null || !code.startsWith("caption-start-"))) {
+                String phase = captions.speechFailed() ? "caption-start-recognition"
+                        : captions.translation.startupFailureCode();
+                trace("caption-start-failed stage=" + phase + " cause=" + code);
             }
             events.accept(id, "failure", SystemClock.elapsedRealtime(), code);
         }
@@ -228,7 +286,7 @@ final class MediaAdapter {
         }
 
         void advance() {
-            if (current != this || !resumed || started) return;
+            if (current != this || !resumed || started || waitingForSpeechModel) return;
             if ((request != null || legacyFocusListener != null) && !focused) return;
             if (held) {
                 held = false;
@@ -272,12 +330,123 @@ final class MediaAdapter {
             }
             try {
                 if (engine != null) {
-                    captions.configureSpeechStartup(engine.player());
-                    if (engine.player().getAudioPrerollMs() > 0 || engine.player().getCaptionStartupMs() > 0) event("delayedStartup");
-                    engine.play(address, traceRoute());
-                    captions.resumeSpeech();
+                    captions.prearmSpeechStartup(engine.player());
+                    boolean autoTranslating = captions.wantsAutoTranslationStartup();
+                    boolean autoSubtitles = captions.wantsAutoSubtitlesStartup();
+                    if (autoTranslating || autoSubtitles) {
+                        SourceCaptions.Readiness readiness = captions.evaluateReadiness(autoTranslating);
+                        if (readiness.state == SourceCaptions.Readiness.State.NOT_READY) {
+                            trace("caption-readiness-not-ready res=" + readiness.labelRes);
+                            captions.turnOff();
+                            events.accept(id, "captionReadinessFailed", SystemClock.elapsedRealtime(), String.valueOf(readiness.labelRes));
+                            launchEngineAfterGate();
+                            return;
+                        }
+                        if (readiness.state == SourceCaptions.Readiness.State.CHECKING
+                                && (readiness.lanAsrEndpoint != null || readiness.lanTranslationEndpoint != null)) {
+                            waitingForSpeechModel = true;
+                            trace("caption-readiness-lan-probe");
+                            event("preparingSpeechModel");
+                            final String asrUrl = readiness.lanAsrEndpoint;
+                            final String trUrl = readiness.lanTranslationEndpoint;
+                            Core.ASYNC.execute(() -> {
+                                int failedRes = 0;
+                                if (asrUrl != null) {
+                                    failedRes = SourceCaptions.probeLanAsr(asrUrl, 1200);
+                                }
+                                if (failedRes == 0 && trUrl != null && !SourceCaptions.probeLanTranslation(trUrl, 1200)) {
+                                    failedRes = R.string.caption_readiness_translation_unreachable;
+                                }
+                                final int noticeRes = failedRes;
+                                main.post(() -> {
+                                    if (current != this || !waitingForSpeechModel) return;
+                                    waitingForSpeechModel = false;
+                                    if (noticeRes != 0) {
+                                        trace("caption-readiness-lan-failed res=" + noticeRes);
+                                        captions.turnOff();
+                                        events.accept(id, "captionReadinessFailed", SystemClock.elapsedRealtime(), String.valueOf(noticeRes));
+                                        launchEngineAfterGate();
+                                        return;
+                                    }
+                                    continueAfterReadinessGate();
+                                });
+                            });
+                            return;
+                        }
+                    }
+                    continueAfterReadinessGate();
+                    return;
                 }
                 else player.start();
+                started = true;
+                trace("start-requested");
+            } catch (RuntimeException | LinkageError e) { fail("start", e); }
+        }
+
+        void skipSpeechModelWait() {
+            if (current != this || !waitingForSpeechModel) return;
+            waitingForSpeechModel = false;
+            if (modelGateTimeout != null) {
+                main.removeCallbacks(modelGateTimeout);
+                modelGateTimeout = null;
+            }
+            trace("speech-model-gate-skipped");
+            captions.turnOff();
+            SpeechModelWarmup.demoteToBackground();
+            launchEngineAfterGate();
+        }
+
+        private void continueAfterReadinessGate() {
+            if (current != this || engine == null || started || !resumed || !focused || held) return;
+            if (captions.wantsCaptionStartup()) event("captionStartup");
+            SpeechModelWarmup.Target gate = captions.speechModelGateTarget();
+            if (gate != null) {
+                waitingForSpeechModel = true;
+                trace("speech-model-gate pack=" + gate.packId);
+                event("preparingSpeechModel");
+                if (modelGateTimeout != null) main.removeCallbacks(modelGateTimeout);
+                modelGateTimeout = () -> {
+                    if (current != this || !waitingForSpeechModel) return;
+                    waitingForSpeechModel = false;
+                    modelGateTimeout = null;
+                    trace("speech-model-gate-timeout pack=" + gate.packId);
+                    SpeechModelWarmup.markFailed(gate.packId);
+                    SpeechModelWarmup.demoteToBackground();
+                    captions.turnOff();
+                    event("speechModelTimeout");
+                    launchEngineAfterGate();
+                };
+                main.postDelayed(modelGateTimeout, SPEECH_MODEL_GATE_TIMEOUT_MS);
+                SpeechModelWarmup.warmup(stage.getContext(), gate, false, ok -> main.post(() -> {
+                    if (current != this || !waitingForSpeechModel) return;
+                    waitingForSpeechModel = false;
+                    if (modelGateTimeout != null) {
+                        main.removeCallbacks(modelGateTimeout);
+                        modelGateTimeout = null;
+                    }
+                    trace("speech-model-gate-done pack=" + gate.packId + " ok=" + ok);
+                    if (!ok) {
+                        captions.turnOff();
+                        event("speechModelFailed");
+                    }
+                    launchEngineAfterGate();
+                }));
+                return;
+            }
+            launchEngineAfterGate();
+        }
+
+        private void launchEngineAfterGate() {
+            if (current != this || engine == null || started || !resumed || !focused || held) return;
+            try {
+                captions.applySpeechPreroll(engine.player());
+                if (engine.player().getRequiresCaptionStartup()
+                        || engine.player().getAudioPrerollMs() > 0 || engine.player().getCaptionStartupMs() > 0) {
+                    event("delayedStartup");
+                }
+                event("sourceStarted");
+                engine.play(address, traceRoute());
+                captions.resumeSpeech();
                 started = true;
                 trace("start-requested");
             } catch (RuntimeException | LinkageError e) { fail("start", e); }
@@ -371,6 +540,8 @@ final class MediaAdapter {
                                 if (current == this) presentation.accept(id, notice);
                             });
                     captions.attach(engine.player(), id, agent());
+                    audioChannelMode = 0;
+                    engine.player().setAudioChannelMode(0);
                     engine.attach(stage);
                     // Start network fetch in parallel with SurfaceView layout; TVEngine waits
                     // briefly for the Surface only when configuring the video MediaCodec.
@@ -399,6 +570,11 @@ final class MediaAdapter {
         }
 
         public void run() {
+            if (current != this) return;
+            if (waitingForSpeechModel) {
+                main.postDelayed(this, WATCHDOG_POLL_MS);
+                return;
+            }
             boolean frame = output;
             output = false;
             if (!frame && engine == null && rendering && started && resumed && focused && !bufferingActive && player != null) {
@@ -555,6 +731,11 @@ final class MediaAdapter {
         }
 
         void close(Runnable onReleased) {
+            waitingForSpeechModel = false;
+            if (modelGateTimeout != null) {
+                main.removeCallbacks(modelGateTimeout);
+                modelGateTimeout = null;
+            }
             if (engine == null) pause();
             abandonFocus();
             main.removeCallbacks(this);

@@ -258,6 +258,7 @@ impl Catalog {
                 id: format!("fav.{hash:016x}"),
                 name: trimmed.to_owned(),
                 category: "favorites".to_owned(),
+                language: None,
                 presentation: Presentation::Programme,
                 matcher: MatchSpec {
                     contains: vec![trimmed.to_owned()],

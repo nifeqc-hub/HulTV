@@ -31,16 +31,25 @@ final class ProgrammeBrowser {
     }
 
     private JSONObject filter() {
+        return filter(false);
+    }
+
+    private JSONObject filter(boolean backward) {
         return fields("language", ui.interfaceLocale().toLanguageTag(), "scope", scope, "text", text, "compact", compact, "category", category,
                 "curated", !compact, "group", group, "featured", featured, "followed", followed,
-                "personalPicks", !compact, "fixtureTerms", compact ? "" : ui.sportsTerms());
+                "personalPicks", !compact, "progressiveSchedule", quick, "previousScheduleWindow", backward,
+                "fixtureTerms", compact ? "" : ui.sportsTerms());
     }
 
     private long token() { return page.optLong("token"); }
 
     private JSONObject windowRequest() {
+        return windowRequest(window, false);
+    }
+
+    private JSONObject windowRequest(int index, boolean backward) {
         return fields("kind", "programmeWindow", "reference", reference,
-                "index", window, "filter", filter(), "current", ui.activeChannel());
+                "index", index, "filter", filter(backward), "current", ui.activeChannel());
     }
 
     private volatile long generation;
@@ -68,6 +77,7 @@ final class ProgrammeBrowser {
                     }
                     queued = null;
                     page = result;
+                    window = result.optInt("schedule_window", window);
                     java.util.function.Consumer<JSONObject> action = afterTimelineRead;
                     afterTimelineRead = null;
                     publish.accept(result);
@@ -115,9 +125,29 @@ final class ProgrammeBrowser {
         }
         if (queued != null) return;
         int offset = page.optInt("offset") + delta * page.optInt("size");
-        if (offset < 0 || offset >= page.optInt("total")) return;
+        if (offset < 0 || offset >= page.optInt("total")) {
+            int target = window + delta;
+            if (target >= 0 && target < page.optInt("window_count")) {
+                int previousWindow = window;
+                read(windowRequest(target, delta < 0), null, result -> {
+                    if (window == previousWindow) results(timelineIndex);
+                    else arriveOnTimelineWindow(result, delta < 0);
+                });
+            }
+            return;
+        }
         read(fields("kind", "programmePage", "token", token(), "offset", offset), null,
                 result -> results(delta < 0 ? result.optJSONArray("programmes").length() - 1 : 0));
+    }
+
+    private void arriveOnTimelineWindow(JSONObject result, boolean backward) {
+        int lastOffset = (result.optInt("total") - 1) / result.optInt("size") * result.optInt("size");
+        if (backward && lastOffset > 0) {
+            read(fields("kind", "programmePage", "token", token(), "offset", lastOffset), null,
+                    last -> results(last.optJSONArray("programmes").length() - 1));
+        } else {
+            results(backward ? result.optJSONArray("programmes").length() - 1 : 0);
+        }
     }
 
     private void showTimeline(int focus, JSONArray items) {
@@ -128,8 +158,13 @@ final class ProgrammeBrowser {
                 @Override public void openCandidates() { withCurrentTimelineItem(ProgrammeBrowser.this::openTimelineCandidates); }
                 @Override public void openLibrary() {
                     withCurrentTimelineItem(() -> {
+                        JSONObject item = currentTimelineItem();
+                        JSONArray choices = item.optJSONArray("channels");
+                        JSONObject choice = choices == null ? null : choices.optJSONObject(0);
+                        JSONObject anchor = choice == null ? null : airingAnchor(item, choice);
                         quick = false;
-                        results(timelineIndex);
+                        window = 0;
+                        read(windowRequest(), anchor, result -> results(restoredIndex(result)));
                     });
                 }
                 @Override public void activate() {
@@ -412,15 +447,22 @@ final class ProgrammeBrowser {
                 data.optInt("count"), hours.format(data.optDouble("interval") / 3600));
     }
 
-    private void restore(JSONObject item, JSONObject choice, boolean saved) {
-        JSONObject anchor = fields("title", item.optString("title"), "channel", choice.optString("id"),
+    private JSONObject airingAnchor(JSONObject item, JSONObject choice) {
+        return fields("title", item.optString("title"), "channel", choice.optString("id"),
                 "source", choice.optInt("source_slot"), "start", choice.optLong("start"), "stop", choice.opt("stop"));
-        read(windowRequest(), anchor, result -> {
-            JSONArray items = result.optJSONArray("programmes");
-            int index = -1;
-            for (int i = 0; i < items.length(); i++) {
-                if (items.optJSONObject(i).optString("id").equals(result.optString("restored"))) index = i;
-            }
+    }
+
+    private int restoredIndex(JSONObject result) {
+        JSONArray items = result.optJSONArray("programmes");
+        for (int i = 0; i < items.length(); i++) {
+            if (items.optJSONObject(i).optString("id").equals(result.optString("restored"))) return i;
+        }
+        return -1;
+    }
+
+    private void restore(JSONObject item, JSONObject choice, boolean saved) {
+        read(windowRequest(), airingAnchor(item, choice), result -> {
+            int index = restoredIndex(result);
             results(index);
             ui.message(ui.getString(!saved ? R.string.can_t_save_select_the_airing_again :
                     index >= 0 ? R.string.correction_saved : R.string.saved_airing_no_longer_in_results));

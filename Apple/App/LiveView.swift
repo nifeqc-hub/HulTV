@@ -52,7 +52,7 @@ struct LiveView: View {
     private var playbackMenuIdle: PlaybackMenuIdle? {
         guard scenePhase == .active, navigation.needsSelection, let panel else { return nil }
         switch panel {
-        case .status, .channelInfo, .enginePicker, .subtitlePicker, .translationPicker, .playbackSources, .channelGuide:
+        case .status, .channelInfo, .enginePicker, .audioChannelPicker, .subtitlePicker, .translationPicker, .playbackSources, .channelGuide:
             return PlaybackMenuIdle(panel: panel, input: playbackMenuInput)
         default:
             return nil
@@ -107,11 +107,16 @@ struct LiveView: View {
     }
 
     private var blursVideoStage: Bool {
-        panel == nil && (model.media.captions.inPlaceTranslationHolding || briefPlaybackInterruption)
+        panel == nil && (model.playbackActivity == .captionDelay || briefPlaybackInterruption)
+    }
+
+    private var holdingCurrentChannelTranslation: Bool {
+        model.playbackActivity == .captionDelay && !model.captionDelayFollowsChannelLoad && !showPlaybackSignal
     }
 
     private var needsSignal: Bool {
         if holdZapTransition { return false }
+        if holdingCurrentChannelTranslation && !playbackHUD.isShowingLoading { return false }
         return model.status != .playing || showPlaybackSignal
     }
 
@@ -124,8 +129,12 @@ struct LiveView: View {
         let playing: Bool
     }
 
+    private var isChannelDirectoryOpen: Bool {
+        panel == .channels || panel == .raw
+    }
+
     private var channelEntryRequest: ChannelEntryRequest? {
-        guard showChannelEntry, panel == nil, scenePhase == .active, let channel = model.selection else { return nil }
+        guard showChannelEntry, panel == nil || isChannelDirectoryOpen, scenePhase == .active, let channel = model.selection else { return nil }
         return ChannelEntryRequest(id: channel.canonical_id ?? channel.id, playing: channelEntryHasPicture)
     }
 
@@ -187,9 +196,11 @@ struct LiveView: View {
                     if captions.hasSnapshotBubbles { captions.dismissSnapshotBubbles() }
                     else { captions.translateCurrentScreen() }
                 } : nil)
-                .onExitCommand(perform: model.media.captions.hasSnapshotBubbles ? {
+                .onExitCommand(perform: model.playbackActivity == .preparingSpeechModel ? {
+                    model.skipSpeechModelWait()
+                } : (model.media.captions.hasSnapshotBubbles ? {
                     model.media.captions.dismissSnapshotBubbles()
-                } : nil)
+                } : nil))
                 .onMoveCommand { direction in
                     if showChannelEntry { hideChannelEntry() }
                     model.schedule.input()
@@ -259,18 +270,8 @@ struct LiveView: View {
                             .tvScreenAligned()
                             .transition(.opacity)
                     }
-                    if let channel = model.selection,
-                       (showChannelEntry || needsSignal || model.media.captions.inPlaceTranslationHolding) {
-                        TopRightChannelBadge(channelName: channel.displayName)
-                            .tvScreenAligned()
-                            .transition(.opacity)
-                    }
                     if showLiveHint {
                         LiveHintBanner(isPresented: $showLiveHint)
-                            .tvScreenAligned()
-                    }
-                    if !(showWelcomeCard && model.sources.isEmpty && model.selection == nil) {
-                        BottomLeftHUDView(viewModel: playbackHUD)
                             .tvScreenAligned()
                     }
                 }
@@ -294,6 +295,21 @@ struct LiveView: View {
                     .transition(.opacity)
             }
 
+            if (panel == nil || isChannelDirectoryOpen) && (!coldStart || launch.external) {
+                if let channel = model.selection,
+                   (showChannelEntry || needsSignal || model.playbackActivity == .captionDelay) {
+                    TopRightChannelBadge(channelName: channel.displayName)
+                        .tvScreenAligned()
+                        .transition(.opacity)
+                }
+                if !(showWelcomeCard && model.sources.isEmpty && model.selection == nil) {
+                    BottomLeftHUDView(viewModel: playbackHUD,
+                                      alignRight: isChannelDirectoryOpen,
+                                      onSkipSpeechModelWait: isChannelDirectoryOpen ? nil : { model.skipSpeechModelWait() })
+                        .tvScreenAligned()
+                }
+            }
+
             overlay
                 .disabled(showingImportPanel || showingDiagnosticLogExport)
 
@@ -302,6 +318,28 @@ struct LiveView: View {
                 showingImportPanel: $showingImportPanel,
                 showingDiagnosticLogExport: $showingDiagnosticLogExport
             )
+
+            if let bannerKey = model.speechModelNoticeKey ?? model.notice, !bannerKey.isEmpty {
+                VStack {
+                    Text(verbatim: NSLocalizedString(bannerKey, bundle: InterfaceLanguage.bundle, comment: ""))
+                        .font(.system(size: 24, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.96))
+                        .shadow(color: .black.opacity(0.45), radius: 2, y: 1)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 28)
+                        .padding(.vertical, 13)
+                        .background(.ultraThinMaterial, in: Capsule())
+                        .background(Color.black.opacity(0.32), in: Capsule())
+                        .overlay(Capsule().strokeBorder(Color.white.opacity(0.26), lineWidth: 1))
+                        .shadow(color: .black.opacity(0.35), radius: 8, y: 3)
+                    Spacer()
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .tvScreenAligned()
+                .allowsHitTesting(false)
+                .transition(.opacity)
+            }
         }
     }
 
@@ -352,8 +390,11 @@ struct LiveView: View {
             // reconnect blurs the last frame with the bottom-left progress HUD.
             let isBriefMidPlayback = model.status == .playing
                 && (activity == .buffering || activity == .reconnecting || activity == .retrying)
-            let delayMs = isBriefMidPlayback ? 2_500 : 320
-            do { try await Task.sleep(for: .milliseconds(delayMs)) } catch { return }
+            let delayMs = activity == .preparingSpeechModel ? 0 : (isBriefMidPlayback ? 2_500 : 320)
+            if activity == .preparingSpeechModel && coldStart { coldStart = false }
+            if delayMs > 0 {
+                do { try await Task.sleep(for: .milliseconds(delayMs)) } catch { return }
+            }
             waitingForSignalFade = !reduceMotion && !needsSignal
             withAnimation(reduceMotion ? nil : AppTheme.Motion.panel, completionCriteria: .removed) {
                 zapTransitionActive = false
@@ -365,9 +406,6 @@ struct LiveView: View {
         .onChange(of: language) {
             let captions = model.media.captions
             if captions.target == "auto" && captions.translation.active { captions.startTranslation() }
-        }
-        .onChange(of: model.media.captions.inPlaceTranslationHolding) { _, _ in
-            syncPlaybackHUD()
         }
         .modifier(playbackHUDSyncModifier)
         .onOpenURL { url in
@@ -483,6 +521,23 @@ struct LiveView: View {
             #endif
             started = true
             #if DEBUG
+            let arguments = ProcessInfo.processInfo.arguments
+            if let index = arguments.firstIndex(of: "--verify-qa-channel"),
+               arguments.indices.contains(index + 1), !arguments[index + 1].isEmpty {
+                let name = arguments[index + 1]
+                await model.waitForFullCatalog()
+                guard !Task.isCancelled, scenePhase == .active else { return }
+                let query = name.lowercased()
+                let exactChannel = model.channels.first { $0.adult == false && $0.name.lowercased() == query }
+                let channel = exactChannel ?? model.channels.first {
+                    $0.adult == false && $0.name.lowercased().hasPrefix(query)
+                }
+                TVEFlightRecorder.shared.record("PLAY_ENTRY", "source=qa_channel matched=\(channel != nil)")
+                if let channel {
+                    model.select(channel)
+                    return
+                }
+            }
             if ProcessInfo.processInfo.arguments.contains(where: { ["--verify-rule-feeds", "--verify-playback", "--verify-p2", "--verify-live-inputs", "--verify-live-providers", "--verify-p3", "--verify-guide-refresh", "--exercise-app-review"].contains($0) }) { return }
             #endif
             if launch.external || pendingShelf != nil || model.selection != nil { return }
@@ -673,7 +728,7 @@ struct LiveView: View {
         if phase == .inactive { attemptResume() }
         model.schedule.setActive(phase == .active && model.startup == .ready, model: model)
         if phase == .background {
-            model.media.captions.turnOff()
+            model.media.captions.suspendForBackground()
             rememberLiveForForeground()
             TVEFlightRecorder.shared.record("APP", "background resumeLive=\(suspendedLiveID != nil)")
             if (navigation.needsSelection && !showsSettingsSplit) || navigation.hasProgrammePage {
@@ -733,7 +788,7 @@ struct LiveView: View {
                 channelDirectory()
                     .tvScreenAligned()
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(x: -24)))
-            case .status, .channelInfo, .enginePicker, .subtitlePicker, .translationPicker,
+            case .status, .channelInfo, .enginePicker, .audioChannelPicker, .subtitlePicker, .translationPicker,
                  .playbackTranslationSettings, .playbackSources, .channelGuide:
                 PlaybackStatusOverlay(
                     model: model,
@@ -775,7 +830,7 @@ struct LiveView: View {
             return (sourceOnly || playingRaw) ? nil : channel.canonical_id
         }
         let playingMode = selected.flatMap { directory.locations[$0]?.region.mode }
-        let useSources = sourceOnly || (openedOnRawChannel && directory.modes.contains(.source))
+        let useSources = sourceOnly
             || (playingMode == nil && directory.modes.contains(.source) && !model.hasClassifiedChannels)
         return ChannelMenu(directory: directory, selected: selected, sourceOnly: useSources, embedded: embedded,
                            remembered: $remembered, input: model.schedule.input,
@@ -806,7 +861,7 @@ struct LiveView: View {
             engine: model.playbackEngineDescription,
             status: model.status,
             programmeKey: channelEntryProgramme.map { "\($0.id)-\($0.start)" },
-            panelOpen: panel != nil,
+            panelOpen: panel != nil && !isChannelDirectoryOpen,
             onOffline: { playbackHUD.setOffline($0) },
             onSelectionChange: {
                 let mode: HUDLaunchMode = hudHasRenderedOnce ? .channelSwitch : .coldStart
@@ -834,7 +889,7 @@ struct LiveView: View {
     }
 
     private func syncPlaybackHUD() {
-        guard panel == nil else { return }
+        guard panel == nil || isChannelDirectoryOpen else { return }
         let engine = model.playbackEngineDescription ?? "TVEngine"
         let program = currentHUDProgram
         playbackHUD.updateProgram(program)
@@ -851,14 +906,15 @@ struct LiveView: View {
             playbackHUD.onFailure(failure)
             return
         }
-        if model.media.captions.inPlaceTranslationHolding {
-            playbackHUD.enterTranslationMode(captions: model.media.captions, engineName: engine,
-                                             followsChannelLoad: false)
-            return
-        }
         if let activity = model.playbackActivity {
             let mode: HUDLaunchMode = hudHasRenderedOnce ? .channelSwitch : .coldStart
             switch activity {
+            case .preparingSpeechModel:
+                playbackHUD.enterSpeechModelWait(
+                    modelName: SpeechModelWarmupState.shared.loadingDisplayName
+                        ?? CoreMlAsrModelStore.selected?.displayName,
+                    engineName: engine
+                )
             case .captionDelay:
                 playbackHUD.enterTranslationMode(captions: model.media.captions, engineName: engine,
                                                  followsChannelLoad: model.captionDelayFollowsChannelLoad)

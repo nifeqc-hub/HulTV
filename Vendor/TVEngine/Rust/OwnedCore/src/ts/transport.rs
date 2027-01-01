@@ -114,11 +114,13 @@ fn pmt(sec: &[u8], program: u16, prior: Tracks) -> Option<Tracks> {
             match desc[0] {
                 0x7a => private = Some(TsAudioFormat::Eac3),
                 0x6a => private = Some(TsAudioFormat::Ac3),
+                0x7b => private = Some(TsAudioFormat::Dts),
                 0x7f if data.first() == Some(&0x80) => private = Some(TsAudioFormat::Opus),
                 0x56 | 0x59 => non_audio_private = true,
                 5 if data.starts_with(b"AC-3") => private = Some(TsAudioFormat::Ac3),
                 5 if data.starts_with(b"EAC3") => private = Some(TsAudioFormat::Eac3),
                 5 if data.starts_with(b"Opus") => private = Some(TsAudioFormat::Opus),
+                5 if data.starts_with(b"DTS1") || data.starts_with(b"DTS2") || data.starts_with(b"DTS3") || data.starts_with(b"DTSH") => private = Some(TsAudioFormat::Dts),
                 10 => auxiliary |= data.chunks_exact(4).any(|l| matches!(l[3], 2 | 3)),
                 _ => {}
             }
@@ -139,7 +141,9 @@ fn pmt(sec: &[u8], program: u16, prior: Tracks) -> Option<Tracks> {
             STREAM_TYPE_AAC_ADTS => TsAudioFormat::AdtsAac,
             STREAM_TYPE_AAC_LATM => TsAudioFormat::LatmAac,
             STREAM_TYPE_MPEG1_AUDIO | STREAM_TYPE_MPEG2_AUDIO => TsAudioFormat::Mp3,
+            STREAM_TYPE_HDMV_LPCM => TsAudioFormat::Pcm,
             STREAM_TYPE_AC3 => TsAudioFormat::Ac3,
+            STREAM_TYPE_DTS | STREAM_TYPE_DTS_HD | STREAM_TYPE_DTS_HD_MA => TsAudioFormat::Dts,
             STREAM_TYPE_EAC3 => TsAudioFormat::Eac3,
             STREAM_TYPE_PRIVATE_DATA if !non_audio_private => match private { Some(f) => f, None => continue },
             _ => continue,
@@ -147,8 +151,8 @@ fn pmt(sec: &[u8], program: u16, prior: Tracks) -> Option<Tracks> {
         let candidate = Some((pid, format));
         let codec_pref: u8 = match format {
             TsAudioFormat::AdtsAac | TsAudioFormat::LatmAac => 3,
-            TsAudioFormat::Ac3 | TsAudioFormat::Eac3 | TsAudioFormat::Opus => 2,
-            TsAudioFormat::Mp3 => 1,
+            TsAudioFormat::Ac3 | TsAudioFormat::Eac3 | TsAudioFormat::Opus | TsAudioFormat::Pcm => 2,
+            TsAudioFormat::Dts | TsAudioFormat::Mp3 => 1,
         };
         let score = (!auxiliary, prior.audio == candidate, codec_pref);
         if rank.is_none_or(|old| score > old) {

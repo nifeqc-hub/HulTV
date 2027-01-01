@@ -11,13 +11,21 @@ class CaptionBuildInputsTest(unittest.TestCase):
         project = (ROOT / "IPTV.xcodeproj/project.pbxproj").read_text()
         phase = project.split("/* Build Rust core */ = {", 1)[1].split("outputPaths =", 1)[0]
         self.inputs = set(re.findall(r'"\$\(PROJECT_DIR\)/([^"]+)"', phase))
+        for name in list(self.inputs):
+            if name.endswith(".xcfilelist"):
+                self.inputs.update(re.findall(r'^\$\(PROJECT_DIR\)/(.+)$',
+                                             (ROOT / name).read_text(), re.MULTILINE))
 
-    def test_rust_caption_sources_are_inputs(self):
+    def test_rust_core_sources_are_inputs(self):
         src = ROOT / "Core/src"
-        files = [src / "translation.rs"]
-        for folder in ("subtitles", "translation", "requests"):
-            files.extend(path for path in (src / folder).rglob("*.rs") if path.name != "tests.rs")
-        self.assertEqual({str(path.relative_to(ROOT)) for path in files} - self.inputs, set())
+        files = [path for path in src.rglob("*.rs")
+                 if "tests" not in path.relative_to(src).parts and path.name != "tests.rs"]
+        dependencies = set(files)
+        for path in files:
+            for name in re.findall(r'include_(?:str|bytes)!\(\s*"([^"]+)"', path.read_text()):
+                if Path(name).name != "validation-cases.json":
+                    dependencies.add((path.parent / name).resolve())
+        self.assertEqual({str(path.relative_to(ROOT)) for path in dependencies} - self.inputs, set())
 
     def test_embedded_caption_resources_are_inputs(self):
         files = set((ROOT / "Speech/vocab").glob("*.inc"))

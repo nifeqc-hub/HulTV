@@ -17,13 +17,13 @@ final class TranslationSettings {
     private final LiveActivity activity;
     private final TranslationVault store;
     private final CaptionTranslation captions;
-    private final LinearLayout form, settings, options, servicePage, advancedPage;
-    private final Button mode, service, advanced, shortcut;
+    private final LinearLayout form, settings, options, servicePage;
+    private final SettingRow mode, service, shortcut;
     private LinearLayout subpage;
-    private final Button feature;
+    private final SettingRow feature;
     private final SourceCaptions source;
     private final AlertDialog dialog;
-    private final Button saveAction;
+    private final View saveAction;
     private final ScrollView settingsScroll;
     private final boolean embedded;
     private AlertDialog editor;
@@ -31,7 +31,7 @@ final class TranslationSettings {
     private AtomicBoolean download;
     private OfflineTranslator.Tier downloadingTier;
     private int downloadPercent;
-    private Button downloadAction, testAction;
+    private SettingRow downloadAction, testAction;
     private Test test;
     private Backend testedBackend;
     private String testMessage = "";
@@ -55,7 +55,6 @@ final class TranslationSettings {
         form.addView(settings);
         mode = button(settings, R.string.tr_mode, this::chooseMode);
         service = button(settings, R.string.tr_current_service, this::openService);
-        advanced = button(settings, R.string.caption_advanced, this::openAdvanced);
         shortcut = button(settings, R.string.snapshot_shortcut, this::chooseShortcut);
         shortcut.setVisibility(BuildFlags.LOCAL_AI && android.os.Build.VERSION.SDK_INT >= 24 ? View.VISIBLE : View.GONE);
         updateShortcut();
@@ -64,10 +63,6 @@ final class TranslationSettings {
         servicePage.setVisibility(View.GONE);
         options = column();
         servicePage.addView(options);
-        advancedPage = column();
-        form.addView(advancedPage);
-        advancedPage.setVisibility(View.GONE);
-        buildAdvanced();
         settingsScroll = scroll(form);
         settingsScroll.setFocusable(false);
         settingsScroll.setDescendantFocusability(android.view.ViewGroup.FOCUS_AFTER_DESCENDANTS);
@@ -106,7 +101,7 @@ final class TranslationSettings {
         String name = key == 0 ? str(R.string.disabled)
                 : key == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE ? str(R.string.snapshot_play)
                 : KeyEvent.keyCodeToString(key).replace("KEYCODE_", "").replace('_', ' ');
-        shortcut.setText(str(R.string.snapshot_shortcut) + "  ·  " + name);
+        shortcut.setContent(str(R.string.snapshot_shortcut), name, true);
     }
 
     private void chooseShortcut() {
@@ -155,7 +150,7 @@ final class TranslationSettings {
             android.text.SpannableString text = new android.text.SpannableString(name + "\n" + str(hints[i]));
             text.setSpan(new android.text.style.RelativeSizeSpan(.82f), name.length() + 1, text.length(),
                     android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            Button row = button(rows, name, () -> {
+            SettingRow row = button(rows, name, () -> {
                 choice.dismiss();
                 if (backend.group == index) return;
                 for (Backend entry : Backend.values()) {
@@ -165,8 +160,7 @@ final class TranslationSettings {
                 }
                 render();
             });
-            row.setSingleLine(false);
-            row.setText(text);
+            row.setMultiline(text);
         }
         choice.setOnDismissListener(d -> restoreFocus(mode));
         editor = choice;
@@ -187,12 +181,6 @@ final class TranslationSettings {
         focusSubpage(options);
     }
 
-    private void openAdvanced() {
-        subpage = advancedPage;
-        applyFeatureState();
-        focusSubpage(advancedPage);
-    }
-
     private void focusSubpage(LinearLayout page) {
         for (int i = 0; i < page.getChildCount(); i++) {
             View child = page.getChildAt(i);
@@ -205,10 +193,9 @@ final class TranslationSettings {
 
     boolean back() {
         if (subpage == null) return false;
-        View opener = subpage == servicePage ? service : advanced;
         subpage = null;
         applyFeatureState();
-        restoreFocus(opener);
+        restoreFocus(service);
         return true;
     }
 
@@ -218,53 +205,6 @@ final class TranslationSettings {
         });
     }
 
-    private void buildAdvanced() {
-        button(advancedPage, R.string.caption_delay, this::chooseDelay);
-        label(advancedPage, R.string.translation_help_4);
-        // TVEngine on Android does not yet consume the saved cache limit.
-        button(advancedPage, R.string.caption_cache_limit, this::chooseCache).setVisibility(View.GONE);
-        updateAdvancedRows();
-    }
-
-    private void updateAdvancedRows() {
-        Button delay = advancedPage.findViewWithTag(R.string.caption_delay);
-        delay.setText(str(R.string.caption_delay) + "  ·  "
-                + (source.delay() < 0 ? str(R.string.caption_auto) : source.delay() / 1000 + " s"));
-        Button cache = advancedPage.findViewWithTag(R.string.caption_cache_limit);
-        cache.setText(str(R.string.caption_cache_limit) + "  ·  " + cacheLabels()[cacheIndex()]);
-    }
-
-    private String[] cacheLabels() { return new String[]{"250 MB", "500 MB", "1 GB", "2 GB"}; }
-    private static final int[] CACHE_OPTIONS = {250, 500, 1000, 2000};
-
-    private int cacheIndex() {
-        int current = activity.getSharedPreferences("appearance", 0).getInt("captions.cacheMiB", 500);
-        for (int i = 0; i < CACHE_OPTIONS.length; i++) if (CACHE_OPTIONS[i] == current) return i;
-        return 1;
-    }
-
-    private void chooseDelay() {
-        String[] choices = new String[12];
-        choices[0] = str(R.string.caption_auto);
-        for (int i = 0; i <= 10; i++) choices[i + 1] = i + " s";
-        choose(R.string.caption_delay, choices, source.delay() < 0 ? 0 : source.delay() / 1000 + 1,
-                advancedPage.findViewWithTag(R.string.caption_delay), index -> {
-            if (!source.translationFeatureEnabled()) return;
-            activity.getSharedPreferences("appearance", 0).edit()
-                    .putInt("captions.delay", index == 0 ? -1 : (index - 1) * 1000).apply();
-            updateAdvancedRows();
-        });
-    }
-
-    private void chooseCache() {
-        choose(R.string.caption_cache_limit, cacheLabels(), cacheIndex(),
-                advancedPage.findViewWithTag(R.string.caption_cache_limit), index -> {
-            if (!source.translationFeatureEnabled()) return;
-            activity.getSharedPreferences("appearance", 0).edit()
-                    .putInt("captions.cacheMiB", CACHE_OPTIONS[index]).apply();
-            updateAdvancedRows();
-        });
-    }
 
     private View mirrorAnchor;
     private Runnable mirrorSaved;
@@ -290,14 +230,14 @@ final class TranslationSettings {
     private void persistIfReady() {
         if (!source.translationFeatureEnabled() || !ready || !methodChanged()) return;
         if (captions.service() != null && captions.service().backend != backend) source.turnOff();
-        store.prefs.edit().putString("lastChoice", backend.id()).apply();
+        store.prefs.edit().putString("lastChoice", backend.id()).commit();
         source.needsSetup = false;
     }
 
     private void save() {
         if (!source.translationFeatureEnabled() || (!ready && methodChanged()) || !activity.isForeground()) return;
         if (captions.service()!=null && captions.service().backend!=backend) source.turnOff();
-        store.prefs.edit().putString("lastChoice",backend.id()).apply();
+        store.prefs.edit().putString("lastChoice",backend.id()).commit();
         source.needsSetup = false;
         render();
         back();
@@ -316,15 +256,13 @@ final class TranslationSettings {
 
     private void applyFeatureState() {
         boolean enabled = source.translationFeatureEnabled();
-        feature.setText(str(R.string.translation_feature) + "  ·  " + str(enabled ? R.string.enabled : R.string.disabled));
-        int title = subpage == servicePage ? R.string.tr_current_service
-                : subpage == advancedPage ? R.string.caption_advanced : R.string.caption_translate;
+        feature.setContent(str(R.string.translation_feature), str(enabled ? R.string.enabled : R.string.disabled), false);
+        int title = subpage == servicePage ? R.string.tr_current_service : R.string.caption_translate;
         if (embedded) activity.setTranslationHeading(title);
         else dialog.setTitle(title);
         feature.setVisibility(subpage == null ? View.VISIBLE : View.GONE);
         settings.setVisibility(enabled && subpage == null ? View.VISIBLE : View.GONE);
         servicePage.setVisibility(enabled && subpage == servicePage ? View.VISIBLE : View.GONE);
-        advancedPage.setVisibility(enabled && subpage == advancedPage ? View.VISIBLE : View.GONE);
         saveAction.setVisibility(enabled && subpage == servicePage && methodChanged() ? View.VISIBLE : View.GONE);
     }
 
@@ -346,21 +284,21 @@ final class TranslationSettings {
         if (backend == Backend.OFFLINE && !local.beck.iptv.BuildFlags.LOCAL_AI) {
             backend = Backend.FREE;
         }
-        mode.setText(str(R.string.tr_mode) + "  ·  " + modes()[backend.group]);
-        service.setText(str(R.string.tr_current_service) + "  ·  " + title(backend));
+        mode.setContent(str(R.string.tr_mode), modes()[backend.group], true);
+        service.setContent(str(R.string.tr_current_service), title(backend), true);
         ArrayList<Backend> entries = new ArrayList<>();
         for (Backend entry : Backend.values()) {
             if (entry == Backend.OFFLINE && !local.beck.iptv.BuildFlags.LOCAL_AI) continue;
             if (entry.group == backend.group) entries.add(entry);
         }
         if (entries.size() > 1) {
-            Button providers = button(options, R.string.tr_provider, () -> choose(R.string.tr_provider,
+            SettingRow providers = button(options, R.string.tr_provider, () -> choose(R.string.tr_provider,
                     entries.stream().map(this::title).toArray(String[]::new), entries.indexOf(backend),
                     options.findViewWithTag(R.string.tr_provider), index -> {
                         backend = entries.get(index);
                         render();
                     }));
-            providers.setText(str(R.string.tr_provider) + "  ·  " + title(backend));
+            providers.setContent(str(R.string.tr_provider), title(backend), true);
         }
         TextView serviceStatus = label(options, "");
         if (backend == Backend.FREE) label(options, R.string.tr_auto_note);
@@ -388,9 +326,10 @@ final class TranslationSettings {
                     else status = str(R.string.speech_model_install);
                     String title = tier == OfflineTranslator.Tier.OPUS
                             ? tier.title + " / " + str(R.string.tr_model_pair_size) : tier.title;
-                    Button b = button(options, title + "  ·  " + status, () -> {
+                    SettingRow b = button(options, title, () -> {
                         if (download == null && !installed) install(tier);
                     });
+                    b.setContent(title, status, false);
                     b.setTag(tier);
                     if (download != null) b.setEnabled(false);
                 }
@@ -415,9 +354,9 @@ final class TranslationSettings {
                 }
             } catch(Exception failure){error();}
             if (backend == Backend.FREE) {
-                button(options, R.string.tr_manage, this::chooseFreeProvider);
+                button(options, R.string.tr_manage, this::chooseFreeProvider).setDisclosure(true);
             } else {
-                button(options, R.string.tr_setup, () -> configure(backend, options.findViewWithTag(R.string.tr_setup)));
+                button(options, R.string.tr_setup, () -> configure(backend, options.findViewWithTag(R.string.tr_setup))).setDisclosure(true);
                 label(options, R.string.translation_notice);
             }
         }
@@ -434,7 +373,7 @@ final class TranslationSettings {
         testStatus.setVisibility(testMessage.isEmpty() ? View.INVISIBLE : View.VISIBLE);
         testStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         if (ready && backend == Backend.OFFLINE) {
-            Button remove = button(options, R.string.tr_remove_model, () -> new MenuDialogs(activity).confirm(
+            SettingRow remove = button(options, R.string.tr_remove_model, () -> new MenuDialogs(activity).confirm(
                     str(R.string.tr_remove_model), str(R.string.delete), () -> {
                         if (captions.service() != null && captions.service().backend == Backend.OFFLINE) source.turnOff();
                         if (!OfflineTranslator.removeAll(activity, null)) error();
@@ -481,7 +420,7 @@ final class TranslationSettings {
         testedBackend=backend;
         showTestResult("");
         test=new Test(backend,source.effectiveTarget());
-        if (testAction != null) testAction.setText(R.string.tr_testing);
+        if (testAction != null) testAction.setTitle(R.string.tr_testing);
         Core.ASYNC.execute(test.task);
     }
 
@@ -524,7 +463,7 @@ final class TranslationSettings {
                 activity.runOnUiThread(() -> {
                     if (test!=this || !isOpen()) return;
                     test=null;
-                    if (testAction != null) testAction.setText(R.string.tr_test);
+                    if (testAction != null) testAction.setTitle(R.string.tr_test);
                     showTestResult(output==null || output.trim().isEmpty()?str(failureMessage)
                             :str(R.string.tr_test_success)+"\n"+output);
                 });
@@ -543,7 +482,7 @@ final class TranslationSettings {
         String status = downloadPercent >= 100 ? str(R.string.wait_verify_model)
                 : java.text.NumberFormat.getPercentInstance(activity.interfaceLocale()).format(downloadPercent / 100.0);
         String prefix = downloadingTier == null ? str(R.string.tr_cancel_download) : downloadingTier.title;
-        downloadAction.setText(prefix + "  ·  " + status);
+        downloadAction.setContent(prefix, status, false);
     }
 
     private void install(OfflineTranslator.Tier tier){
@@ -598,11 +537,11 @@ final class TranslationSettings {
         button(page, R.string.tr_scan, () -> {
             setup.dismiss();
             scan(selected, opener);
-        });
+        }).setDisclosure(true);
         button(page, R.string.tr_manual, () -> {
             setup.dismiss();
             manual(selected, opener);
-        });
+        }).setDisclosure(true);
         setup.setOnDismissListener(d -> restoreFocus(opener));
         editor = setup;
         setup.show();
@@ -669,7 +608,7 @@ final class TranslationSettings {
                         TextView error = label(page, "");
                         error.setLines(2);
                         error.setVisibility(View.INVISIBLE);
-                        Button save = button(page, R.string.tr_save, () -> {
+                        SettingRow save = button(page, R.string.tr_save, () -> {
                             try { commit(selected, pending); qr.dismiss(); }
                             catch (Exception failure) {
                                 error.setText(R.string.tr_save_failed);
@@ -698,7 +637,7 @@ final class TranslationSettings {
     private void showScanError(LinearLayout page, AlertDialog dialog, Backend selected, View opener, int message) {
         page.removeAllViews();
         label(page, message).setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        Button retry = button(page, R.string.tr_scan, () -> { dialog.dismiss(); scan(selected, opener); });
+        SettingRow retry = button(page, R.string.tr_scan, () -> { dialog.dismiss(); scan(selected, opener); });
         retry.requestFocus();
     }
 
@@ -745,7 +684,11 @@ final class TranslationSettings {
             option.setId(View.generateViewId());
             option.setTag(tier);
             option.setText(mirrorModelName(tier));
-            models.addView(option);
+            MenuDialogs.styleCompoundRow(activity, option);
+            LinearLayout.LayoutParams optLp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            optLp.bottomMargin = activity.dp(6);
+            models.addView(option, optLp);
             if (tier.equals(current)) selected = option.getId();
         }
         models.check(selected == View.NO_ID ? models.getChildAt(1).getId() : selected);
@@ -766,7 +709,11 @@ final class TranslationSettings {
             option.setId(View.generateViewId());
             option.setTag(engine);
             option.setText(lingdongEngineName(engine));
-            engines.addView(option);
+            MenuDialogs.styleCompoundRow(activity, option);
+            LinearLayout.LayoutParams optLp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            optLp.bottomMargin = activity.dp(6);
+            engines.addView(option, optLp);
             if (engine.equals(configuredEngine)) engines.check(option.getId());
         }
         return engines;
@@ -829,6 +776,7 @@ final class TranslationSettings {
             CheckBox auto = new CheckBox(activity);
             auto.setText(R.string.tr_allow);
             auto.setChecked(old.optBoolean("auto"));
+            MenuDialogs.styleCompoundRow(activity, auto);
 
             int max = 500_000;
             int rank = 2;
@@ -874,7 +822,10 @@ final class TranslationSettings {
             EditText limit = number(advanced, R.string.tr_limit, old.optInt("limit", max));
             EditText priority = number(advanced, R.string.tr_rank, old.optInt("priority", rank));
             if (metered) {
-                page.addView(auto);
+                LinearLayout.LayoutParams autoLp = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                autoLp.bottomMargin = activity.dp(6);
+                page.addView(auto, autoLp);
                 button(page, R.string.tr_advanced, () -> advanced.setVisibility(
                         advanced.getVisibility() == View.GONE ? View.VISIBLE : View.GONE));
                 advanced.setVisibility(View.GONE);
@@ -899,17 +850,43 @@ final class TranslationSettings {
             problem.setVisibility(View.INVISIBLE);
             problem.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
 
+            ArrayList<PhoneInputRelay.Field> relayFields = new ArrayList<>();
+            if (address.getParent() != null) relayFields.add(new PhoneInputRelay.Field(str(R.string.translation_address), address, false));
+            if (model.getParent() != null) relayFields.add(new PhoneInputRelay.Field(str(R.string.translation_model), model, false));
+            if (identifier.getParent() != null) {
+                relayFields.add(new PhoneInputRelay.Field(selected == Backend.ALIYUN ? "AccessKey ID" : "APP ID", identifier, false));
+            }
+            if (key.getParent() != null) relayFields.add(new PhoneInputRelay.Field(str(keyHintId), key, true));
+            if (region.getParent() != null) relayFields.add(new PhoneInputRelay.Field(str(R.string.translation_region), region, false));
+
+            final AlertDialog[] holder = new AlertDialog[1];
+            PhoneInputRelay.Session relay = PhoneInputRelay.start(activity, title(selected), relayFields, values -> {
+                for (int i = 0; i < relayFields.size() && i < values.size(); i++) {
+                    PhoneInputRelay.Field f = relayFields.get(i);
+                    String v = values.get(i).trim();
+                    if (!f.secret || !v.isEmpty()) f.input.setText(v);
+                }
+                AlertDialog active = holder[0];
+                if (active != null && active.isShowing()) {
+                    active.getButton(AlertDialog.BUTTON_POSITIVE).requestFocus();
+                }
+            });
+            View content = relay != null ? PhoneInputRelay.compose(activity, scroll(page), relay) : scroll(page);
+
             AlertDialog.Builder builder = MenuDialogs.builder(activity)
                     .setTitle(title(selected))
-                    .setView(scroll(page))
+                    .setView(content)
                     .setNegativeButton(android.R.string.cancel, null)
                     .setPositiveButton(R.string.tr_save, null);
             if (bound) {
                 builder.setNeutralButton(R.string.tr_remove, null);
             }
             AlertDialog edit = builder.show();
+            holder[0] = edit;
             editor = edit;
+            PhoneInputRelay.widenForQr(activity, edit, relay);
             edit.setOnDismissListener(d -> {
+                if (relay != null) relay.close();
                 key.setText("");
                 restoreServiceFocus(opener);
             });
@@ -1011,7 +988,7 @@ final class TranslationSettings {
     private TextView label(LinearLayout form, String value) {
         TextView view = new TextView(activity);
         view.setText(value);
-        view.setPadding(0, activity.dp(6), 0, activity.dp(6));
+        view.setPaddingRelative(activity.dp(14), activity.dp(6), activity.dp(14), activity.dp(8));
         view.setTextSize(13);
         view.setTextColor(MenuMaterial.secondaryInk(activity));
         view.setIncludeFontPadding(false);
@@ -1019,24 +996,113 @@ final class TranslationSettings {
         return view;
     }
 
-    private Button button(LinearLayout parent, int title, Runnable action) {
-        Button row = button(parent, str(title), action);
+    private SettingRow button(LinearLayout parent, int title, Runnable action) {
+        SettingRow row = button(parent, str(title), action);
         row.setTag(title);
         return row;
     }
 
-    private Button button(LinearLayout parent, String title, Runnable action) {
-        Button button = new Button(activity);
-        button.setText(title);
-        button.setOnClickListener(v -> action.run());
-        MenuDialogs.styleButton(activity, button, true);
+    private SettingRow button(LinearLayout parent, String title, Runnable action) {
+        SettingRow row = new SettingRow(title, action);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
         );
-        lp.bottomMargin = activity.dp(4);
-        parent.addView(button, lp);
-        return button;
+        lp.bottomMargin = activity.dp(6);
+        parent.addView(row, lp);
+        return row;
+    }
+
+    private final class SettingRow extends LinearLayout {
+        private final TextView titleView;
+        private final TextView detailView;
+        private String valueText = "";
+        private boolean disclosure;
+
+        SettingRow(String title, Runnable action) {
+            super(activity);
+            setOrientation(HORIZONTAL);
+            setGravity(android.view.Gravity.CENTER_VERTICAL);
+            setFocusable(true);
+            setFocusableInTouchMode(true);
+            setClickable(true);
+            if (android.os.Build.VERSION.SDK_INT >= 26) setDefaultFocusHighlightEnabled(false);
+            setMinimumHeight(activity.rowHeight());
+            setPaddingRelative(activity.dp(14), activity.dp(10), activity.dp(14), activity.dp(10));
+            android.graphics.drawable.StateListDrawable bg = new android.graphics.drawable.StateListDrawable();
+            bg.addState(new int[]{android.R.attr.state_focused}, MenuMaterial.selection(this, true));
+            bg.addState(new int[]{android.R.attr.state_pressed}, MenuMaterial.selection(this, true));
+            bg.addState(new int[0], MenuMaterial.rowSurface(this, 12));
+            setBackground(bg);
+
+            titleView = new TextView(activity);
+            titleView.setText(title);
+            titleView.setTextSize(15.5f);
+            titleView.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+            titleView.setTextColor(MenuMaterial.rowPrimaryColor(this));
+            titleView.setIncludeFontPadding(false);
+            titleView.setSingleLine(true);
+            titleView.setMaxLines(1);
+            titleView.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            titleView.setDuplicateParentStateEnabled(true);
+            addView(titleView, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
+
+            detailView = new TextView(activity);
+            detailView.setTextSize(14f);
+            detailView.setTextColor(MenuMaterial.rowSecondaryColor(this));
+            detailView.setIncludeFontPadding(false);
+            detailView.setSingleLine(true);
+            detailView.setMaxLines(1);
+            detailView.setMaxWidth(activity.dp(220));
+            detailView.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            detailView.setGravity(android.view.Gravity.END | android.view.Gravity.CENTER_VERTICAL);
+            detailView.setDuplicateParentStateEnabled(true);
+            detailView.setVisibility(View.GONE);
+            LayoutParams rightLp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+            rightLp.setMarginStart(activity.dp(12));
+            addView(detailView, rightLp);
+
+            setOnClickListener(v -> action.run());
+        }
+
+        void setTitle(int resId) {
+            titleView.setText(resId);
+        }
+
+        void setDisclosure(boolean show) {
+            this.disclosure = show;
+            updateDetail();
+        }
+
+        void setContent(String title, String value, boolean showDisclosure) {
+            titleView.setText(title);
+            this.valueText = value == null ? "" : value;
+            this.disclosure = showDisclosure;
+            updateDetail();
+        }
+
+        void setMultiline(CharSequence text) {
+            titleView.setSingleLine(false);
+            titleView.setMaxLines(4);
+            titleView.setText(text);
+            valueText = "";
+            disclosure = false;
+            updateDetail();
+        }
+
+        private void updateDetail() {
+            String right = valueText;
+            if (disclosure) {
+                right = right.isEmpty() ? "\u203a" : right + "  \u203a";
+            }
+            detailView.setText(right);
+            detailView.setVisibility(right.isEmpty() ? View.GONE : View.VISIBLE);
+        }
+
+        @Override public void setEnabled(boolean enabled) {
+            super.setEnabled(enabled);
+            setAlpha(enabled ? 1f : 0.45f);
+        }
     }
 
     private EditText number(LinearLayout panel, int hint, int value) {
@@ -1056,11 +1122,17 @@ final class TranslationSettings {
         field.setHint(hint);
         field.setText(value);
         field.setSaveEnabled(false);
+        MenuDialogs.styleInput(activity, field);
         if (show) {
             field.setId(View.generateViewId());
             TextView caption = label(form, hint);
             caption.setLabelFor(field.getId());
-            form.addView(field);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+            );
+            lp.bottomMargin = activity.dp(8);
+            form.addView(field, lp);
         }
         return field;
     }

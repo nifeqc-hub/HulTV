@@ -38,6 +38,7 @@ final class PlaybackHudView extends View {
 
     enum Stage {
         CATALOGUE(R.string.wait_loading_content),
+        SPEECH_MODEL(R.string.playback_preparing_speech_model),
         CONNECTING(R.string.playback_connect_source),
         DECODING(R.string.playback_preparing_av),
         BUFFERING(R.string.playback_wait_data),
@@ -50,6 +51,7 @@ final class PlaybackHudView extends View {
         Stage(int label) { this.label = label; }
 
         int step(LaunchMode mode) {
+            if (this == SPEECH_MODEL) return 1;
             if (mode.isTranslation()) return mode.completedChannelSteps() + (this == CACHE ? 1 : 2);
             if (mode == LaunchMode.COLD_START) {
                 if (this == CATALOGUE) return 1;
@@ -70,6 +72,7 @@ final class PlaybackHudView extends View {
     }
 
     private static final long ANTI_FLICKER_MS = 180L;
+    private static final long TRANSLATION_GRACE_MS = 10_000L;
     private static final long SLOW_THRESHOLD_MS = 2_800L;
     private static final long PROGRAM_STAY_MS = 3_000L;
     private static final int AMBER = 0xfffbbf24;
@@ -98,6 +101,7 @@ final class PlaybackHudView extends View {
     private ProgramInfo program;
     private boolean isSlow;
     private boolean offline;
+    private boolean alignRight;
     private boolean progressVisible;
     private boolean sessionActive;
     private long startMs;
@@ -105,6 +109,10 @@ final class PlaybackHudView extends View {
     private SourceCaptions timingSource;
     private long programDeadlineMs;
     private ValueAnimator spinnerAnim;
+    private long lastSpinnerDrawMs;
+    private long elapsedTenths = -1;
+    private java.util.Locale elapsedLocale;
+    private String elapsedLabel;
 
     private final Runnable elapsedTick = new Runnable() {
         @Override public void run() {
@@ -141,7 +149,7 @@ final class PlaybackHudView extends View {
             if (timing != null) {
                 Stage next = !timing.hasAudio ? Stage.CACHE
                         : !timing.subtitlesReady ? Stage.SUBTITLES
-                        : !timing.delayReady ? Stage.DELAY : Stage.PICTURE;
+                        : Stage.PICTURE;
                 if (stage != next) {
                     stage = next;
                     invalidate();
@@ -264,6 +272,30 @@ final class PlaybackHudView extends View {
         }
     }
 
+    void enterSpeechModelWait(String modelName, String engine) {
+        String label = modelName != null && !modelName.isEmpty() ? modelName
+                : (engine != null && !engine.isEmpty() ? engine : "TVEngine");
+        engineName = label;
+        if (!sessionActive || stage != Stage.SPEECH_MODEL) {
+            cancelTimers();
+            programDeadlineMs = 0;
+            timingSource = null;
+            mode = LaunchMode.TRANSLATION;
+            stage = Stage.SPEECH_MODEL;
+            retryHint = null;
+            isSlow = false;
+            sessionActive = true;
+            startMs = SystemClock.elapsedRealtime();
+            progressVisible = true;
+            phase = Phase.LOADING;
+            startSpinning();
+            clock.removeCallbacks(elapsedTick);
+            clock.postDelayed(elapsedTick, 200L);
+            setHudVisible(true);
+        }
+        invalidate();
+    }
+
     void enterTranslationMode(SourceCaptions captions, String engine, boolean followsChannelLoad) {
         if (engine != null && !engine.isEmpty()) engineName = engine;
         boolean cold = mode == LaunchMode.COLD_START || mode == LaunchMode.COLD_START_THEN_TRANSLATION;
@@ -281,19 +313,37 @@ final class PlaybackHudView extends View {
             isSlow = false;
             sessionActive = true;
             clock.removeCallbacks(showLoadingTask);
-            progressVisible = true;
-            phase = Phase.LOADING;
-            startSpinning();
-            clock.removeCallbacks(elapsedTick);
-            clock.postDelayed(elapsedTick, 200L);
-            setHudVisible(true);
-            invalidate();
+            if (!followsChannelLoad && !progressVisible) {
+                phase = Phase.HIDDEN;
+                stopSpinning();
+                setHudVisible(false);
+                clock.postDelayed(showLoadingTask, TRANSLATION_GRACE_MS);
+            } else {
+                progressVisible = true;
+                phase = Phase.LOADING;
+                startSpinning();
+                clock.removeCallbacks(elapsedTick);
+                clock.postDelayed(elapsedTick, 200L);
+                setHudVisible(true);
+                invalidate();
+            }
         }
         if (timingSource != captions) {
             timingSource = captions;
             clock.removeCallbacks(translationPoll);
             clock.post(translationPoll);
         }
+    }
+
+    void dismissTranslationHold() {
+        if (mode != LaunchMode.TRANSLATION) return;
+        cancelTimers();
+        sessionActive = false;
+        progressVisible = false;
+        timingSource = null;
+        phase = Phase.HIDDEN;
+        stopSpinning();
+        setHudVisible(false);
     }
 
     void prepareCatalogue(String engine) {
@@ -411,13 +461,19 @@ final class PlaybackHudView extends View {
 
     private void startSpinning() {
         if (spinnerAnim != null && spinnerAnim.isRunning()) return;
+        lastSpinnerDrawMs = 0;
         spinnerAnim = ValueAnimator.ofFloat(0f, 360f);
         spinnerAnim.setDuration(850L);
         spinnerAnim.setRepeatCount(ValueAnimator.INFINITE);
         spinnerAnim.setInterpolator(new LinearInterpolator());
         spinnerAnim.addUpdateListener(a -> {
             spinnerAngle = (float) a.getAnimatedValue();
-            if (phase == Phase.LOADING) invalidate();
+            long now = SystemClock.uptimeMillis();
+            // This arc shares a Canvas with the labels and progress bar.
+            if (phase == Phase.LOADING && now - lastSpinnerDrawMs >= 32) {
+                lastSpinnerDrawMs = now;
+                invalidate();
+            }
         });
         spinnerAnim.start();
     }
@@ -449,6 +505,12 @@ final class PlaybackHudView extends View {
 
     private int screenEdge;
 
+    void setAlignRight(boolean value) {
+        if (alignRight == value) return;
+        alignRight = value;
+        invalidate();
+    }
+
     @Override protected void onMeasure(int widthSpec, int heightSpec) {
         super.onMeasure(widthSpec, heightSpec);
         screenEdge = TvScreenInsets.edge(this, getMeasuredWidth(), getMeasuredHeight());
@@ -457,9 +519,12 @@ final class PlaybackHudView extends View {
     @Override protected void onDraw(Canvas canvas) {
         if (phase == Phase.HIDDEN) return;
         float d = getResources().getDisplayMetrics().density;
-        float x = screenEdge;
-        float available = Math.max(0, getWidth() - 2 * x);
+        float rightEdge = getWidth() - screenEdge;
+        float available = alignRight
+                ? Math.max(0, getWidth() / 2f - screenEdge - 16f * d)
+                : Math.max(0, getWidth() - 2 * screenEdge);
         float barWidth = Math.min(280f * d, available);
+        float x = alignRight ? rightEdge - barWidth : screenEdge;
         float barHeight = 3.5f * d;
         float gap = 4f * d;
         float bottomY = getHeight() - screenEdge;
@@ -476,20 +541,30 @@ final class PlaybackHudView extends View {
 
         switch (phase) {
             case LOADING: {
-                double elapsedSec = Math.max(0L, SystemClock.elapsedRealtime() - startMs) / 1000.0;
-                String elapsedStr = String.format(ui.interfaceLocale(), "%.1fs", elapsedSec);
-                String progress = activeStep + "/" + mode.totalSteps + " · " + elapsedStr;
-                primary = retryHint != null ? retryHint : program != null ? program.title : stageLabel;
-                if (offline) {
-                    secondary = ui.getString(R.string.playback_network_offline) + " · " + elapsedStr;
+                long elapsedMs = Math.max(0L, SystemClock.elapsedRealtime() - startMs);
+                long tenths = (elapsedMs + 50) / 100;
+                java.util.Locale locale = ui.interfaceLocale();
+                if (elapsedTenths != tenths || !locale.equals(elapsedLocale)) {
+                    elapsedTenths = tenths;
+                    elapsedLocale = locale;
+                    elapsedLabel = String.format(locale, "%.1fs", tenths / 10.0);
+                }
+                String elapsedStr = elapsedLabel;
+                String progress = activeStep + "/" + mode.totalSteps + " \u00b7 " + elapsedStr;
+                primary = stage == Stage.SPEECH_MODEL ? stageLabel
+                        : retryHint != null ? retryHint : program != null ? program.title : stageLabel;
+                if (stage == Stage.SPEECH_MODEL) {
+                    secondary = engineName + " \u00b7 " + elapsedStr;
+                } else if (offline) {
+                    secondary = ui.getString(R.string.playback_network_offline) + " \u00b7 " + elapsedStr;
                 } else if (retryHint != null) {
-                    secondary = engineName + " · " + elapsedStr;
+                    secondary = engineName + " \u00b7 " + elapsedStr;
                 } else if (isSlow && stage == Stage.CONNECTING) {
-                    secondary = ui.getString(R.string.playback_waiting_for_response) + " · " + progress;
+                    secondary = ui.getString(R.string.playback_waiting_for_response) + " \u00b7 " + progress;
                 } else if (program != null) {
-                    secondary = stageLabel + " · " + progress;
+                    secondary = stageLabel + " \u00b7 " + progress;
                 } else {
-                    secondary = engineName + " · " + progress;
+                    secondary = engineName + " \u00b7 " + progress;
                 }
                 drawSpinner = true;
                 break;
@@ -518,24 +593,33 @@ final class PlaybackHudView extends View {
         float textWidth = phase == Phase.FAILED || phase == Phase.NEUTRAL || (phase == Phase.LOADING && retryHint != null)
                 ? available : Math.min(available, barWidth + 80f * d);
         CharSequence clippedTitle = TextUtils.ellipsize(primary, titleTight, textWidth, TextUtils.TruncateAt.END);
-        canvas.drawText(clippedTitle, 0, clippedTitle.length(), x, titleBaseline, titleHalo);
-        canvas.drawText(clippedTitle, 0, clippedTitle.length(), x, titleBaseline, titleTight);
+        float titleX = alignRight
+                ? rightEdge - titleTight.measureText(clippedTitle, 0, clippedTitle.length())
+                : x;
+        canvas.drawText(clippedTitle, 0, clippedTitle.length(), titleX, titleBaseline, titleHalo);
+        canvas.drawText(clippedTitle, 0, clippedTitle.length(), titleX, titleBaseline, titleTight);
 
         if (phase == Phase.SHOWING_PROGRAM || phase == Phase.NEUTRAL) return;
 
         // 2. Spinner + secondary line with dual soft shadow
-        float subX = x;
+        float spinSize = 12f * d;
+        float spinGap = 7.5f * d;
+        float maxSubWidth = Math.max(0, textWidth - (drawSpinner ? spinSize + spinGap : 0));
+        CharSequence clippedSub = TextUtils.ellipsize(secondary, subTight, maxSubWidth, TextUtils.TruncateAt.END);
+        float subTextWidth = subTight.measureText(clippedSub, 0, clippedSub.length());
+        float subStartX = alignRight
+                ? rightEdge - subTextWidth - (drawSpinner ? spinSize + spinGap : 0)
+                : x;
+        float subX = subStartX;
         if (drawSpinner) {
-            float spinSize = 12f * d;
             float spinTop = subBaseline - spinSize + 1.5f * d;
-            rect.set(x, spinTop, x + spinSize, spinTop + spinSize);
+            rect.set(subStartX, spinTop, subStartX + spinSize, spinTop + spinSize);
             canvas.drawArc(rect, spinnerAngle - 90f, 260f, false, spinnerShadow);
             canvas.drawArc(rect, spinnerAngle - 90f, 260f, false, spinnerStroke);
-            subX = x + spinSize + 7.5f * d;
+            subX = subStartX + spinSize + spinGap;
         }
         subHalo.setColor(subColor);
         subTight.setColor(subColor);
-        CharSequence clippedSub = TextUtils.ellipsize(secondary, subTight, Math.max(0, textWidth - (subX - x)), TextUtils.TruncateAt.END);
         canvas.drawText(clippedSub, 0, clippedSub.length(), subX, subBaseline, subHalo);
         canvas.drawText(clippedSub, 0, clippedSub.length(), subX, subBaseline, subTight);
 

@@ -257,7 +257,10 @@ final class SourceTransferDialog {
         nameInput.setSingleLine(true);
         nameInput.setTextColor(MenuMaterial.primaryInk(activity));
         nameInput.setHintTextColor(MenuMaterial.secondaryInk(activity));
-        nameInput.setBackground(rounded(light ? 0xFFD9DFE8 : 0x22FFFFFF, 10 * d));
+        android.graphics.drawable.StateListDrawable inputBg = new android.graphics.drawable.StateListDrawable();
+        inputBg.addState(new int[]{android.R.attr.state_focused}, MenuMaterial.inputField(nameInput, true));
+        inputBg.addState(new int[0], MenuMaterial.inputField(nameInput, false));
+        nameInput.setBackground(inputBg);
         nameInput.setPadding(dp12, dp8, dp12, dp8);
         nameInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         box.addView(nameInput);
@@ -271,8 +274,14 @@ final class SourceTransferDialog {
         Button ignoreBtn = new Button(activity);
         ignoreBtn.setText(R.string.ignore);
         ignoreBtn.setAllCaps(false);
-        ignoreBtn.setTextColor(MenuMaterial.primaryInk(activity));
-        ignoreBtn.setBackground(rounded(light ? 0xFFD9DFE8 : 0x24FFFFFF, 10 * d));
+        ignoreBtn.setStateListAnimator(null);
+        ignoreBtn.setElevation(0);
+        ignoreBtn.setTextColor(MenuMaterial.rowPrimaryColor(ignoreBtn));
+        android.graphics.drawable.StateListDrawable ignoreBg = new android.graphics.drawable.StateListDrawable();
+        ignoreBg.addState(new int[]{android.R.attr.state_focused}, MenuMaterial.selection(ignoreBtn, true));
+        ignoreBg.addState(new int[]{android.R.attr.state_pressed}, MenuMaterial.selection(ignoreBtn, true));
+        ignoreBg.addState(new int[0], MenuMaterial.actionSurface(ignoreBtn, false));
+        ignoreBtn.setBackground(ignoreBg);
         ignoreBtn.setOnClickListener(v -> {
             statusPill.setText("●  " + activity.getString(R.string.waiting_for_phone));
             container.removeAllViews();
@@ -290,8 +299,14 @@ final class SourceTransferDialog {
         Button confirmBtn = new Button(activity);
         confirmBtn.setText(R.string.confirm_import);
         confirmBtn.setAllCaps(false);
-        confirmBtn.setTextColor(0xFFFFFFFF);
-        confirmBtn.setBackground(rounded(0xFF2EB86B, 10 * d));
+        confirmBtn.setStateListAnimator(null);
+        confirmBtn.setElevation(0);
+        confirmBtn.setTextColor(MenuMaterial.rowPrimaryColor(confirmBtn));
+        android.graphics.drawable.StateListDrawable confirmBg = new android.graphics.drawable.StateListDrawable();
+        confirmBg.addState(new int[]{android.R.attr.state_focused}, MenuMaterial.selection(confirmBtn, true));
+        confirmBg.addState(new int[]{android.R.attr.state_pressed}, MenuMaterial.selection(confirmBtn, true));
+        confirmBg.addState(new int[0], MenuMaterial.actionSurface(confirmBtn, true));
+        confirmBtn.setBackground(confirmBg);
         confirmBtn.setOnClickListener(v -> {
             String label = nameInput.getText().toString().trim();
             if (label.isEmpty()) label = "M3U " + nextSlot;

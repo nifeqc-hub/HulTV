@@ -50,11 +50,14 @@ pub(crate) fn same_origin(a: &str, b: &str) -> Result<bool, CoreError> {
 pub(crate) fn redirect_allowed(from: &str, to: &str) -> Result<bool, CoreError> {
     let from_u = url(from)?;
     let to_u = url(to)?;
-    // Never allow a remote HTTP(S) stream to redirect into local file:// or non-HTTP protocols.
-    if !matches!(to_u.scheme(), "http" | "https") && to_u.scheme() != from_u.scheme() { return Ok(false); }
-    // IPTV proxy/aggregator subscriptions commonly redirect https:// entrypoints to http:// media CDNs.
+    // Allow same-scheme redirects, HTTP(S) <-> HTTP(S), and HTTP(S) -> RTSP (IPTV proxy handoff).
+    // Block remote -> file://, file:// -> remote, and HTTP(S) -> RTMP/UDP/RTP redirects.
     // Sensitive headers (Authorization/Cookie/Referer) are stripped on cross-origin redirects by transport.
-    Ok(true)
+    if to_u.scheme() == from_u.scheme() { return Ok(true); }
+    if matches!(from_u.scheme(), "http" | "https") && matches!(to_u.scheme(), "http" | "https" | "rtsp") {
+        return Ok(true);
+    }
+    Ok(false)
 }
 fn number(s: &str) -> Result<i64, CoreError> {
     if s.is_empty() || !s.bytes().all(|b| b.is_ascii_digit()) { return Err(CoreError::InvalidTime); }

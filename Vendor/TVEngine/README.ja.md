@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md) | **日本語** | [Español](README.es.md)
 
-**TVEngine (TVE)**（`v0.1.31`）は、**Apple TV（tvOS）** および **Android TV** 向けのクロスプラットフォーム・ライブ TV 再生エンジンです。
+**TVEngine (TVE)**（`v0.1.34`）は、**Apple TV（tvOS）** および **Android TV** 向けのクロスプラットフォーム・ライブ TV 再生エンジンです。
 
 TVEngine は **[MIT ライセンス](LICENSE)** で公開されており、**商用利用が可能**です。（コンパニオンの HulTV IPTV アプリは非商用ライセンスの別リポジトリで公開されています。）
 

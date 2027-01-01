@@ -102,6 +102,10 @@ final class EngineSession implements SurfaceHolder.Callback {
     static boolean bypassCaptionRetry(String code) {
         return isDefinitiveSourceError(code) || "release-failed".equals(code)
                 || "UNSUPPORTED_REQUEST_HEADERS".equals(code) || "stream-complete".equals(code)
+                || "network-timeout".equals(code) || "network-unreachable".equals(code)
+                || "network-socket".equals(code) || "network-io".equals(code)
+                || "network-eof".equals(code) || "network-interrupted-io".equals(code)
+                || "network-route".equals(code) || "dns-failed".equals(code)
                 || (code != null && code.matches("(http|rtsp)-[45][0-9]{2}"));
     }
 

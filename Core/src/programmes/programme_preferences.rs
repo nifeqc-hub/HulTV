@@ -361,6 +361,7 @@ impl Editorial {
                     id: format!("featured:{}", row.get::<_, i64>(0)?),
                     name: row.get(1)?,
                     category: row.get::<_, String>(2)?.into(),
+                    language: None,
                     resources: Default::default(),
                     hide_description: false,
                     is_event: false,

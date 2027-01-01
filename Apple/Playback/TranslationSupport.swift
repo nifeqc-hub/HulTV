@@ -173,8 +173,9 @@ final class NmtTranslator: @unchecked Sendable {
         if pairReady(pair) { progress?(100); return }
         let fm = FileManager.default
         try fm.createDirectory(at: root, withIntermediateDirectories: true)
+        guard let packURL = URL(string: pack.url) else { throw URLError(.badURL) }
         let (temp, response) = try await OfflineTranslator.downloadFile(
-            from: URL(string: pack.url)!,
+            from: packURL,
             expectedSize: pack.size + 1_048_576
         ) { pct in
             progress?(pct)
@@ -472,16 +473,39 @@ final class OfflineTranslator: @unchecked Sendable {
         return .opus
     }
     private static let preferredModelKey = "translation.offlineModel"
+    private static let customPrefix = "custom:"
     private static let legacyFiles = [
         URL.cachesDirectory.appendingPathComponent("hymt15-1.8b-q8-6789b06d0902f2f5312c0e1703d56ccbddfcfb6c653d22519b7c720f7db9a98e.gguf")
     ]
+    static var activeCustomModel: CustomTranslationModel? {
+        guard let raw = UserDefaults.standard.string(forKey: preferredModelKey),
+              raw.hasPrefix(customPrefix) else { return nil }
+        let id = String(raw.dropFirst(customPrefix.count))
+        guard let model = CustomTranslationModelStore.model(id: id), model.installed else { return nil }
+        return model
+    }
     static var activeTier: OfflineModelTier? {
+        if activeCustomModel != nil { return nil }
         if let name = UserDefaults.standard.string(forKey: preferredModelKey),
            let tier = OfflineModelTier(rawValue: name), tier.installed { return tier }
         return [OfflineModelTier.hymt7bQ4, .gemma4b, .hymtQ4, .gemma1b, .qwen, .m2m, .opus, .nmt].first(where: \.installed)
     }
-    static var file: URL { (activeTier ?? recommendedTier).file }
-    static var ready: Bool { activeTier != nil }
+    static var file: URL { activeCustomModel?.file ?? (activeTier ?? recommendedTier).file }
+    static var ready: Bool { activeCustomModel != nil || activeTier != nil }
+    static func selectCustom(_ model: CustomTranslationModel) {
+        guard model.installed else { return }
+        UserDefaults.standard.set(customPrefix + model.id, forKey: preferredModelKey)
+    }
+    static func installCustom(_ model: CustomTranslationModel, progress: @escaping @Sendable (Int) -> Void = { _ in }) async throws {
+        if !model.installed {
+            guard let url = model.url else { throw URLError(.badURL) }
+            try await CustomTranslationModelStore.download(model, from: url, progress: progress)
+        }
+        try Task.checkCancellation()
+        guard model.installed else { throw URLError(.cannotOpenFile) }
+        UserDefaults.standard.set(customPrefix + model.id, forKey: preferredModelKey)
+        progress(100)
+    }
     static func removeAll(except keep: OfflineModelTier? = nil) throws {
         for tier in OfflineModelTier.allCases where tier != keep {
             switch tier {
@@ -494,7 +518,10 @@ final class OfflineTranslator: @unchecked Sendable {
                 }
             }
         }
-        if keep == nil { UserDefaults.standard.removeObject(forKey: preferredModelKey) }
+        if keep == nil {
+            CustomTranslationModelStore.removeAllDownloadedFiles()
+            UserDefaults.standard.removeObject(forKey: preferredModelKey)
+        }
         for legacy in legacyFiles where FileManager.default.fileExists(atPath: legacy.path) {
             try? FileManager.default.removeItem(at: legacy)
         }
@@ -613,16 +640,23 @@ final class OfflineTranslator: @unchecked Sendable {
 
         func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
                         newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void) {
-            completionHandler(request.url?.scheme == "https" ? request : nil)
+            let allowed = request.url?.scheme == "https"
+                || (request.url?.scheme == "http" && RemoteAsrConfig.isLanHost(request.url?.host))
+            completionHandler(allowed ? request : nil)
         }
 
         func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64,
                         totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64) {
-            guard totalBytesWritten <= Int64(expectedSize) else {
-                downloadTask.cancel()
-                return
+            if expectedSize > 0 {
+                guard totalBytesWritten <= Int64(expectedSize) else {
+                    downloadTask.cancel()
+                    return
+                }
             }
-            let percent = min(99, Int(totalBytesWritten * 100 / Int64(expectedSize)))
+            let denom = expectedSize > 0 ? Int64(expectedSize) : max(1, totalBytesExpectedToWrite)
+            let percent = totalBytesExpectedToWrite > 0 || expectedSize > 0
+                ? min(99, Int(totalBytesWritten * 100 / denom))
+                : 0
             lock.lock()
             let shouldReport = percent > lastPercent
             if shouldReport { lastPercent = percent }
@@ -687,6 +721,17 @@ final class OfflineTranslator: @unchecked Sendable {
     private let instructionProfile: String
     var joinsSpeech: Bool { instructionProfile == "offline-hymt" || nmt != nil }
     init() throws {
+        if let custom = Self.activeCustomModel {
+            guard let handle = tv_offline_new() else { throw URLError(.fileDoesNotExist) }
+            let lower = (custom.displayName + " " + custom.fileName).lowercased()
+            let isHymt = lower.contains("hymt") || lower.contains("hy-mt")
+            includeContext = !isHymt
+            instructionProfile = isHymt ? "offline-hymt" : "offline"
+            nmt = nil
+            ptr = handle
+            modelPath = custom.file.path
+            return
+        }
         guard let tier = Self.activeTier else { throw URLError(.fileDoesNotExist) }
         let isHymt = tier == .hymtQ4 || tier == .hymt7bQ4
         includeContext = tier != .qwen && !isHymt
@@ -763,5 +808,109 @@ final class OfflineTranslator: @unchecked Sendable {
         func start() -> Bool { lock.withLock { running = !cancelled; return running } }
         func finish() { lock.withLock { running = false } }
         func cancel(_ stop: () -> Void) { lock.withLock { cancelled = true; if running { stop() } } }
+    }
+}
+
+struct CustomTranslationModel: Identifiable, Hashable, Codable, Sendable {
+    let id: String
+    let displayName: String
+    let fileName: String
+    let urlString: String
+
+    var url: URL? { URL(string: urlString) }
+
+    var directory: URL {
+        URL.cachesDirectory.appendingPathComponent("translation-custom-gguf", isDirectory: true)
+            .appendingPathComponent(id, isDirectory: true)
+    }
+
+    var file: URL { directory.appendingPathComponent(fileName) }
+
+    var installed: Bool {
+        let size = (try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        return size > 1_000_000
+    }
+}
+
+enum CustomTranslationModelStore {
+    private static let catalogKey = "translation.custom_gguf_models"
+
+    static var catalog: [CustomTranslationModel] {
+        get {
+            guard let data = UserDefaults.standard.data(forKey: catalogKey),
+                  let list = try? JSONDecoder().decode([CustomTranslationModel].self, from: data) else {
+                return []
+            }
+            return list
+        }
+        set {
+            if let data = try? JSONEncoder().encode(newValue) {
+                UserDefaults.standard.set(data, forKey: catalogKey)
+            }
+        }
+    }
+
+    static func model(id: String) -> CustomTranslationModel? {
+        catalog.first { $0.id == id }
+    }
+
+    @discardableResult
+    static func add(name: String, urlString: String) -> CustomTranslationModel? {
+        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedUrl = urlString.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedName.isEmpty,
+              let parsed = URL(string: trimmedUrl),
+              let scheme = parsed.scheme?.lowercased(),
+              let host = parsed.host, !host.isEmpty,
+              parsed.user == nil, parsed.password == nil,
+              scheme == "https" || (scheme == "http" && RemoteAsrConfig.isLanHost(host)) else {
+            return nil
+        }
+        let slug = "gguf_" + UUID().uuidString.prefix(8).lowercased()
+        let last = parsed.lastPathComponent
+        let fileName = last.lowercased().hasSuffix(".gguf") ? last : "model.gguf"
+        let item = CustomTranslationModel(id: slug, displayName: trimmedName, fileName: fileName, urlString: trimmedUrl)
+        var list = catalog
+        list.append(item)
+        catalog = list
+        return item
+    }
+
+    static func remove(_ model: CustomTranslationModel) {
+        let fm = FileManager.default
+        if fm.fileExists(atPath: model.directory.path) {
+            try? fm.removeItem(at: model.directory)
+        }
+        catalog = catalog.filter { $0.id != model.id }
+    }
+
+    static func removeAllDownloadedFiles() {
+        let root = URL.cachesDirectory.appendingPathComponent("translation-custom-gguf", isDirectory: true)
+        if FileManager.default.fileExists(atPath: root.path) {
+            try? FileManager.default.removeItem(at: root)
+        }
+    }
+
+    static func download(_ model: CustomTranslationModel, from url: URL,
+                         progress: @escaping @Sendable (Int) -> Void) async throws {
+        let (temp, response) = try await OfflineTranslator.downloadFile(from: url, expectedSize: 0, progress: progress)
+        defer { try? FileManager.default.removeItem(at: temp) }
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else {
+            throw URLError(.badServerResponse)
+        }
+        let size = (try? temp.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        guard size > 1_000_000 else { throw URLError(.cannotDecodeContentData) }
+        // Verify GGUF 4-byte magic header ("GGUF") so HTML error pages are rejected.
+        let handle = try FileHandle(forReadingFrom: temp)
+        let magic = try handle.read(upToCount: 4)
+        try? handle.close()
+        guard magic == Data([0x47, 0x47, 0x55, 0x46]) else {
+            throw URLError(.cannotDecodeContentData)
+        }
+        try Task.checkCancellation()
+        let fm = FileManager.default
+        try fm.createDirectory(at: model.directory, withIntermediateDirectories: true)
+        if fm.fileExists(atPath: model.file.path) { try fm.removeItem(at: model.file) }
+        try fm.moveItem(at: temp, to: model.file)
     }
 }

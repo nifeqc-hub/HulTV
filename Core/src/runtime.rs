@@ -848,6 +848,58 @@ mod tests {
     }
 
     #[test]
+    fn caption_start_without_media_output_times_out_as_playback_failure() {
+        let runtime = Runtime::new(Core::open(":memory:").unwrap());
+        let snapshot = runtime.request(import(1, "one")).unwrap();
+        let id = snapshot["channels"][0]["id"].as_str().unwrap().to_owned();
+        let first = runtime.request(Request::Select { id, now: 0 }).unwrap();
+        let attempt = first["command"]["attempt"].as_u64().unwrap();
+        let media = |event, now| {
+            runtime
+                .request(Request::Media {
+                    failure_code: None,
+                    attempt,
+                    event,
+                    now,
+                })
+                .unwrap()
+        };
+        media(Event::CaptionStartup, 1);
+        assert!(media(Event::Tick, 33_000)["command"].is_null());
+        media(Event::SourceStarted, 40_000);
+        assert!(media(Event::Tick, 71_999)["command"].is_null());
+        assert_eq!(media(Event::Tick, 72_000)["command"]["kind"], "release");
+        let end = media(Event::Released, 72_001);
+        assert_eq!(end["command"]["kind"], "end");
+        assert_eq!(end["command"]["failure"], "playback_fail_startup");
+    }
+
+    #[test]
+    fn caption_start_release_accepts_output_from_the_same_attempt() {
+        let runtime = Runtime::new(Core::open(":memory:").unwrap());
+        let snapshot = runtime.request(import(1, "one")).unwrap();
+        let id = snapshot["channels"][0]["id"].as_str().unwrap().to_owned();
+        let start = runtime.request(Request::Select { id, now: 0 }).unwrap();
+        let attempt = start["command"]["attempt"].as_u64().unwrap();
+        let media = |event, now| {
+            runtime
+                .request(Request::Media {
+                    failure_code: None,
+                    attempt,
+                    event,
+                    now,
+                })
+                .unwrap()
+        };
+        media(Event::CaptionStartup, 1);
+        media(Event::DelayedStartup, 2);
+        media(Event::SourceStarted, 3);
+        assert!(media(Event::Tick, 8_003)["command"].is_null());
+        assert_eq!(media(Event::Output, 8_004)["command"]["kind"], "playing");
+        assert!(media(Event::Tick, 9_000)["command"].is_null());
+    }
+
+    #[test]
     fn subtitles_ffi_can_present_while_catalog_is_busy() {
         let runtime = Runtime::new(Core::open(":memory:").unwrap());
         let snapshot = runtime.request(import(1, "one")).unwrap();

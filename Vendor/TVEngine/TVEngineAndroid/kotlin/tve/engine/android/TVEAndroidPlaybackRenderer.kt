@@ -60,6 +60,9 @@ class TVEAndroidPlaybackRenderer : TVEMediaOutputBackend {
         private const val VIDEO_BURST = 3
         private const val AUDIO_REFILL_US = 120_000L
         private const val AUDIO_MAX_HEADROOM_US = 250_000L
+        private const val HANDOFF_AUDIO_HEADROOM_US = 650_000L
+        private const val STARTUP_AUDIO_US = 180_000L
+        private const val STARTUP_AUDIO_FILL_LIMIT_NS = 250_000_000L
         private const val CAPTION_START_AUDIO_US = 850_000L
         private const val CAPTION_FILL_LIMIT_NS = 800_000_000L
         private const val VIDEO_LEAD_NS = 80_000_000L
@@ -67,6 +70,9 @@ class TVEAndroidPlaybackRenderer : TVEMediaOutputBackend {
         private const val MAX_RELEASE_LEAD_US = 500_000L
         private const val DRAIN_INTERVAL_MS = 8L
         private const val LATE_THRESHOLD_US = -45_000L
+        private val KINDS_AUDIO = listOf(MediaKind.AUDIO)
+        private val KINDS_VIDEO = listOf(MediaKind.VIDEO)
+        private val KINDS_BOTH = listOf(MediaKind.AUDIO, MediaKind.VIDEO)
     }
 
     private data class InFlightSample(
@@ -105,6 +111,7 @@ class TVEAndroidPlaybackRenderer : TVEMediaOutputBackend {
     private data class Presentation(val revision: ULong, val token: ULong, val ptsUs: Long, val codecPtsUs: Long)
     private data class HeldStartupFrame(val index: Int, val presentation: Presentation)
     private val heldStartupVideo = ArrayDeque<HeldStartupFrame>()
+    private var deferredVideoFrame: HeldStartupFrame? = null
     private val awaitingPresentation = ArrayDeque<Presentation>()
     internal var videoHandoffCover: TVEVideoHandoffCover? = null
     private var handoffCapture: TVEVideoHandoffCover.Capture? = null
@@ -122,9 +129,12 @@ class TVEAndroidPlaybackRenderer : TVEMediaOutputBackend {
     private var retiredFrames = 0L
     @Volatile private var lateFrames = 0L
     @Volatile private var lastVideoEndUs = Long.MIN_VALUE
+    @Volatile private var lastQueuedVideoEndUs = Long.MIN_VALUE
     @Volatile private var underrunStalled = false
     private var underrunStalledFrames = 0L
     private var underrunFirstVideoPtsUs = Long.MIN_VALUE
+    @Volatile private var translationHeld = false
+    private var translationHoldUs = Long.MIN_VALUE
     private var lastFrameReport = 0L
     private val slots = TVEIngressSlotPool(VIDEO_QUEUE_CAPACITY, AUDIO_QUEUE_CAPACITY)
     private val clock = TVEAndroidMediaClock()
@@ -150,6 +160,22 @@ class TVEAndroidPlaybackRenderer : TVEMediaOutputBackend {
     private var previewDecoder: TVEAndroidAudioPreview? = null
     private var previewRevision = 0uL
     private var previewReceiver: ((TVEAudioPcmFrame) -> Unit)? = null
+
+    @Volatile private var audioChannelMode: Int = 0
+    @Volatile private var forceStereoOutput: Boolean = false
+
+    fun setAudioChannelMode(mode: Int) {
+        val clamped = mode.coerceIn(0, 3)
+        audioChannelMode = clamped
+        if (clamped != 0) {
+            queue.execute {
+                val cur = pcmOutput
+                if (!retirementStarted && cur != null && cur.outputMask != AudioFormat.CHANNEL_OUT_STEREO) {
+                    runCatching { switchToStereoOnQueue("channel-mode-$clamped") }
+                }
+            }
+        }
+    }
 
     fun setAudioPcmTap(handler: ((TVEAudioPcmFrame) -> Unit)?) {
         audioPcmTap = handler
@@ -226,6 +252,7 @@ class TVEAndroidPlaybackRenderer : TVEMediaOutputBackend {
     fun currentRenderClock(): TVERenderClockSnapshot {
         val us = clock.currentTimeUs()
         val rate = clock.currentRate()
+        val bufferedEnd = maxOf(lastVideoEndUs, lastQueuedVideoEndUs)
         return TVERenderClockSnapshot(
             sessionId = generation,
             sourceRevision = installedSourceRevision.toLong(),
@@ -234,17 +261,22 @@ class TVEAndroidPlaybackRenderer : TVEMediaOutputBackend {
             rate = rate,
             isPlaying = rate > 0f,
             hostUptimeNs = System.nanoTime(),
+            bufferedVideoEndUs = bufferedEnd.takeUnless { it == Long.MIN_VALUE },
+            expectsVideo = expectsVideo.takeIf { installedSourceRevision != 0uL },
         )
     }
 
     fun audioPresentationErrorUs(): Long? =
         if (clock.currentRate() == 1f) audioProgress?.presentationErrorUs(System.nanoTime()) else null
     private var startupReceipt: MediaStartupReceipt? = null
+    private var lastDiagnosticStatsNs: Long? = null
     @Volatile private var retirementStarted = false
     @Volatile private var videoFrames = 0L
     @Volatile private var audioSamples = 0L
     @Volatile private var audioWriteBlocked = false
     private var startupFillSinceNs: Long? = null
+    private var startupAudioFilling = false
+    private var audioHandoffCushion = false
     private var loggedStartupAudioBlock = false
     private var isReadyForDisplay = false
 
@@ -252,13 +284,14 @@ class TVEAndroidPlaybackRenderer : TVEMediaOutputBackend {
     @Volatile private var audioCodec: MediaCodec? = null
     @Volatile private var ffmpegVideo: TVEFfmpegDecoder.VideoSession? = null
     @Volatile private var ffmpegAudio: TVEFfmpegDecoder.AudioSession? = null
+    @Volatile private var rawPcmInit: MediaInitialization? = null
     private var softwareAudioChannels = 0
     private var activeVideoMime: String = ""
     private var activeVideoHardware: Boolean = false
-    private var expectsVideo = false
+    @Volatile private var expectsVideo = false
     private var expectsAudio = false
     private val hasVideoDecoder: Boolean get() = videoCodec != null || ffmpegVideo != null
-    private val hasAudioDecoder: Boolean get() = audioCodec != null || ffmpegAudio != null
+    private val hasAudioDecoder: Boolean get() = audioCodec != null || ffmpegAudio != null || rawPcmInit != null
     private var failedCandidate: MediaCodec? = null
     private var audioTrack: AudioTrack? = null
     private var audioSampleRate = 48_000
@@ -325,6 +358,7 @@ class TVEAndroidPlaybackRenderer : TVEMediaOutputBackend {
             factSequence = 0uL
             installedSourceRevision = 0uL
             startupReceipt = null
+            lastDiagnosticStatsNs = null
             retirementStarted = false
             submittedFrames = 0L
             droppedFrames = 0L
@@ -332,14 +366,19 @@ class TVEAndroidPlaybackRenderer : TVEMediaOutputBackend {
             lateFrames = 0L
             scheduledVideoNs = 0L
             lastVideoEndUs = Long.MIN_VALUE
+            lastQueuedVideoEndUs = Long.MIN_VALUE
             underrunStalled = false
             underrunStalledFrames = 0L
             underrunFirstVideoPtsUs = Long.MIN_VALUE
+            translationHeld = false
+            translationHoldUs = Long.MIN_VALUE
             lastFrameReport = 0L
             videoFrames = 0L
             audioSamples = 0L
             audioWriteBlocked = false
             startupFillSinceNs = null
+            startupAudioFilling = false
+            audioHandoffCushion = false
             loggedStartupAudioBlock = false
             pcmOutput = null
             audioProgress = null
@@ -434,6 +473,11 @@ class TVEAndroidPlaybackRenderer : TVEMediaOutputBackend {
         started: Long,
         completion: (Result<Unit>) -> Unit,
     ) {
+        deferredVideoFrame?.let { deferred ->
+            runCatching { videoCodec?.releaseOutputBuffer(deferred.index, false) }
+            deferredVideoFrame = null
+        }
+        if (keepAudio) audioHandoffCushion = true
         val result = runCatching {
             if (activeHost !== host || host.isCancelled || retirementStarted) throw CoreException.Revoked()
             flushTrackOnQueue(MediaKind.VIDEO)
@@ -481,12 +525,16 @@ class TVEAndroidPlaybackRenderer : TVEMediaOutputBackend {
                     return
                 }
             }
-            if (keepAudio) releaseVideoOnQueue()
-            else releaseCodecsOnQueue()?.let { throw TVERustMediaFailure.Platform(it.reason) }
+            if (keepAudio) {
+                releaseVideoOnQueue()
+            } else {
+                releaseCodecsOnQueue()?.let { throw TVERustMediaFailure.Platform(it.reason) }
+            }
             configureCodecsOnQueue(formats, keepAudio)
             if (handoffCapture != null) handoffCodec = videoCodec
             Unit
         }
+        audioHandoffCushion = false
         if (result.isFailure) clearHandoffCoverOnQueue()
         completion(result)
     }
@@ -511,9 +559,12 @@ class TVEAndroidPlaybackRenderer : TVEMediaOutputBackend {
 
     // During startup and short refills, publish the first access unit
     // immediately. A full decoder already has enough input to batch again.
+    private fun audioHeadroomUs(): Long? =
+        audioProgress?.queuedDurationUs(System.nanoTime()) ?: clock.audioHeadroomUs()
+
     private fun needsAudioInput(): Boolean =
         inFlightAudio.size < AUDIO_INPUT_BURST * 2 &&
-            (startupReceipt == null || (clock.audioHeadroomUs() ?: Long.MAX_VALUE) < AUDIO_REFILL_US)
+            (startupReceipt == null || (audioHeadroomUs() ?: Long.MAX_VALUE) < AUDIO_REFILL_US)
 
     // Yield only surplus video work. Never gate startup, a paused clock, a
     // missing audio track, or a distant timestamp across a discontinuity.
@@ -521,7 +572,7 @@ class TVEAndroidPlaybackRenderer : TVEMediaOutputBackend {
         if (audioEos || !hasAudioDecoder || startupReceipt == null) return false
         val ahead = scheduledVideoNs - System.nanoTime()
         if (ahead !in VIDEO_LEAD_NS..500_000_000L) return false
-        return (clock.audioHeadroomUs() ?: return false) < AUDIO_REFILL_US
+        return (audioHeadroomUs() ?: return false) < AUDIO_REFILL_US
     }
 
     override fun withRustCapacity(completion: (List<MediaKind>) -> Unit) {
@@ -530,11 +581,16 @@ class TVEAndroidPlaybackRenderer : TVEMediaOutputBackend {
                 completion(emptyList())
                 return@execute
             }
-            val kinds = mutableListOf<MediaKind>()
-            if (canAccept(MediaKind.AUDIO)) kinds.add(MediaKind.AUDIO)
+            val audioReady = canAccept(MediaKind.AUDIO)
             val videoReady = canAccept(MediaKind.VIDEO)
             deferredVideo = videoReady && favorAudio()
-            if (videoReady && !deferredVideo) kinds.add(MediaKind.VIDEO)
+            val videoAccepted = videoReady && !deferredVideo
+            val kinds = when {
+                audioReady && videoAccepted -> KINDS_BOTH
+                audioReady -> KINDS_AUDIO
+                videoAccepted -> KINDS_VIDEO
+                else -> emptyList()
+            }
             completion(kinds)
         }
     }
@@ -548,7 +604,7 @@ class TVEAndroidPlaybackRenderer : TVEMediaOutputBackend {
         }
         val video = kind == MediaKind.VIDEO
         val epoch = codecEpoch
-        val codec: Any? = if (video) (videoCodec ?: ffmpegVideo) else (audioCodec ?: ffmpegAudio)
+        val codec: Any? = if (video) (videoCodec ?: ffmpegVideo) else (audioCodec ?: ffmpegAudio ?: rawPcmInit)
         val budget = if (video || needsAudioInput()) 1
             else minOf(AUDIO_INPUT_BURST, MAX_DECODE_IN_FLIGHT - inFlightAudio.size)
         val config = if (video) videoConfigDigest else audioConfigDigest
@@ -601,7 +657,7 @@ class TVEAndroidPlaybackRenderer : TVEMediaOutputBackend {
             }
             queue.execute publish@{
                 try {
-                    if (epoch != codecEpoch || codec !== (if (video) (videoCodec ?: ffmpegVideo) else (audioCodec ?: ffmpegAudio)) ||
+                    if (epoch != codecEpoch || codec !== (if (video) (videoCodec ?: ffmpegVideo) else (audioCodec ?: ffmpegAudio ?: rawPcmInit)) ||
                         activeHost !== host || retirementStarted || host.isCancelled) return@publish
                     preparing.remove(kind)
                     prepared.getOrThrow()
@@ -669,29 +725,42 @@ class TVEAndroidPlaybackRenderer : TVEMediaOutputBackend {
             activeHost?.wake()
             return
         }
-        if (!video && ffmpegAudio != null) {
-            val swAudio = ffmpegAudio!!
+        if (!video && (ffmpegAudio != null || rawPcmInit != null)) {
+            val swAudio = ffmpegAudio
+            val rawPcm = rawPcmInit
             while (inputs.isNotEmpty() && pendingPcm == null) {
                 val input = inputs.removeFirst()
                 var retained = false
                 try {
-                    val pcmBytes = swAudio.decode(input.data, input.size)
+                    val pcmBytes: ByteArray?
+                    val sr: Int
+                    val ch: Int
+                    if (rawPcm != null) {
+                        pcmBytes = TVEAudioDecoderFormat.convertRawPcmTo16Bit(input.data, input.size, rawPcm.configuration)
+                        sr = rawPcm.sampleRate.toInt()
+                        ch = rawPcm.channels.toInt()
+                    } else {
+                        pcmBytes = swAudio!!.decode(input.data, input.size)
+                        sr = swAudio.sampleRate
+                        ch = swAudio.channels
+                    }
                     if (pcmBytes == null || pcmBytes.isEmpty()) continue
-                    if (audioTrack == null || swAudio.sampleRate != audioSampleRate ||
-                        swAudio.channels != softwareAudioChannels
+                    if (audioTrack == null || sr != audioSampleRate ||
+                        ch != softwareAudioChannels
                     ) {
                         val fmt = MediaFormat.createAudioFormat(
                             MediaFormat.MIMETYPE_AUDIO_RAW,
-                            swAudio.sampleRate,
-                            swAudio.channels,
+                            sr,
+                            ch,
                         )
                         fmt.setInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
                         configurePcmOnQueue(fmt)
-                        softwareAudioChannels = swAudio.channels
+                        softwareAudioChannels = ch
                     }
                     val output = pcmOutput ?: throw CoreException.HostFailure()
                     val buf = ByteBuffer.wrap(pcmBytes)
-                    val bytes = output.copy(buf)
+                    val bytes = output.copy(buf, audioChannelMode)
+                    if (!bytes.hasRemaining()) continue
                     audioPcmTap?.let { tap ->
                         val size = bytes.remaining()
                         val frames = size / output.outputFrameBytes
@@ -742,7 +811,15 @@ class TVEAndroidPlaybackRenderer : TVEMediaOutputBackend {
                 buffer.put(input.data, 0, input.size)
                 codec.queueInputBuffer(index, 0, input.size, input.sample.ptsUs, 0)
                 inputs.removeFirst()
-                (if (video) inFlightVideo else inFlightAudio).addLast(input.sample)
+                if (video) {
+                    inFlightVideo.addLast(input.sample)
+                    val endUs = input.sample.ptsUs + input.sample.durationUs.coerceAtLeast(33_333L)
+                    if (lastQueuedVideoEndUs == Long.MIN_VALUE || endUs > lastQueuedVideoEndUs) {
+                        lastQueuedVideoEndUs = endUs
+                    }
+                } else {
+                    inFlightAudio.addLast(input.sample)
+                }
             }
         } catch (ce: MediaCodec.CodecException) {
             if (video && activeVideoHardware && activeVideoMime.isNotEmpty()) {
@@ -815,6 +892,8 @@ class TVEAndroidPlaybackRenderer : TVEMediaOutputBackend {
                     MediaEffectKind.HOLD -> {
                         underrunStalled = false
                         underrunFirstVideoPtsUs = Long.MIN_VALUE
+                        translationHeld = false
+                        translationHoldUs = Long.MIN_VALUE
                         scheduledVideoNs = 0L
                         actuationSequence += 1uL
                         audioProgress?.resetFilter()
@@ -826,14 +905,19 @@ class TVEAndroidPlaybackRenderer : TVEMediaOutputBackend {
                     MediaEffectKind.INSTALL_CONTINUATION -> {
                         underrunStalled = false
                         underrunFirstVideoPtsUs = Long.MIN_VALUE
+                        translationHeld = false
+                        translationHoldUs = Long.MIN_VALUE
                         scheduledVideoNs = 0L
                         lastVideoEndUs = Long.MIN_VALUE
+                        lastQueuedVideoEndUs = Long.MIN_VALUE
                         installedSourceRevision = command.sourceRevision
                         0uL
                     }
                     MediaEffectKind.RESUME -> {
                         underrunStalled = false
                         underrunFirstVideoPtsUs = Long.MIN_VALUE
+                        translationHeld = false
+                        translationHoldUs = Long.MIN_VALUE
                         scheduledVideoNs = 0L
                         actuationSequence += 1uL
                         clock.setRate(1f, targetUs)
@@ -861,6 +945,45 @@ class TVEAndroidPlaybackRenderer : TVEMediaOutputBackend {
         }
     }
 
+    override fun beginInPlaceTranslationHold(): Long? {
+        return try {
+            queue.submit<Long?> {
+                if (retirementStarted || startupReceipt == null) return@submit null
+                if (translationHeld) return@submit translationHoldUs
+                if (clock.currentRate() != 1f) return@submit null
+                val nowUs = clock.currentTimeUs()
+                underrunStalled = false
+                underrunFirstVideoPtsUs = Long.MIN_VALUE
+                scheduledVideoNs = 0L
+                audioProgress?.resetFilter()
+                translationHeld = true
+                translationHoldUs = nowUs
+                clock.setRate(0f, nowUs)
+                runCatching { audioTrack?.pause() }
+                tvePlaybackLog("translation in-place-hold clockUs=$nowUs")
+                emitStatsOnQueue("held", null)
+                nowUs
+            }.get(500, TimeUnit.MILLISECONDS)
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    override fun releaseInPlaceTranslationHold() {
+        queue.execute {
+            if (!translationHeld || retirementStarted) return@execute
+            val resumeUs = if (translationHoldUs != Long.MIN_VALUE) translationHoldUs else clock.currentTimeUs()
+            translationHeld = false
+            translationHoldUs = Long.MIN_VALUE
+            scheduledVideoNs = 0L
+            clock.setRate(1f, resumeUs)
+            if (!muted.get()) runCatching { audioTrack?.play() }
+            tvePlaybackLog("translation in-place-resume clockUs=$resumeUs")
+            emitStatsOnQueue("playing", null)
+            activeHost?.wake()
+        }
+    }
+
     override fun muteOutput() {
         muted.set(true)
         queue.execute {
@@ -880,6 +1003,7 @@ class TVEAndroidPlaybackRenderer : TVEMediaOutputBackend {
             underrunStalled = false
             underrunFirstVideoPtsUs = Long.MIN_VALUE
             lastVideoEndUs = Long.MIN_VALUE
+            lastQueuedVideoEndUs = Long.MIN_VALUE
             drainTask?.cancel(false)
             drainTask = null
             clock.setRate(0f, clock.currentTimeUs())
@@ -922,6 +1046,8 @@ class TVEAndroidPlaybackRenderer : TVEMediaOutputBackend {
         retiredFrames += inFlightVideo.size.toLong()
         inFlightVideo.forEach { it.slot.releaseTransferred() }
         inFlightVideo.clear()
+        deferredVideoFrame = null
+        lastQueuedVideoEndUs = Long.MIN_VALUE
         scheduledVideoNs = 0L
         // This codec is discarded, never reconfigured. Keep its handle if release fails.
         videoCodec?.release()
@@ -1004,8 +1130,9 @@ class TVEAndroidPlaybackRenderer : TVEMediaOutputBackend {
 
         // Open audio decoder in parallel with the hardware video decoder (~50ms faster startup).
         // If Android MediaCodec lacks the audio codec (e.g. AC-3 / E-AC-3 / MP2), fall back to LGPL FFmpeg.
+        val isRawPcm = aInit?.codec == tve.rust.v0.MediaCodec.PCM
         val audioFuture: java.util.concurrent.FutureTask<Pair<MediaCodec?, TVEFfmpegDecoder.AudioSession?>>? =
-            if (aInit != null && !keepAudio) {
+            if (aInit != null && !keepAudio && !isRawPcm) {
                 val audioMime = TVEAudioDecoderFormat.mime(aInit)
                 java.util.concurrent.FutureTask {
                     val audioSelector = TVEDecoderSelector(::checkActive) { candidate ->
@@ -1205,6 +1332,12 @@ class TVEAndroidPlaybackRenderer : TVEMediaOutputBackend {
             }
             audioCodec = pair.first
             ffmpegAudio = pair.second
+            rawPcmInit = null
+            softwareAudioChannels = 0
+        } else if (isRawPcm && !keepAudio) {
+            audioCodec = null
+            ffmpegAudio = null
+            rawPcmInit = aInit
             softwareAudioChannels = 0
         }
         checkActive()
@@ -1245,9 +1378,11 @@ class TVEAndroidPlaybackRenderer : TVEMediaOutputBackend {
             8 -> AudioFormat.CHANNEL_OUT_7POINT1_SURROUND
             else -> throw CoreException.Unsupported()
         }
+        val wantForceStereo = forceStereoOutput || audioChannelMode != 0
         if (audioSampleRate == sampleRate && pcmOutput?.inputMask == channelMask &&
-            pcmOutput?.inputEncoding == encoding) return
-        val output = TVEPcmOutput.open(sampleRate, channelMask, encoding)
+            pcmOutput?.inputEncoding == encoding &&
+            (!wantForceStereo || pcmOutput?.outputMask == AudioFormat.CHANNEL_OUT_STEREO)) return
+        val output = TVEPcmOutput.open(sampleRate, channelMask, encoding, forceStereo = wantForceStereo)
         val track = output.track
         audioTrack?.let { old ->
             runCatching { old.pause() }
@@ -1261,6 +1396,24 @@ class TVEAndroidPlaybackRenderer : TVEMediaOutputBackend {
         audioTrack = track
         if (muted.get()) track.setVolume(0f)
         if (!muted.get() && clock.currentRate() > 0f) track.play()
+    }
+
+    private fun switchToStereoOnQueue(reason: String) {
+        val old = pcmOutput ?: return
+        if (old.outputMask == AudioFormat.CHANNEL_OUT_STEREO) return
+        tvePlaybackLog("audio-stereo-fallback gen=$generation reason=$reason inMask=${old.inputMask} sr=$audioSampleRate")
+        val output = TVEPcmOutput.open(audioSampleRate, old.inputMask, old.inputEncoding, forceStereo = true)
+        clock.detachAudio()
+        audioTrack = output.track
+        pcmOutput = output
+        pendingPcm?.sample?.slot?.releaseTransferred()
+        pendingPcm = null
+        audioProgress = TVEAudioProgress(audioSampleRate)
+        runCatching { old.track.pause() }
+        runCatching { old.track.flush() }
+        old.track.release()
+        if (muted.get()) output.track.setVolume(0f)
+        if (!muted.get() && !retirementStarted && clock.currentRate() > 0f) output.track.play()
     }
 
     private fun restartAudioOnQueue(reason: String) {
@@ -1307,7 +1460,7 @@ class TVEAndroidPlaybackRenderer : TVEMediaOutputBackend {
         val now = System.nanoTime()
         val head = audioProgress?.bufferedUntilNs(now) ?: return 0L
         if (head == 0L) return 0L
-        val ahead = clock.audioHeadroomUs() ?: return 0L
+        val ahead = audioHeadroomUs() ?: return 0L
         return now + minOf(head - now, ahead.coerceAtMost(1_000_000L) * 1_000L)
     }
 
@@ -1336,14 +1489,17 @@ class TVEAndroidPlaybackRenderer : TVEMediaOutputBackend {
         feedOnQueue(MediaKind.AUDIO)
         // Preserve the startup reserve while the recognition worker warms up.
         // Reducing it to steady-state headroom immediately starves cold AudioTracks.
-        val audioLimitUs = if (host.reserveStartupAudio && startupFillSinceNs != null &&
-            (audioProgress?.submittedDurationUs() ?: Long.MAX_VALUE) < 5_000_000L
-        ) CAPTION_START_AUDIO_US else AUDIO_MAX_HEADROOM_US
+        val audioLimitUs = when {
+            host.reserveStartupAudio && startupFillSinceNs != null &&
+                (audioProgress?.submittedDurationUs() ?: Long.MAX_VALUE) < 5_000_000L -> CAPTION_START_AUDIO_US
+            audioHandoffCushion -> HANDOFF_AUDIO_HEADROOM_US
+            else -> AUDIO_MAX_HEADROOM_US
+        }
         var writeBlocked = false
-        if (audioCodec != null || ffmpegAudio != null) {
+        if (audioCodec != null || ffmpegAudio != null || rawPcmInit != null) {
             while (!retirementStarted && !muted.get()) {
                 if (!audioEos && clock.currentRate() > 0f && startupReceipt != null &&
-                    (clock.audioHeadroomUs() ?: 0L) >= audioLimitUs
+                    (audioHeadroomUs() ?: 0L) >= audioLimitUs
                 ) break
                 val pcm = pendingPcm
                 if (pcm != null) {
@@ -1354,6 +1510,11 @@ class TVEAndroidPlaybackRenderer : TVEMediaOutputBackend {
                     val written = track.write(pcm.data, left, AudioTrack.WRITE_NON_BLOCKING)
                     if (written == AudioTrack.ERROR_DEAD_OBJECT) {
                         restartAudioOnQueue("dead-object")
+                        break
+                    }
+                    if (written < 0 && pcmOutput?.outputMask != AudioFormat.CHANNEL_OUT_STEREO) {
+                        forceStereoOutput = true
+                        switchToStereoOnQueue("write-error-$written")
                         break
                     }
                     if (written !in 0..left || written % frameBytes != 0) throw TVERustMediaFailure.Platform("audio-write-$written")
@@ -1400,9 +1561,13 @@ class TVEAndroidPlaybackRenderer : TVEMediaOutputBackend {
                     buffer.limit(info.offset + info.size)
                     buffer.position(info.offset)
                     val output = pcmOutput ?: throw CoreException.HostFailure()
-                    val bytes = output.copy(buffer)
+                    val bytes = output.copy(buffer, audioChannelMode)
                     val sample = popMatchingInFlight(inFlightAudio, info.presentationTimeUs)
                         ?: throw TVERustMediaFailure.Platform("unmatched-audio-pts")
+                    if (!bytes.hasRemaining()) {
+                        sample.slot.releaseTransferred()
+                        continue
+                    }
                     audioPcmTap?.let { tap ->
                         val size = bytes.remaining()
                         val frames = size / output.outputFrameBytes
@@ -1438,7 +1603,11 @@ class TVEAndroidPlaybackRenderer : TVEMediaOutputBackend {
         }
         audioWriteBlocked = writeBlocked
         if (!muted.get() && !retirementStarted) {
-            audioTrack?.let { audioProgress?.observe(it, clock, writeBlocked) }
+            val snapped = audioTrack?.let { audioProgress?.observe(it, clock, writeBlocked) } == true
+            if (snapped) {
+                scheduledVideoNs = 0L
+                tvePlaybackLog("audio-pts-snap gen=$generation deltaMs=${(audioProgress?.lastDriftUs ?: 0L) / 1000L} clockUs=${clock.currentTimeUs()}")
+            }
             if (audioProgress?.needsRestart == true) {
                 restartAudioOnQueue(audioProgress?.lastRestartReason ?: "progress-stall")
             } else if (audioProgress?.discontinuous == true) {
@@ -1455,13 +1624,21 @@ class TVEAndroidPlaybackRenderer : TVEMediaOutputBackend {
                     val held = heldStartupVideo.removeFirst()
                     presentVideoOnQueue(codec, held.index, held.presentation)
                 }
+                deferredVideoFrame?.let { deferred ->
+                    val delta = deferred.presentation.ptsUs - clock.currentTimeUs()
+                    if (delta <= MAX_RELEASE_LEAD_US || !hasAudioDecoder || audioEos) {
+                        deferredVideoFrame = null
+                        presentVideoOnQueue(codec, deferred.index, deferred.presentation)
+                    }
+                }
             }
             var budget = VIDEO_BURST
-            while (budget-- > 0 && surface === outputSurface && surface?.isValid == true) {
+            while (budget-- > 0 && deferredVideoFrame == null && surface === outputSurface && surface?.isValid == true) {
                 if (!videoEos && clock.currentRate() > 0f && startupReceipt != null &&
                     scheduledVideoNs - System.nanoTime() > MAX_VIDEO_LEAD_NS
                 ) break
                 val staging = host.reserveStartupAudio && startupReceipt == null
+                if (startupAudioFilling) break
                 val startupNeedsAdvance = !staging && startupReceipt == null &&
                     (droppedFrames > 0L || audioSamples >= 2L || audioWriteBlocked)
                 if (!videoEos && !staging && startupReceipt == null &&
@@ -1512,6 +1689,10 @@ class TVEAndroidPlaybackRenderer : TVEMediaOutputBackend {
                         sample.packet.token, sample.ptsUs, info.presentationTimeUs)
                     if (staging) {
                         heldStartupVideo.addLast(HeldStartupFrame(index, presentation))
+                        val frameEndUs = presentation.ptsUs + 33_333L
+                        if (lastVideoEndUs == Long.MIN_VALUE || frameEndUs > lastVideoEndUs) {
+                            lastVideoEndUs = frameEndUs
+                        }
                     } else if (startupReceipt == null && submittedFrames >= 2L) {
                         // Advance silently past a dropped initial IDR or pre-audio lead so OwnedCore
                         // can reach the next valid keyframe / A-V overlap instead of deadlocking.
@@ -1521,6 +1702,12 @@ class TVEAndroidPlaybackRenderer : TVEMediaOutputBackend {
                         if (lastVideoEndUs == Long.MIN_VALUE || frameEndUs > lastVideoEndUs) {
                             lastVideoEndUs = frameEndUs
                         }
+                    } else if (hasAudioDecoder && !audioEos && clock.currentRate() > 0f &&
+                        presentation.ptsUs - clock.currentTimeUs() > MAX_RELEASE_LEAD_US
+                    ) {
+                        // Hold a post-discontinuity frame until the audio head crosses
+                        // the same PTS jump and re-anchors the clock, avoiding a 500ms stall.
+                        deferredVideoFrame = HeldStartupFrame(index, presentation)
                     } else {
                         presentVideoOnQueue(codec, index, presentation)
                     }
@@ -1682,6 +1869,20 @@ class TVEAndroidPlaybackRenderer : TVEMediaOutputBackend {
             if (now - since < CAPTION_FILL_LIMIT_NS && !finalInputDrained()) return
         }
         val command = scope.prepareMediaStartup(binding, clockNowNs()) ?: return
+        if (!host.canStartPlayback) return
+        // Pre-fill AudioTrack past typical TV AudioFlinger mixer latency (~100ms)
+        // before calling play() so cold startup does not immediately underrun.
+        if (!host.reserveStartupAudio && expectsAudio && audioSamples > 0 && !audioEos && !audioWriteBlocked &&
+            (audioProgress?.submittedDurationUs() ?: Long.MAX_VALUE) < STARTUP_AUDIO_US
+        ) {
+            val now = System.nanoTime()
+            val since = startupFillSinceNs ?: now.also { startupFillSinceNs = it }
+            if (now - since < STARTUP_AUDIO_FILL_LIMIT_NS && !finalInputDrained()) {
+                startupAudioFilling = true
+                return
+            }
+        }
+        startupAudioFilling = false
         val targetUs = rationalToMicros(command.renderTarget)
         scope.claimMediaStartup(command, clockNowNs())
         actuationSequence += 1uL
@@ -1713,10 +1914,12 @@ class TVEAndroidPlaybackRenderer : TVEMediaOutputBackend {
             MediaPendingSample(it.packet.token, it.timing.pts, it.timing.duration)
         }
         val videoReady = canAccept(MediaKind.VIDEO)
-        if (underrunStalled) {
+        if (translationHeld) {
+            // Keep Rust core feeding and demuxing ahead while render clock is held for translation.
+        } else if (underrunStalled) {
             resumeFromUnderrunIfReady(videoReady = videoReady, hasPendingVideo = videoPending != null)
         } else if (clock.currentRate() == 1f && lastVideoEndUs != Long.MIN_VALUE &&
-            videoPending == null && inFlightVideo.isEmpty() && videoReady
+            videoPending == null && inFlightVideo.isEmpty() && deferredVideoFrame == null && videoReady
         ) {
             val nowUs = clock.currentTimeUs()
             val leadUs = lastVideoEndUs - nowUs
@@ -1735,8 +1938,8 @@ class TVEAndroidPlaybackRenderer : TVEMediaOutputBackend {
             binding = currentBinding,
             sequence = factSequence,
             clock = clock.currentRational(),
-            rateIsZero = clock.currentRate() == 0f && !underrunStalled,
-            rateIsOne = clock.currentRate() == 1f || underrunStalled,
+            rateIsZero = clock.currentRate() == 0f && !underrunStalled && !translationHeld,
+            rateIsOne = clock.currentRate() == 1f || underrunStalled || translationHeld,
             videoPending = videoPending,
             audioPending = audioPending,
             decodeInFlight = inFlightVideo.size.toUInt(),
@@ -1764,9 +1967,8 @@ class TVEAndroidPlaybackRenderer : TVEMediaOutputBackend {
         val leadUs = if (lastVideoEndUs != Long.MIN_VALUE) lastVideoEndUs - clockNowUs else Long.MIN_VALUE
         val reason = when {
             finalInputDrained() -> "final-drain"
-            leadUs >= 250_000L -> "lead"
+            leadUs >= 600_000L -> "lead"
             !videoReady -> "renderer-full"
-            submittedFrames > underrunStalledFrames && hasPendingVideo && leadUs > 0L -> "pending-video"
             else -> null
         } ?: return
         var resumeUs = clockNowUs
@@ -1791,6 +1993,8 @@ class TVEAndroidPlaybackRenderer : TVEMediaOutputBackend {
         previewFormat = null
         previewQueue.execute { discardPreviewOnQueue() }
         heldStartupVideo.clear()
+        deferredVideoFrame = null
+        audioHandoffCushion = false
         codecEpoch++
         preparing.clear()
         if (MediaKind.VIDEO in pending) retiredFrames++
@@ -1827,6 +2031,7 @@ class TVEAndroidPlaybackRenderer : TVEMediaOutputBackend {
         ffmpegVideo = null
         ffmpegAudio?.release()
         ffmpegAudio = null
+        rawPcmInit = null
 
         audioTrack?.let { track ->
             runCatching { track.pause() }
@@ -1844,7 +2049,6 @@ class TVEAndroidPlaybackRenderer : TVEMediaOutputBackend {
 
     private fun emitStatsOnQueue(status: String, error: String?) {
         val host = activeHost ?: return
-        val callback = onStatsUpdate ?: return
         val stats = TVEPlaybackStats(
             status = status,
             currentTimeSeconds = clock.currentTimeUs() / 1_000_000.0,
@@ -1860,7 +2064,18 @@ class TVEAndroidPlaybackRenderer : TVEMediaOutputBackend {
             isReadyForDisplay = isReadyForDisplay,
             errorMessage = error,
         )
-        callback(host.key, stats)
+        val now = System.nanoTime()
+        val last = lastDiagnosticStatsNs
+        if (status == "stopped" || (status == "playing" && stats.outputReady &&
+                    (last == null || now - last >= 5_000_000_000L))) {
+            lastDiagnosticStatsNs = now
+            tvePlaybackLog("stats attempt=${host.diagnosticAttempt} gen=$generation rev=$installedSourceRevision" +
+                " status=$status monoMs=${now / 1_000_000L} rate=${stats.rate}" +
+                " rendered=${stats.videoFrames} submitted=${stats.submittedVideoFrames}" +
+                " dropped=${stats.droppedVideoFrames} late=${stats.lateVideoFrames}" +
+                " retired=${stats.retiredVideoFrames} audioSamples=${stats.audioSamples}")
+        }
+        onStatsUpdate?.invoke(host.key, stats)
     }
 
     /**

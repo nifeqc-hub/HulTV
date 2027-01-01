@@ -16,7 +16,7 @@ unzip -p .build/android/jna-5.17.0.aar classes.jar > "$work/jna.jar"
 unzip -p .build/android/onnxruntime-android-1.20.0.aar classes.jar > "$work/onnx.jar"
 "$aapt" compile --dir Android/res -o "$work/res.zip"
 "$aapt" link --static-lib --java "$work/generated" -o "$work/resources.ap_" -I "$android_jar" --manifest Android/AndroidManifest.xml "$work/res.zip"
-echo 'package local.beck.iptv; final class BuildFlags { static final boolean STARTUP_SOUND = false; static final boolean LOCAL_AI = false; static final String GUIDE_BATCH = ""; }' > "$work/generated/BuildFlags.java"
+echo 'package local.beck.iptv; final class BuildFlags { static final boolean STARTUP_SOUND = false; static final boolean LOCAL_AI = false; static final String GUIDE_BATCH = ""; static final String UPDATE_MANIFEST_URL = ""; }' > "$work/generated/BuildFlags.java"
 "$kotlin/bin/kotlinc" -jvm-target 17 -cp "$android_jar:$work/jna.jar" Vendor/TVEngine/TVEngineAndroid/kotlin -d "$work/tve.jar"
 cp_java="$android_jar:$work/tve.jar:$kotlin/lib/kotlin-stdlib.jar:$work/onnx.jar:$work/jna.jar"
 javac -encoding UTF-8 --release 17 -cp "$cp_java" -d "$work/classes" "$work/generated/BuildFlags.java" "$work/generated/local/beck/iptv/R.java" Android/src/local/beck/iptv/*/*.java Android/tests/Probe.java Tests/Android/CapacityProbe.java

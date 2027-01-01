@@ -1,8 +1,9 @@
 {
-  "opponent_separators": [" vs. ", " v ", "对阵", "对战", "vs", "—", "–", " - ", "-"],
-  "split_check_separators": ["vs", "对阵", "对战", "—", "–", " - "],
-  "bare_fixture_separators": ["vs", " v ", " @ ", "对阵", "对战", "—", " – ", " - "],
-  "guide_tail_separators": ["vs", "对阵"],
+  "opponent_separators": [" vs. ", " v ", "对阵", "对战", "迎战", "挑战", "客战", "主战", "vs", "—", "–", " - ", "-"],
+  "split_check_separators": ["vs", "对阵", "对战", "迎战", "挑战", "客战", "主战", "—", "–", " - "],
+  "bare_fixture_separators": ["vs", " v ", " @ ", "对阵", "对战", "迎战", "挑战", "客战", "主战", "—", " – ", " - "],
+  "guide_tail_separators": ["vs", "对阵", "对战", "迎战", "挑战"],
+  "title_wrappers": ["直播:", "现场直播:", "重播:", "首播:", "精选:", "重温:"],
   "excluded_listing_words": ["回放", "录像", "集锦"],
   "excluded_programme_words": ["实况录像", "回放", "重播"],
   "platform_brands": {

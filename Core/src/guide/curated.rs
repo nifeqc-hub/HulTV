@@ -28,7 +28,7 @@ impl GuideStore {
         until: i64,
         editorial: &Editorial,
     ) -> Result<(Window<'a>, Eligible<'a>), &'static str> {
-        self.collect_window(channels, from, until, editorial, false)
+        self.collect_window(channels, from, until, editorial, &[])
     }
     pub fn collect_window<'a>(
         &self,
@@ -36,18 +36,20 @@ impl GuideStore {
         from: i64,
         until: i64,
         editorial: &Editorial,
-        include_pairs: bool,
+        terms: &[String],
     ) -> Result<(Window<'a>, Eligible<'a>), &'static str> {
         let mut matches = BTreeMap::<(i64, u64), Match>::new();
         let mut cost = 0;
         let mut omitted = None::<i64>;
         let mut eligible = Eligible::default();
-        let version = self.visit_curated(
+        let version = self.visit_curated_with_options(
             channels,
             from,
             until,
             editorial,
-            include_pairs,
+            !terms.is_empty(),
+            false,
+            terms,
             |channel, key, row, target, _| {
                 let start: i64 = row.get(1).map_err(database_error)?;
                 let stop = row.get(2).map_err(database_error)?;
@@ -152,6 +154,7 @@ impl GuideStore {
             editorial,
             include_pairs,
             false,
+            &[],
             visit,
         )
     }
@@ -164,6 +167,7 @@ impl GuideStore {
         editorial: &'e Editorial,
         include_pairs: bool,
         include_pack_hidden: bool,
+        terms: &[String],
         mut visit: impl FnMut(
             &'a Channel,
             &StationKey,
@@ -177,6 +181,7 @@ impl GuideStore {
         }
         let tx = self.0.unchecked_transaction().map_err(database_error)?;
         let version = self.version()?;
+        let fixtures = super::fixture_index::candidates(&tx, from, until, terms)?;
         let sports = |c: &Channel| {
             let g = c.group.to_ascii_lowercase();
             let p = c.provider.to_ascii_lowercase();
@@ -186,10 +191,11 @@ impl GuideStore {
                 || g.contains("deporte")
                 || p.contains("sport")
         };
+        let has_indexed_fixtures = fixtures.as_ref().is_some_and(|hits| !hits.stations.is_empty());
         let candidates: Vec<_> = channels
             .iter()
             .filter(|c| c.lines.iter().any(|line| !line.address.trim().is_empty()))
-            .filter(|c| editorial.can_match_channel(c) || (include_pairs && sports(c)))
+            .filter(|c| editorial.can_match_channel(c) || (include_pairs && (sports(c) || has_indexed_fixtures)))
             .collect();
         if candidates.is_empty() {
             return Ok(version);
@@ -207,6 +213,14 @@ impl GuideStore {
         for channel in candidates {
             let mut keys = index.schedule_keys(channel);
             keys.retain(|k| index.available.as_ref().is_some_and(|set| set.contains(*k)));
+            let rule_channel = editorial.can_match_channel(channel);
+            let indexed_match = fixtures
+                .as_ref()
+                .is_some_and(|hits| keys.iter().any(|key| hits.stations.contains(*key)));
+            let fixture_channel = include_pairs && (sports(channel) || indexed_match);
+            if !rule_channel && fixtures.as_ref().is_some_and(|_| !indexed_match) {
+                continue;
+            }
             let mut covered = Vec::<(i64, i64)>::new();
             for (rank, key) in keys.iter().enumerate() {
                 // A higher-priority source owns its entire published interval,
@@ -227,6 +241,11 @@ impl GuideStore {
                     }
                     if rank + 1 < keys.len() {
                         covered.push((start, end))
+                    }
+                    let fixture_candidate = fixture_channel && fixtures.as_ref()
+                        .is_none_or(|hits| row.get::<_, u64>(0).is_ok_and(|id| hits.airings.contains(&id)));
+                    if !rule_channel && !fixture_candidate {
+                        continue;
                     }
                     let airing = match_row(&mut batch, row, 3)?;
                     let mut matched = false;
@@ -258,9 +277,8 @@ impl GuideStore {
                             }
                         }
                     }
-                    if include_pairs
+                    if fixture_candidate
                         && !matched
-                        && sports(channel)
                         && editorial.visible("", &channel.id, start, stop)
                         && [3, 4].into_iter().any(|col| {
                             row.get_ref(col)
@@ -268,6 +286,10 @@ impl GuideStore {
                                 .and_then(|v| v.as_str().ok())
                                 .is_some_and(crate::fixtures::bare_fixture)
                         })
+                        && (terms.is_empty() || [3, 4, 8].into_iter().any(|col| {
+                            row.get_ref(col).ok().and_then(|v| v.as_str().ok())
+                                .is_some_and(|text| crate::fixtures::matches(text, "", terms))
+                        }))
                     {
                         visit(channel, key, row, None, false)?;
                     }

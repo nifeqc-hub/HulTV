@@ -255,6 +255,10 @@ final class CaptionScreenController {
     }
 
     private void snapshotMessage(int message) {
+        if (stage.getContext() instanceof LiveActivity host && host.overlays != null) {
+            host.overlays.showSpeechModelNotice(message);
+            return;
+        }
         android.widget.Toast.makeText(stage.getContext(), message, android.widget.Toast.LENGTH_SHORT).show();
     }
 

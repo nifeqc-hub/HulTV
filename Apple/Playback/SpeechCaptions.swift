@@ -280,6 +280,7 @@ private final class SpeechPipe: @unchecked Sendable {
     #endif
     private var model: OpaquePointer?
     private let remoteAsr: RemoteAsrDecoder?
+    private(set) var remoteErrorKind: RemoteAsrErrorKind = .none
     private var coreMlAsr: CoreMlAsrDecoder?
     private var usingExternal = false
     private let sourceLanguage: String
@@ -292,6 +293,13 @@ private final class SpeechPipe: @unchecked Sendable {
     private var expectedPTS: Int64?
     private var pendingPTS: Int64?
     private var pcmBuffer: AVAudioPCMBuffer?
+    #if DEBUG
+    private static let logAudioSignal = ProcessInfo.processInfo.arguments.contains("--capture-caption-audio-signal")
+    private var signalFrames = 0
+    private var signalChannelPower = 0.0
+    private var signalMonoPower = 0.0
+    private var signalReportAt: UInt64?
+    #endif
     // Decoder queue only. A priming packet is not proof of recovery.
     private static let decodeFailureLimit = 3
     private var decodeFailures = 0
@@ -424,7 +432,11 @@ private final class SpeechPipe: @unchecked Sendable {
                     if hasPending { scheduleExternalInference() }
                 } else {
                     lock.withLock { pendingWindows.removeAll() }
-                    fallbackToWhisper()
+                    if coreMlAsr != nil {
+                        failure()
+                    } else {
+                        fallbackToWhisper()
+                    }
                 }
             }
         }
@@ -539,10 +551,16 @@ private final class SpeechPipe: @unchecked Sendable {
 
     private func fallbackToWhisper(savedWindows: [CutWindow] = []) {
         guard !lock.withLock({ stopped }) else { return }
+        coreMlAsr?.evict()
         coreMlAsr = nil
         ggufAsr?.close()
         guard let model, let resolved = SpeechModelStore.resolve() else {
-            if remoteAsr == nil, !lock.withLock({ stopped }) { failure() }
+            if let remoteAsr, remoteAsr.shouldFailSession {
+                remoteErrorKind = remoteAsr.lastError
+                if !lock.withLock({ stopped }) { failure() }
+            } else if remoteAsr == nil, !lock.withLock({ stopped }) {
+                failure()
+            }
             return
         }
         let loaded = AIMetalGate.lock.withLock {
@@ -550,7 +568,12 @@ private final class SpeechPipe: @unchecked Sendable {
         }
         guard !lock.withLock({ stopped }) else { return }
         guard loaded else {
-            if remoteAsr == nil { failure() }
+            if let remoteAsr, remoteAsr.shouldFailSession {
+                remoteErrorKind = remoteAsr.lastError
+                failure()
+            } else if remoteAsr == nil {
+                failure()
+            }
             return
         }
         tv_speech_set_external(model, 0)
@@ -844,6 +867,36 @@ private final class SpeechPipe: @unchecked Sendable {
         return ggufAsr?.transcribe(audio)
     }
 
+    #if DEBUG
+    private func measureAudioSignal(_ samples: UnsafePointer<Float>, frames: Int, channels: Int) {
+        for frame in stride(from: 0, to: frames, by: 16) {
+            var mono = 0.0
+            var power = 0.0
+            for channel in 0..<channels {
+                let value = Double(samples[frame * channels + channel])
+                guard value.isFinite else { continue }
+                mono += value
+                power += value * value
+            }
+            mono /= Double(channels)
+            signalChannelPower += power / Double(channels)
+            signalMonoPower += mono * mono
+            signalFrames += 1
+        }
+        let now = DispatchTime.now().uptimeNanoseconds
+        let reportAt = signalReportAt ?? (now + 5_000_000_000)
+        signalReportAt = reportAt
+        guard now >= reportAt, signalFrames > 0 else { return }
+        let channelRMS = sqrt(signalChannelPower / Double(signalFrames))
+        let monoRMS = sqrt(signalMonoPower / Double(signalFrames))
+        TVEFlightRecorder.shared.record("SPEECH", "audio_signal channel_rms=\(channelRMS) mono_rms=\(monoRMS) channels=\(channels) samples=\(signalFrames)")
+        signalReportAt = now + 5_000_000_000
+        signalFrames = 0
+        signalChannelPower = 0
+        signalMonoPower = 0
+    }
+    #endif
+
     private func decode(_ packet: TVEAudioTapPacket, _ model: OpaquePointer?, tracedArrival: UInt64?) {
         let decodeStarted = tracedArrival.map { _ in DispatchTime.now().uptimeNanoseconds }
         let pts = CMTimeConvertScale(packet.renderPTS, timescale: 1_000_000, method: .default).value
@@ -866,7 +919,7 @@ private final class SpeechPipe: @unchecked Sendable {
         let observed = packet.durationSeconds * rate
         let frames = legalFrames.min { abs(Double($0) - observed) < abs(Double($1) - observed) }
         let packetSizeChanged = frames.map { converter?.inputFormat.streamDescription.pointee.mFramesPerPacket != $0 } ?? false
-        let reanchor = description != packet.formatDescription || abs(gap) > 32_000
+        let reanchor = description != packet.formatDescription || tv_speech_packet_requires_reanchor(gap) != 0
         if reanchor || packetSizeChanged {
             if reanchor && expectedPTS != nil {
                 TVEFlightRecorder.shared.record("SPEECH", "audio_reanchor gap_us=\(gap) format_changed=\(description != packet.formatDescription)")
@@ -929,6 +982,11 @@ private final class SpeechPipe: @unchecked Sendable {
         }
         #if DEBUG && targetEnvironment(simulator)
         lock.withLock { samplesOut += Int(pcm.frameLength) }
+        #endif
+        #if DEBUG
+        if Self.logAudioSignal {
+            measureAudioSignal(samples, frames: Int(pcm.frameLength), channels: Int(pcm.format.channelCount))
+        }
         #endif
         let start = pendingPTS ?? pts
         pendingPTS = nil
@@ -1100,16 +1158,16 @@ private final class SingleInput: @unchecked Sendable {
 
 @MainActor
 final class SpeechCaptions {
-    static let options: [(language: String, title: String)] = [
-        ("zh-Hans", "简体中文"), ("zh-Hant", "繁體中文"),
-        ("en", "English"), ("ja", "日本語"),
-        ("es", "Español"), ("ko", "한국어"),
-        ("de", "Deutsch"), ("fr", "Français"), ("it", "Italiano")
-    ]
+    static var options: [(language: String, title: String)] {
+        ["zh-Hans", "zh-Hant", "en", "ja", "es", "ko", "de", "fr", "it"].map { tag in
+            (tag, Locale(identifier: tag).localizedString(forIdentifier: tag) ?? tag)
+        }
+    }
     static let languages = options.map { $0.language } + ["auto"]
     var detected: ((String) -> Void)?
     private let engine: TVEnginePlayer
     private var pipe: SpeechPipe?
+    var remoteErrorKind: RemoteAsrErrorKind { pipe?.remoteErrorKind ?? .none }
     private var semanticClassifier: SemanticBoundaryClassifier?
     #if DEBUG && targetEnvironment(simulator)
     private(set) var lag: Int64?
@@ -1254,7 +1312,9 @@ final class SpeechCaptions {
                 let pauseMs = span.count > 5 ? max(0, span[5]) : 0
                 let speaker = span.count > 6 ? UInt64(bitPattern: span[6]) : 0
                 let grade = span.count > 7 ? span[7] : 0
-                let cueLang = (!detected.isEmpty && detected != "auto") ? detected : language
+                let rawCueLang = (!detected.isEmpty && detected != "auto") ? detected : language
+                let cueLang = (rawCueLang == "auto" || SpeechCaptions.languages.contains(rawCueLang) || rawCueLang == "zh")
+                    ? rawCueLang : "auto"
                 CaptionDiagnostics.shared.record("recognition", [
                     "epoch": String(sid), "revision": String(revision), "cue_id": String(span[0]),
                     "segment_start_us": String(span[0]), "estimated_voice_onset_us": String(span[4]),
@@ -1319,12 +1379,13 @@ final class SpeechCaptions {
             var sequence: UInt64 = 0
             var previous: Int64?
             var releasedForInputStall = false
+            let startupObservationBegan = DispatchTime.now().uptimeNanoseconds
             #if SPEECH_PAUSE_QA
             var lastSample: (time: UInt64, playing: Bool)?
             #endif
             while !Task.isCancelled {
                 self?.dirty = false
-                var delay = 33
+                var delay = 100
                 let clock = engine.currentRenderClock()
                 guard engine.sessionGeneration == key["session"], clock.sessionID == sid,
                       clock.sourceRevision == revision else { self?.invalidated?(false); return }
@@ -1358,10 +1419,29 @@ final class SpeechCaptions {
                     }
                     sequence += 1
                     let n = sequence
+                    var startupProbe: (elapsed: Int64, audioEnd: Int64?, videoEnd: Int64?, expectsVideo: Bool?)?
+                    if priming, engine.requiresCaptionStartup {
+                        let elapsed = Int64((DispatchTime.now().uptimeNanoseconds - startupObservationBegan) / 1_000_000)
+                        let audioEnd = audio.audioRange().flatMap {
+                            Int64(exactly: ($0.end * 1_000_000).rounded())
+                        }
+                        let videoEnd: Int64? = clock.bufferedVideoEnd.flatMap {
+                            $0.isNumeric ? CMTimeConvertScale($0, timescale: 1_000_000, method: .default).value : nil
+                        }
+                        startupProbe = (elapsed, audioEnd, videoEnd, clock.expectsVideo)
+                    }
+                    let probe = startupProbe
                     let reply: CoreReply? = await withCheckedContinuation { continuation in
                         worker.async {
-                            let input: [String:Any] = ["action":"clock","binding":key,"sequence":n,
+                            var input: [String:Any] = ["action":"clock","binding":key,"sequence":n,
                                                        "running":playing,"preroll":priming,"calibrating":calibrating,"position_us":pos]
+                            if let probe {
+                                var sample: [String: Any] = ["elapsed_ms": probe.elapsed]
+                                if let audioEnd = probe.audioEnd { sample["audio_end_us"] = audioEnd }
+                                if let videoEnd = probe.videoEnd { sample["video_end_us"] = videoEnd }
+                                if let expectsVideo = probe.expectsVideo { sample["expects_video"] = expectsVideo }
+                                input["startup_probe"] = sample
+                            }
                             let result = try? core.call(["kind":"subtitles","input":input])
                             if let drops = result?.speech_drops {
                                 CaptionDiagnostics.shared.speechDrops(drops, epoch: sid, revision: revision)
@@ -1375,7 +1455,7 @@ final class SpeechCaptions {
                           engine.sessionGeneration == key["session"] else { self?.invalidated?(false); return }
                     guard reply?.rows != nil else { self?.invalidated?(true); return }
                     if priming {
-                        if measurePreview, !releasedForInputStall, !latest.isPlaying,
+                        if !engine.requiresCaptionStartup, measurePreview, !releasedForInputStall, !latest.isPlaying,
                            engine.state == .preparing, case .translation = engine.liveAudioDelay,
                            audio.startupInputStalled() {
                             releasedForInputStall = true
@@ -1404,12 +1484,17 @@ final class SpeechCaptions {
                     self?.lag = reply?.speech_end_us.map { Int64(latest.seconds * 1_000_000) - $0 }
                     #endif
                     self?.update?(reply)
-                    if let next = reply?.next_us {
-                        delay = Int(max(1, min(33, (next - Int64(latest.seconds * 1_000_000) + 999) / 1000)))
-                    }
-                    if let end = self?.displayedUntilUs {
-                        let left = end - Int64(latest.seconds * 1_000_000)
-                        delay = min(delay, Int(max(1, (left + 999) / 1_000)))
+                    let displayedUntilUs = self?.displayedUntilUs
+                    let nowUs = Int64(latest.seconds * 1_000_000)
+                    let deadline = min(reply?.next_us ?? .max, displayedUntilUs ?? .max)
+                    // Match Android's cadence. A cue can stay on screen while
+                    // neither the timeline nor the visible caption needs work.
+                    // ASR and translation completions wake the clock separately.
+                    delay = 150
+                    if deadline != .max {
+                        let remaining = deadline - nowUs
+                        let cap: Int64 = remaining <= 250_000 ? 33 : 150
+                        delay = Int(max(1, min(cap, (remaining + 999) / 1_000)))
                     }
                 } else { self?.update?(nil) }
                 await self?.wait(delay)

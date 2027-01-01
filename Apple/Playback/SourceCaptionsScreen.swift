@@ -111,6 +111,7 @@ extension SourceCaptions {
         let srcLang = source
         let tgtLang = effectiveTarget
         let activeService = translation.connection
+        let snapshotDeadline = ContinuousClock.now + .seconds(30)
         snapshotTask = Task { @MainActor [weak self] in
             guard let self else { return }
             let boxes = await ScreenCaptions.captureFullScreen(engine: eng, item: itm, language: srcLang)
@@ -133,36 +134,63 @@ extension SourceCaptions {
             defer {
                 if activeService == nil { service.retire() }
             }
-            let src = srcLang == "auto" ? "und" : srcLang
+            let sameLanguage = srcLang != "auto" && srcLang.prefix(2).lowercased() == tgtLang.prefix(2).lowercased()
+            let src = (srcLang == "auto" || sameLanguage) ? "und" : srcLang
             var results = [String?](repeating: nil, count: boxes.count)
+            var timedOut = false
+            var firstError: String?
             if service.backend == .offline || boxes.count <= 1 {
                 for (index, box) in boxes.enumerated() {
                     guard !Task.isCancelled else { return }
-                    results[index] = try? await service.translate(box.text, src, tgtLang, context: [])
+                    if ContinuousClock.now >= snapshotDeadline {
+                        timedOut = true
+                        break
+                    }
+                    let clean = box.text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+                    guard !clean.isEmpty else { continue }
+                    do {
+                        results[index] = try await service.translate(clean, src, tgtLang, context: [])
+                    } catch {
+                        if firstError == nil { firstError = String(describing: error) }
+                    }
                 }
             } else {
                 let maxConcurrent = 3
-                await withTaskGroup(of: (Int, String?).self) { group in
+                await withTaskGroup(of: (Int, String?, String?).self) { group in
                     var next = 0
                     while next < min(maxConcurrent, boxes.count) {
                         let idx = next
-                        let text = boxes[idx].text
+                        let clean = boxes[idx].text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
                         group.addTask {
-                            guard !Task.isCancelled else { return (idx, nil) }
-                            let out = try? await service.translate(text, src, tgtLang, context: [])
-                            return (idx, out)
+                            guard !Task.isCancelled, !clean.isEmpty else { return (idx, nil, nil) }
+                            do {
+                                let out = try await service.translate(clean, src, tgtLang, context: [])
+                                return (idx, out, nil)
+                            } catch {
+                                return (idx, nil, String(describing: error))
+                            }
                         }
                         next += 1
                     }
-                    while let (idx, out) = await group.next() {
+                    while let (idx, out, err) = await group.next() {
                         results[idx] = out
+                        if firstError == nil, let err { firstError = err }
+                        if ContinuousClock.now >= snapshotDeadline {
+                            timedOut = true
+                            group.cancelAll()
+                            break
+                        }
                         if !Task.isCancelled && next < boxes.count {
                             let nextIdx = next
-                            let text = boxes[nextIdx].text
+                            let clean = boxes[nextIdx].text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
                             group.addTask {
-                                guard !Task.isCancelled else { return (nextIdx, nil) }
-                                let nextOut = try? await service.translate(text, src, tgtLang, context: [])
-                                return (nextIdx, nextOut)
+                                guard !Task.isCancelled, !clean.isEmpty else { return (nextIdx, nil, nil) }
+                                do {
+                                    let nextOut = try await service.translate(clean, src, tgtLang, context: [])
+                                    return (nextIdx, nextOut, nil)
+                                } catch {
+                                    return (nextIdx, nil, String(describing: error))
+                                }
                             }
                             next += 1
                         }
@@ -177,8 +205,16 @@ extension SourceCaptions {
                       !translated.contains(where: { label.duplicates($0) }) else { continue }
                 translated.append(label)
             }
+            TVEFlightRecorder.shared.record(
+                "CAPTION",
+                "snapshot boxes=\(boxes.count) translated=\(translated.count) backend=\(service.backend.rawValue) src=\(src) tgt=\(tgtLang) timedOut=\(timedOut) err=\(firstError ?? "none")"
+            )
             self.snapshotBubbles = translated
-            self.finishSnapshot(translated.isEmpty ? "No translation returned" : nil)
+            if translated.isEmpty {
+                self.finishSnapshot("No translation returned")
+            } else {
+                self.finishSnapshot(nil)
+            }
         }
     }
 

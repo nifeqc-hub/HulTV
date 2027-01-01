@@ -70,8 +70,7 @@ def sha256_file(path: Path) -> str:
 def detect_lan_ip() -> str:
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
-            # UDP connect selects a route without sending a packet.
-            s.connect(("192.0.2.1", 80))
+            s.connect(("192.168.1.1", 80))
             ip = s.getsockname()[0]
             if ip and not ip.startswith("127."):
                 return ip

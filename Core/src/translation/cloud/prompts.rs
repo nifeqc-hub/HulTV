@@ -1,12 +1,12 @@
 use super::{BAD, Input, Result};
 use crate::translation::{
     counters,
-    service::{PROMPTS, code, language_name, language_name_zh},
+    service::{PROMPTS, code, language_name, language_name_zh, source_code},
     spoken, valid_text,
 };
 use serde_json::{Value, json};
 
-pub(super) fn build_ai_prompt(src: &'static str, dst: &'static str, i: &Input) -> String {
+pub(super) fn build_ai_prompt(src: Option<&'static str>, dst: &'static str, i: &Input) -> String {
     let ctx: Vec<&str> = i
         .context
         .iter()
@@ -19,8 +19,8 @@ pub(super) fn build_ai_prompt(src: &'static str, dst: &'static str, i: &Input) -
         .rev()
         .collect();
     let to = language_name(dst, &i.target);
-    let from = language_name(src, &i.source);
-    if src == "zh" || dst == "zh" {
+    let from = src.map(|s| language_name(s, &i.source));
+    if src == Some("zh") || dst == "zh" {
         let to_zh = language_name_zh(dst, &i.target);
         if ctx.is_empty() {
             PROMPTS.ai_zh.replace("{to_zh}", to_zh)
@@ -31,21 +31,32 @@ pub(super) fn build_ai_prompt(src: &'static str, dst: &'static str, i: &Input) -
                 .replace("{to_zh}", to_zh)
         }
     } else if ctx.is_empty() {
-        format!(
-            "Translate this {from} TV subtitle into {to}. Output only the translation, with no explanation or quotes."
-        )
+        match from {
+            Some(from) => format!(
+                "Translate this {from} TV subtitle into {to}. Output only the translation, with no explanation or quotes."
+            ),
+            None => format!(
+                "Translate this TV subtitle into {to}. Output only the translation, with no explanation or quotes."
+            ),
+        }
     } else {
-        format!(
-            "Context (reference only, do not translate):\n{}\n\nTranslate only the current {from} TV subtitle into {to}. Output only the translation, with no explanation.",
-            ctx.join("\n")
-        )
+        match from {
+            Some(from) => format!(
+                "Context (reference only, do not translate):\n{}\n\nTranslate only the current {from} TV subtitle into {to}. Output only the translation, with no explanation.",
+                ctx.join("\n")
+            ),
+            None => format!(
+                "Context (reference only, do not translate):\n{}\n\nTranslate only the current TV subtitle into {to}. Output only the translation, with no explanation.",
+                ctx.join("\n")
+            ),
+        }
     }
 }
 
 pub(super) fn build_instruction(name: &str, i: &Input) -> Result<Value> {
-    let src = code(&i.source)?;
+    let src = source_code(&i.source)?;
     let dst = code(&i.target)?;
-    if src == dst || !valid_text(&i.text) {
+    if src == Some(dst) || !valid_text(&i.text) {
         return Err(BAD);
     }
     let ctx: Vec<&str> = i
@@ -59,35 +70,40 @@ pub(super) fn build_instruction(name: &str, i: &Input) -> Result<Value> {
         .into_iter()
         .rev()
         .collect();
-    let headcount = (src == "ja" && dst == "zh")
+    let headcount = (src == Some("ja") && dst == "zh")
         .then(|| counters::model_input(&i.text))
         .flatten();
     let body = headcount.as_deref().unwrap_or(&i.text);
     let previous = i.previous_caption.trim();
     let valid_previous = !previous.is_empty() && previous.len() <= 256 && valid_text(previous);
-    let spoken_line = if name == "offline-hymt" && dst == "zh" && ctx.is_empty() {
+    let spoken_line = if let Some(s) = src
+        && name == "offline-hymt"
+        && dst == "zh"
+        && ctx.is_empty()
+    {
         if valid_previous {
-            spoken::model_input_after(src, body, previous)
+            spoken::model_input_after(s, body, previous)
         } else {
-            spoken::model_input(src, body)
+            spoken::model_input(s, body)
         }
     } else {
         None
     };
-    let readonly_prev = if name == "offline-hymt"
+    let readonly_prev = if let Some(s) = src
+        && name == "offline-hymt"
         && dst == "zh"
         && ctx.is_empty()
         && spoken_line.is_none()
         && valid_previous
-        && needs_readonly_context(src, body, previous)
+        && needs_readonly_context(s, body, previous)
     {
         Some(trim_context_tail(previous, 64))
     } else {
         None
     };
     let to = language_name(dst, &i.target);
-    let from = language_name(src, &i.source);
-    let prompt = if src == "zh" || dst == "zh" {
+    let from = src.map(|s| language_name(s, &i.source));
+    let prompt = if src == Some("zh") || dst == "zh" {
         let prompts = &*PROMPTS;
         let to_zh = language_name_zh(dst, &i.target);
         if ctx.is_empty() {
@@ -95,7 +111,7 @@ pub(super) fn build_instruction(name: &str, i: &Input) -> Result<Value> {
             // station metadata or a second caption to translate.
             let kind = if name == "offline-hymt" && dst == "zh" {
                 match src {
-                    "ja" => {
+                    Some("ja") => {
                         if prompts
                             .ja_news_phrases
                             .iter()
@@ -106,12 +122,12 @@ pub(super) fn build_instruction(name: &str, i: &Input) -> Result<Value> {
                             prompts.kind_ja_tv.as_str()
                         }
                     }
-                    "en" => prompts.kind_en_tv.as_str(),
-                    "ko" => prompts.kind_ko_tv.as_str(),
-                    "es" => prompts.kind_es_tv.as_str(),
-                    "fr" => prompts.kind_fr_tv.as_str(),
-                    "de" => prompts.kind_de_tv.as_str(),
-                    "it" => prompts.kind_it_tv.as_str(),
+                    Some("en") => prompts.kind_en_tv.as_str(),
+                    Some("ko") => prompts.kind_ko_tv.as_str(),
+                    Some("es") => prompts.kind_es_tv.as_str(),
+                    Some("fr") => prompts.kind_fr_tv.as_str(),
+                    Some("de") => prompts.kind_de_tv.as_str(),
+                    Some("it") => prompts.kind_it_tv.as_str(),
                     _ => prompts.kind_text.as_str(),
                 }
             } else {
@@ -136,14 +152,25 @@ pub(super) fn build_instruction(name: &str, i: &Input) -> Result<Value> {
                 .replace("{to_zh}", to_zh)
         }
     } else if ctx.is_empty() {
-        format!(
-            "Translate this {from} subtitle into {to}. Output only the translation, with no explanation. Preserve numbers and meaning."
-        )
+        match from {
+            Some(from) => format!(
+                "Translate this {from} subtitle into {to}. Output only the translation, with no explanation. Preserve numbers and meaning."
+            ),
+            None => format!(
+                "Translate this subtitle into {to}. Output only the translation, with no explanation. Preserve numbers and meaning."
+            ),
+        }
     } else {
-        format!(
-            "Context (for reference only, do not translate):\n{}\n\nTranslate only the following {from} subtitle into {to}. Output only the translation of the current subtitle, with no explanation.",
-            ctx.join("\n")
-        )
+        match from {
+            Some(from) => format!(
+                "Context (for reference only, do not translate):\n{}\n\nTranslate only the following {from} subtitle into {to}. Output only the translation of the current subtitle, with no explanation.",
+                ctx.join("\n")
+            ),
+            None => format!(
+                "Context (for reference only, do not translate):\n{}\n\nTranslate only the following subtitle into {to}. Output only the translation of the current subtitle, with no explanation.",
+                ctx.join("\n")
+            ),
+        }
     };
     let mut reply = json!({"service_text": prompt});
     if let Some(line) = spoken_line.or(headcount) {

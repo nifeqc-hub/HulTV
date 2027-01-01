@@ -65,7 +65,10 @@ impl Session {
             .iter()
             .find(|o| std::ptr::eq(o.line.as_ref(), line))
             .or_else(|| selection.origins.iter().find(|o| o.slot == self.slot))
-            .map_or_else(|| selection.anchors[0].clone(), |o| o.anchor.clone());
+            .map_or_else(
+                || selection.anchors.first().cloned().unwrap_or_default(),
+                |o| o.anchor.clone(),
+            );
     }
 
     fn visible<'a>(&self, channels: &'a [Channel], raw: &'a [RawChannel]) -> Option<&'a str> {

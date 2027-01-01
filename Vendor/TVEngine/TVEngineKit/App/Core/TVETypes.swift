@@ -50,6 +50,8 @@ public struct TVERenderClockSnapshot: Sendable, Equatable {
     public let isPlaying: Bool
     public let hostUptimeNs: UInt64
     public let previewOrigin: CMTime?
+    public let bufferedVideoEnd: CMTime?
+    public let expectsVideo: Bool?
 
     public init(
         sessionID: UInt64,
@@ -59,7 +61,9 @@ public struct TVERenderClockSnapshot: Sendable, Equatable {
         rate: Float,
         isPlaying: Bool,
         hostUptimeNs: UInt64,
-        previewOrigin: CMTime? = nil
+        previewOrigin: CMTime? = nil,
+        bufferedVideoEnd: CMTime? = nil,
+        expectsVideo: Bool? = nil
     ) {
         self.sessionID = sessionID
         self.sourceRevision = sourceRevision
@@ -69,6 +73,8 @@ public struct TVERenderClockSnapshot: Sendable, Equatable {
         self.isPlaying = isPlaying
         self.hostUptimeNs = hostUptimeNs
         self.previewOrigin = previewOrigin
+        self.bufferedVideoEnd = bufferedVideoEnd
+        self.expectsVideo = expectsVideo
     }
 }
 

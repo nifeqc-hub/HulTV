@@ -751,6 +751,56 @@ fn user_terms_match_direct_entries_and_airings_without_inferring_a_league() {
 }
 
 #[test]
+fn indexed_team_aliases_preserve_priority_and_match_the_legacy_scan() {
+    let mut core = catalogue(&["CCTV5"]);
+    install(
+        &mut core,
+        "priority",
+        1,
+        "CCTV5",
+        &[
+            (16, "Sports News"),
+            (17, "Manchester United vs Arsenal"),
+            (18, "New Manchester United vs Liverpool"),
+            (19, "Premier League Live"),
+        ],
+    );
+    install(
+        &mut core,
+        "fallback",
+        2,
+        "CCTV5",
+        &[(16, "Man Utd vs Liverpool"), (20, "Man Utd vs Liverpool")],
+    );
+    let query = |core: &mut Core, terms: &str| {
+        core.request(Request::ProgrammeWindow {
+            reference: epoch("16:10"),
+            index: 0,
+            current: None,
+            filter: discovery::Filter {
+                curated: true,
+                fixture_terms: terms.into(),
+                ..Default::default()
+            },
+        })
+        .unwrap()["guide_page"]["programmes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|row| row["start"].as_i64().unwrap())
+            .collect::<Vec<_>>()
+    };
+    let indexed = query(&mut core, "Man United");
+    assert_eq!(indexed, [epoch("17:00"), epoch("20:00")]);
+    assert_eq!(query(&mut core, "Arsenal"), [epoch("17:00")]);
+    core.guide.as_ref().unwrap().0.execute(
+        "DELETE FROM guide_meta WHERE key='fixture_postings_v1'",
+        [],
+    ).unwrap();
+    assert_eq!(query(&mut core, "Man United"), indexed);
+}
+
+#[test]
 fn curated_requires_an_address_even_when_station_and_title_match() {
     for blank in [true, false] {
         let mut core = catalogue(&["CCTV-2 财经 HD"]);

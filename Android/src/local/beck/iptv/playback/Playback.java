@@ -13,6 +13,7 @@ final class Playback {
     private final Core core;
     private final MediaAdapter media;
     private final BiConsumer<Integer, String> status;
+    private java.util.function.IntConsumer speechModelNotice;
     private final BiConsumer<Long, JSONArray> recover;
     private final Runnable stopSelection;
     private final Runnable flushRecentRoutes;
@@ -56,6 +57,8 @@ final class Playback {
     }
 
     SourceCaptions captions() { return media.captions; }
+    int audioChannelMode() { return media.audioChannelMode(); }
+    void setAudioChannelMode(int mode) { media.setAudioChannelMode(mode); }
 
     void switchEngine(String channel, boolean tve) {
         if (channel == null) return;
@@ -70,17 +73,32 @@ final class Playback {
 
     boolean watchingLive() { return liveSelection && !buffering && !transitioning && playingSource != 0; }
     int playingSource() { return playingSource; }
+    boolean isWaitingForSpeechModel() { return currentNotice == R.string.playback_preparing_speech_model; }
+
+    void setOnSpeechModelNotice(java.util.function.IntConsumer listener) {
+        speechModelNotice = listener;
+    }
+
+    boolean skipSpeechModelWait() {
+        if (!media.skipSpeechModelWait()) return false;
+        present(R.string.playback_connect_source);
+        return true;
+    }
 
     void switchSource(String channel, Integer slot) {
         if (slot == null) {
-            core.request("kind", "clearPlaybackPreference", "id", channel, "player", false);
+            try { core.request("kind", "clearPlaybackPreference", "id", channel, "player", false); }
+            catch (IllegalStateException ignored) {}
         } else {
             dispatch(fields("kind", "selectSource", "id", channel, "source", slot));
         }
     }
 
     void useAutomaticEngine(String channel) {
-        if (channel != null) core.request("kind", "clearPlaybackPreference", "id", channel, "player", true);
+        if (channel != null) {
+            try { core.request("kind", "clearPlaybackPreference", "id", channel, "player", true); }
+            catch (IllegalStateException ignored) {}
+        }
     }
 
     Playback(Core core, SourceVault vault, ViewGroup stage, BiConsumer<Integer, String> status, Runnable focusLost,
@@ -155,15 +173,53 @@ final class Playback {
         if (core.isClosed()) return false;
         try { event.put("now", now); }
         catch (org.json.JSONException e) { throw new IllegalArgumentException(e); }
-        return applyReply(event, core.send(event));
+        try {
+            return applyReply(event, core.send(event));
+        } catch (IllegalStateException e) {
+            AppLogStore.record("PLAYBACK", "dispatch_error kind=" + event.optString("kind") + " code=" + e.getMessage());
+            return false;
+        }
     }
 
     private void mediaEvent(long id, String event, long observedAt, String failureCode) {
+        if ("preparingSpeechModel".equals(event)) {
+            if (id == presentationAttempt) present(R.string.playback_preparing_speech_model);
+            return;
+        }
+        if ("captionReadinessFailed".equals(event)) {
+            if (id == presentationAttempt) {
+                present(R.string.playback_connect_source);
+                if (speechModelNotice != null && failureCode != null) {
+                    try {
+                        speechModelNotice.accept(Integer.parseInt(failureCode));
+                    } catch (NumberFormatException ignored) {
+                        speechModelNotice.accept(R.string.playback_speech_model_failed);
+                    }
+                }
+            }
+            return;
+        }
+        if ("speechModelFailed".equals(event) || "speechModelTimeout".equals(event)) {
+            if (id == presentationAttempt) {
+                present(R.string.playback_connect_source);
+                if (speechModelNotice != null) {
+                    speechModelNotice.accept("speechModelTimeout".equals(event)
+                            ? R.string.playback_speech_model_timeout
+                            : R.string.playback_speech_model_failed);
+                }
+            }
+            return;
+        }
         if ("tick".equals(event)) {
-            JSONObject reply = core.mediaTick(id, observedAt);
-            if (reply != null) applyReply(fields("kind", "media", "attempt", id, "event", event), reply);
+            try {
+                JSONObject reply = core.mediaTick(id, observedAt);
+                if (reply != null) applyReply(fields("kind", "media", "attempt", id, "event", event), reply);
+            } catch (IllegalStateException e) {
+                AppLogStore.record("PLAYBACK", "tick_error id=" + id + " code=" + e.getMessage());
+            }
         } else {
             if ("failure".equals(event) && liveSelection && onTVE && id == presentationAttempt
+                    && (failureCode == null || !failureCode.startsWith("caption-start-"))
                     && media.captions.programmeDelayMs() > 0 && !EngineSession.bypassCaptionRetry(failureCode)) {
                 media.captions.turnOff();
                 if (dispatch(fields("kind", "media", "attempt", id,

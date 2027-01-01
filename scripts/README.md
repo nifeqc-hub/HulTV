@@ -7,6 +7,7 @@ Scripts are organized by role:
 - `speech.sh`, `whisper-source.sh`, `ort-android.sh`, `yamnet.sh` — Native speech & VAD library builders
 - `nmt-apple.sh`, `nmt-android.sh` — Offline neural translation library builders
 - `prune-build-cache.sh` — Keeps incremental build caches bounded
+- `tve/` — TVEngine build & preview helper scripts
 
 ## Release & Local Network Services
 - `android-delta-serve.py` — LAN incremental APK patch server (`HVD1` delta updates)

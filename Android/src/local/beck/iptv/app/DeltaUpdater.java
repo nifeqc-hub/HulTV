@@ -1,21 +1,12 @@
 package local.beck.iptv;
 
 import android.app.AlertDialog;
-import android.app.PendingIntent;
-import android.content.BroadcastReceiver;
 import android.content.Context;
-import android.content.Intent;
-import android.content.IntentFilter;
 import android.content.pm.PackageInfo;
-import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
 import android.content.pm.Signature;
-import android.net.Uri;
 import android.os.Build;
-import android.provider.Settings;
-import android.text.InputType;
 import android.widget.Button;
-import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.io.ByteArrayOutputStream;
@@ -23,7 +14,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
-import java.io.OutputStream;
+import java.io.IOException;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
@@ -33,93 +24,130 @@ import java.util.Locale;
 import org.json.JSONObject;
 
 final class DeltaUpdater {
-    private static final String PREF_URL = "update_manifest_url";
-    private static final String ACTION_INSTALL_RESULT = "local.beck.iptv.ACTION_DELTA_INSTALL_RESULT";
+    private static final String GITHUB_REPO = "nifeqc-hub/HulTV";
+    private static final String[] MIRROR_PREFIXES = {
+        "",
+        "https://gh-proxy.com/",
+        "https://ghfast.top/"
+    };
     private static final int MAX_MANIFEST_BYTES = 256 * 1024;
     private static final int BUFFER_SIZE = 64 * 1024;
 
     private DeltaUpdater() {}
+
+    private static String githubManifestUrl(String abi) {
+        return "https://github.com/" + GITHUB_REPO + "/releases/latest/download/manifest-" + abi + ".json";
+    }
+
+    private static String applyMirror(String prefix, String url) {
+        if (prefix == null || prefix.isEmpty()) return url;
+        if (url != null && url.startsWith("https://github.com/")) {
+            return prefix + url;
+        }
+        return url;
+    }
 
     static void showDialog(LiveActivity host) {
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(host.dp(20), host.dp(14), host.dp(20), host.dp(10));
 
-        EditText urlInput = new EditText(host);
-        urlInput.setSingleLine(true);
-        urlInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        urlInput.setHint(R.string.update_url_hint);
-        urlInput.setText(savedUrl(host));
-        box.addView(urlInput, new LinearLayout.LayoutParams(-1, -2));
-
         TextView status = new TextView(host);
-        status.setTextSize(14);
+        status.setTextSize(15);
         status.setTextColor(MenuMaterial.secondaryInk(host));
-        status.setText(R.string.update_check_sub);
-        LinearLayout.LayoutParams statusLp = new LinearLayout.LayoutParams(-1, -2);
-        statusLp.topMargin = host.dp(12);
-        box.addView(status, statusLp);
+        status.setText(R.string.update_checking);
+        box.addView(status, new LinearLayout.LayoutParams(-1, -2));
 
         final JSONObject[] pendingPlan = new JSONObject[1];
-        final boolean[] busy = new boolean[1];
+        final String[] activeMirror = new String[] { "" };
+        final boolean[] busy = new boolean[] { true };
+        final UpdateInstaller[] installer = new UpdateInstaller[1];
+        final java.util.concurrent.atomic.AtomicBoolean cancelled = new java.util.concurrent.atomic.AtomicBoolean(false);
 
         AlertDialog dialog = MenuDialogs.builder(host)
             .setTitle(R.string.update_check_title)
             .setView(box)
             .setPositiveButton(R.string.update_check_action, null)
             .setNegativeButton(R.string.cancel, null)
+            .setNeutralButton(R.string.update_save_apk, null)
             .create();
+        dialog.setOnDismissListener(d -> cancelled.set(true));
 
         dialog.setOnShowListener(d -> {
+            MenuDialogs.applyChrome(host, dialog);
             Button actionBtn = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            actionBtn.setEnabled(false);
+            Button saveBtn = dialog.getButton(AlertDialog.BUTTON_NEUTRAL);
+            saveBtn.setVisibility(android.view.View.GONE);
+            saveBtn.setOnClickListener(v -> {
+                UpdateInstaller prepared = installer[0];
+                if (prepared != null) host.exportUpdateApk(prepared.apk);
+            });
+            Core.ASYNC.execute(() -> checkUpdate(host, dialog, status, actionBtn, busy, pendingPlan, activeMirror));
+
             actionBtn.setOnClickListener(v -> {
                 if (busy[0]) return;
+                if (installer[0] != null) {
+                    installer[0].tryNext();
+                    return;
+                }
                 if (pendingPlan[0] != null) {
-                    if (Build.VERSION.SDK_INT >= 26 && !host.getPackageManager().canRequestPackageInstalls()) {
-                        status.setText(R.string.update_permission_required);
-                        try {
-                            Intent perm = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                                Uri.parse("package:" + host.getPackageName()));
-                            host.startActivity(perm);
-                        } catch (Exception ignored) {}
-                        return;
-                    }
                     busy[0] = true;
                     actionBtn.setEnabled(false);
                     JSONObject plan = pendingPlan[0];
-                    Core.ASYNC.execute(() -> performInstall(host, dialog, status, actionBtn, busy, plan));
+                    String mirror = activeMirror[0];
+                    Core.ASYNC.execute(() -> prepareUpdate(host, dialog, status, actionBtn, busy,
+                            cancelled, plan, mirror, apk -> {
+                                if (!dialog.isShowing() || host.isFinishing() || host.isDestroyed()) {
+                                    cleanupFiles(apk);
+                                    return;
+                                }
+                                saveBtn.setVisibility(android.view.View.VISIBLE);
+                                installer[0] = new UpdateInstaller(host, dialog, apk,
+                                    (message, waiting, canRetry) -> {
+                                        if (!dialog.isShowing()) return;
+                                        busy[0] = waiting;
+                                        status.setText(message);
+                                        actionBtn.setText(message == R.string.update_installer_opened
+                                            ? R.string.update_try_other_installer : R.string.update_install_action);
+                                        boolean moveFocus = actionBtn.hasFocus() && !canRetry && !waiting;
+                                        actionBtn.setEnabled(canRetry && !waiting);
+                                        saveBtn.setEnabled(!waiting);
+                                        if (moveFocus) saveBtn.requestFocus();
+                                    });
+                                installer[0].tryNext();
+                            }));
                     return;
                 }
-                String url = urlInput.getText().toString().trim();
-                if (url.isEmpty() || (!url.startsWith("http://") && !url.startsWith("https://"))) {
-                    status.setText(R.string.update_error_url);
-                    return;
-                }
-                saveUrl(host, url);
                 busy[0] = true;
                 actionBtn.setEnabled(false);
                 status.setText(R.string.update_checking);
-                Core.ASYNC.execute(() -> checkUpdate(host, dialog, status, actionBtn, busy, pendingPlan, url));
+                Core.ASYNC.execute(() -> checkUpdate(host, dialog, status, actionBtn, busy, pendingPlan, activeMirror));
             });
         });
         dialog.show();
     }
 
-    private static String savedUrl(Context ctx) {
-        return ctx.getSharedPreferences("appearance", 0).getString(PREF_URL, "");
-    }
-
-    private static void saveUrl(Context ctx, String url) {
-        ctx.getSharedPreferences("appearance", 0).edit().putString(PREF_URL, url).apply();
-    }
-
-    private static String currentAbi() {
-        if (Build.SUPPORTED_ABIS != null) {
-            for (String abi : Build.SUPPORTED_ABIS) {
-                if ("arm64-v8a".equals(abi) || "armeabi-v7a".equals(abi)) return abi;
+    private static String currentAbi(Context context) throws IOException {
+        String[] splits = context.getApplicationInfo().splitSourceDirs;
+        String base = context.getApplicationInfo().sourceDir;
+        String abi = apkAbi(base);
+        if (abi != null) return abi;
+        if (splits != null) {
+            for (String split : splits) {
+                abi = apkAbi(split);
+                if (abi != null) return abi;
             }
         }
-        return BuildFlags.LOCAL_AI ? "arm64-v8a" : "armeabi-v7a";
+        throw new IOException("Installed APK has no supported TV ABI");
+    }
+
+    private static String apkAbi(String path) throws IOException {
+        try (java.util.zip.ZipFile apk = new java.util.zip.ZipFile(path)) {
+            if (apk.getEntry("lib/arm64-v8a/libiptv.so") != null) return "arm64-v8a";
+            if (apk.getEntry("lib/armeabi-v7a/libiptv.so") != null) return "armeabi-v7a";
+            return null;
+        }
     }
 
     private static long currentBuild(Context ctx) {
@@ -136,9 +164,30 @@ final class DeltaUpdater {
 
     private static void checkUpdate(LiveActivity host, AlertDialog dialog, TextView status,
                                     Button actionBtn, boolean[] busy, JSONObject[] pendingPlan,
-                                    String manifestUrl) {
+                                    String[] activeMirror) {
         try {
-            String manifestJson = downloadText(manifestUrl);
+            String abi = currentAbi(host);
+            String manifestJson = null;
+            String chosenMirror = "";
+            Exception lastError = null;
+            if (!BuildFlags.UPDATE_MANIFEST_URL.isEmpty()) {
+                manifestJson = downloadText(BuildFlags.UPDATE_MANIFEST_URL);
+            } else {
+                String canonicalUrl = githubManifestUrl(abi);
+                for (String prefix : MIRROR_PREFIXES) {
+                    try {
+                        manifestJson = downloadText(applyMirror(prefix, canonicalUrl));
+                        chosenMirror = prefix;
+                        break;
+                    } catch (Exception e) {
+                        lastError = e;
+                    }
+                }
+            }
+            if (manifestJson == null) {
+                throw lastError != null ? lastError : new IllegalStateException("manifestUnavailable");
+            }
+            activeMirror[0] = chosenMirror;
             File baseApk = new File(host.getApplicationInfo().sourceDir);
             String baseSha = sha256File(baseApk);
             JSONObject req = new JSONObject()
@@ -147,7 +196,7 @@ final class DeltaUpdater {
                     .put("action", "plan")
                     .put("manifest", manifestJson)
                     .put("current_build", currentBuild(host))
-                    .put("current_abi", currentAbi())
+                    .put("current_abi", abi)
                     .put("base_sha256", baseSha));
             JSONObject plan = host.core.send(req);
             String resultStatus = plan.optString("status");
@@ -176,24 +225,34 @@ final class DeltaUpdater {
                 }
             });
         } catch (Exception e) {
-            String msg = e.getMessage();
             host.runOnUiThread(() -> {
                 busy[0] = false;
                 actionBtn.setEnabled(true);
                 if (!dialog.isShowing()) return;
-                status.setText(host.getString(R.string.update_error_network, msg != null ? msg : "error"));
+                status.setText(R.string.update_error_failed);
             });
         }
     }
 
-    private static void performInstall(LiveActivity host, AlertDialog dialog, TextView status,
-                                       Button actionBtn, boolean[] busy, JSONObject plan) {
-        File workDir = new File(host.getCacheDir(), "update");
-        if (!workDir.exists()) workDir.mkdirs();
-        File patchFile = new File(workDir, "update.hvd1");
-        File stagedApk = new File(workDir, "staged.apk");
+    interface PreparedUpdate {
+        void ready(File apk);
+    }
+
+    private static void prepareUpdate(LiveActivity host, AlertDialog dialog, TextView status,
+                                       Button actionBtn, boolean[] busy,
+                                       java.util.concurrent.atomic.AtomicBoolean cancelled,
+                                       JSONObject plan, String preferredMirror, PreparedUpdate prepared) {
+        File patchFile = null;
+        File stagedApk = null;
+        boolean handedOff = false;
         try {
-            cleanupFiles(patchFile, stagedApk);
+            File workDir = UpdateApkProvider.directory(host);
+            if (!workDir.isDirectory() && !workDir.mkdirs() && !workDir.isDirectory()) {
+                throw new IOException("Update cache unavailable");
+            }
+            UpdateApkProvider.removeExpiredFiles(workDir);
+            patchFile = File.createTempFile("update-", ".hvd1", workDir);
+            stagedApk = File.createTempFile("update-", ".apk", workDir);
             String mode = plan.optString("mode", "full");
             String fullUrl = plan.optString("fullUrl");
             String fullSha = plan.optString("fullSha256");
@@ -202,8 +261,10 @@ final class DeltaUpdater {
             if ("delta".equals(mode)) {
                 try {
                     postStatus(host, dialog, status, host.getString(R.string.update_downloading, 0));
-                    String patchSha = downloadFile(plan.optString("url"), patchFile, plan.optLong("size"),
+                    String patchSha = downloadFileWithFallback(plan.optString("url"), preferredMirror,
+                        patchFile, plan.optLong("size"), cancelled,
                         pct -> postStatus(host, dialog, status, host.getString(R.string.update_downloading, pct)));
+                    if (cancelled.get()) return;
                     if (!patchSha.equalsIgnoreCase(plan.optString("sha256"))) {
                         throw new IllegalStateException("patchChecksumMismatch");
                     }
@@ -221,22 +282,26 @@ final class DeltaUpdater {
                     ready = stagedApk.isFile() && stagedApk.length() > 0;
                 } catch (Exception deltaFailure) {
                     cleanupFiles(patchFile, stagedApk);
+                    if (cancelled.get()) return;
                     ready = false;
                 }
             }
 
             if (!ready) {
+                if (cancelled.get()) return;
                 postStatus(host, dialog, status, host.getString(R.string.update_downloading, 0));
-                String dlSha = downloadFile(fullUrl, stagedApk, plan.optLong("fullSize"),
+                String dlSha = downloadFileWithFallback(fullUrl, preferredMirror, stagedApk,
+                    plan.optLong("fullSize"), cancelled,
                     pct -> postStatus(host, dialog, status, host.getString(R.string.update_downloading, pct)));
+                if (cancelled.get()) return;
                 if (!dlSha.equalsIgnoreCase(fullSha)) {
                     throw new IllegalStateException("fullChecksumMismatch");
                 }
             }
 
+            if (cancelled.get()) return;
             postStatus(host, dialog, status, host.getString(R.string.update_verifying));
-            if (!verifySameSignature(host, stagedApk)) {
-                cleanupFiles(patchFile, stagedApk);
+            if (!verifyUpdatePackage(host, stagedApk, plan.optLong("latestBuild"))) {
                 host.runOnUiThread(() -> {
                     busy[0] = false;
                     actionBtn.setEnabled(true);
@@ -245,23 +310,19 @@ final class DeltaUpdater {
                 return;
             }
 
-            postStatus(host, dialog, status, host.getString(R.string.update_installing));
-            commitPackageSession(host, stagedApk);
-            cleanupFiles(patchFile, stagedApk);
-            host.runOnUiThread(() -> {
-                busy[0] = false;
-                actionBtn.setEnabled(true);
-            });
+            if (cancelled.get()) return;
+            File verifiedApk = stagedApk;
+            host.runOnUiThread(() -> prepared.ready(verifiedApk));
+            handedOff = true;
         } catch (Exception e) {
-            cleanupFiles(patchFile, stagedApk);
-            String msg = e.getMessage();
+            if (cancelled.get()) return;
             host.runOnUiThread(() -> {
                 busy[0] = false;
                 actionBtn.setEnabled(true);
-                if (dialog.isShowing()) {
-                    status.setText(host.getString(R.string.update_error_network, msg != null ? msg : "error"));
-                }
+                if (dialog.isShowing()) status.setText(R.string.update_error_failed);
             });
+        } finally {
+            cleanupFiles(patchFile, handedOff ? null : stagedApk);
         }
     }
 
@@ -304,7 +365,37 @@ final class DeltaUpdater {
         void onPercent(int percent);
     }
 
-    private static String downloadFile(String urlStr, File dest, long expectedSize, ProgressSink sink) throws Exception {
+    private static String downloadFileWithFallback(String canonicalUrl, String preferredMirror,
+                                                   File dest, long expectedSize,
+                                                   java.util.concurrent.atomic.AtomicBoolean cancelled,
+                                                   ProgressSink sink) throws Exception {
+        Exception lastError = null;
+        String[] order = new String[MIRROR_PREFIXES.length];
+        int idx = 0;
+        order[idx++] = preferredMirror != null ? preferredMirror : "";
+        for (String prefix : MIRROR_PREFIXES) {
+            if (!prefix.equals(order[0]) && idx < order.length) {
+                order[idx++] = prefix;
+            }
+        }
+        for (int i = 0; i < idx; i++) {
+            if (cancelled.get()) throw new java.io.InterruptedIOException("cancelled");
+            try {
+                cleanupFiles(dest);
+                return downloadFile(applyMirror(order[i], canonicalUrl), dest, expectedSize, cancelled, sink);
+            } catch (Exception e) {
+                lastError = e;
+            }
+        }
+        throw lastError != null ? lastError : new IllegalStateException("downloadFailed");
+    }
+
+    private static final long DOWNLOAD_DEADLINE_MS = 180_000L;
+
+    private static String downloadFile(String urlStr, File dest, long expectedSize,
+                                       java.util.concurrent.atomic.AtomicBoolean cancelled,
+                                       ProgressSink sink) throws Exception {
+        long deadlineMs = android.os.SystemClock.elapsedRealtime() + DOWNLOAD_DEADLINE_MS;
         HttpURLConnection conn = (HttpURLConnection) new URL(urlStr).openConnection();
         conn.setConnectTimeout(10000);
         conn.setReadTimeout(30000);
@@ -321,6 +412,10 @@ final class DeltaUpdater {
             try (InputStream in = conn.getInputStream(); FileOutputStream out = new FileOutputStream(dest)) {
                 int n;
                 while ((n = in.read(buf)) != -1) {
+                    if (cancelled.get()) throw new java.io.InterruptedIOException("cancelled");
+                    if (android.os.SystemClock.elapsedRealtime() > deadlineMs) {
+                        throw new java.net.SocketTimeoutException("downloadTimeout");
+                    }
                     out.write(buf, 0, n);
                     md.update(buf, 0, n);
                     done += n;
@@ -360,88 +455,30 @@ final class DeltaUpdater {
         return String.format(Locale.US, "%.0f KB", Math.max(1.0, bytes / 1024.0));
     }
 
-    private static boolean verifySameSignature(Context ctx, File apkFile) {
+    private static boolean verifyUpdatePackage(Context ctx, File apkFile, long expectedBuild) {
         try {
             PackageManager pm = ctx.getPackageManager();
+            int flags = Build.VERSION.SDK_INT >= 28
+                    ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
+            PackageInfo installed = pm.getPackageInfo(ctx.getPackageName(), flags);
+            PackageInfo archive = pm.getPackageArchiveInfo(apkFile.getAbsolutePath(), flags);
+            if (archive == null || !installed.packageName.equals(archive.packageName)) return false;
+            long build = Build.VERSION.SDK_INT >= 28 ? archive.getLongVersionCode() : archive.versionCode;
+            if (build != expectedBuild || build <= currentBuild(ctx)) return false;
             if (Build.VERSION.SDK_INT >= 28) {
-                PackageInfo installed = pm.getPackageInfo(ctx.getPackageName(), PackageManager.GET_SIGNING_CERTIFICATES);
-                PackageInfo archive = pm.getPackageArchiveInfo(apkFile.getAbsolutePath(), PackageManager.GET_SIGNING_CERTIFICATES);
-                if (installed == null || archive == null || installed.signingInfo == null || archive.signingInfo == null) {
-                    return false;
-                }
-                Signature[] a = installed.signingInfo.getApkContentsSigners();
-                Signature[] b = archive.signingInfo.getApkContentsSigners();
-                return a != null && b != null && a.length > 0 && Arrays.equals(a, b);
+                if (installed.signingInfo == null || archive.signingInfo == null) return false;
+                return matchingSigners(installed.signingInfo.getApkContentsSigners(),
+                        archive.signingInfo.getApkContentsSigners());
             }
-            @SuppressWarnings("deprecation")
-            PackageInfo installed = pm.getPackageInfo(ctx.getPackageName(), PackageManager.GET_SIGNATURES);
-            @SuppressWarnings("deprecation")
-            PackageInfo archive = pm.getPackageArchiveInfo(apkFile.getAbsolutePath(), PackageManager.GET_SIGNATURES);
-            if (installed == null || archive == null) return false;
-            @SuppressWarnings("deprecation")
-            Signature[] a = installed.signatures;
-            @SuppressWarnings("deprecation")
-            Signature[] b = archive.signatures;
-            return a != null && b != null && a.length > 0 && Arrays.equals(a, b);
+            return matchingSigners(installed.signatures, archive.signatures);
         } catch (Exception e) {
             return false;
         }
     }
 
-    private static void commitPackageSession(LiveActivity host, File apkFile) throws Exception {
-        PackageInstaller installer = host.getPackageManager().getPackageInstaller();
-        PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(
-            PackageInstaller.SessionParams.MODE_FULL_INSTALL);
-        params.setSize(apkFile.length());
-        int sessionId = installer.createSession(params);
-        try (PackageInstaller.Session session = installer.openSession(sessionId)) {
-            try (InputStream in = new FileInputStream(apkFile);
-                 OutputStream out = session.openWrite("base.apk", 0, apkFile.length())) {
-                byte[] buf = new byte[BUFFER_SIZE];
-                int n;
-                while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
-                session.fsync(out);
-            }
-            Context appCtx = host.getApplicationContext();
-            BroadcastReceiver receiver = new BroadcastReceiver() {
-                @Override public void onReceive(Context context, Intent intent) {
-                    int st = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
-                    if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) {
-                        @SuppressWarnings("deprecation")
-                        Intent confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT);
-                        if (confirm != null) {
-                            confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                            try {
-                                context.startActivity(confirm);
-                            } catch (android.content.ActivityNotFoundException missing) {
-                                // MIUI / OEM TVs may omit com.android.packageinstaller; retry without fixed package.
-                                confirm.setPackage(null);
-                                confirm.setComponent(null);
-                                try {
-                                    context.startActivity(confirm);
-                                } catch (RuntimeException fallbackErr) {
-                                    android.util.Log.w("DeltaUpdater", "confirm-install-unavailable: " + fallbackErr.getMessage());
-                                }
-                            } catch (RuntimeException err) {
-                                android.util.Log.w("DeltaUpdater", "confirm-install-failed: " + err.getMessage());
-                            }
-                        }
-                    }
-                    try {
-                        appCtx.unregisterReceiver(this);
-                    } catch (Exception ignored) {}
-                }
-            };
-            IntentFilter filter = new IntentFilter(ACTION_INSTALL_RESULT);
-            if (Build.VERSION.SDK_INT >= 33) {
-                appCtx.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED);
-            } else {
-                appCtx.registerReceiver(receiver, filter);
-            }
-            Intent callback = new Intent(ACTION_INSTALL_RESULT).setPackage(host.getPackageName());
-            int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
-            PendingIntent pi = PendingIntent.getBroadcast(appCtx, sessionId, callback, flags);
-            session.commit(pi.getIntentSender());
-        }
+    private static boolean matchingSigners(Signature[] installed, Signature[] archive) {
+        return installed != null && installed.length > 0 && archive != null
+                && installed.length == archive.length
+                && Arrays.asList(archive).containsAll(Arrays.asList(installed));
     }
 }

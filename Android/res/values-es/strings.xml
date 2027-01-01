@@ -327,6 +327,7 @@
     <string name="caption_yellow">Amarillo claro</string>
     <string name="caption_blue">Azul claro</string>
     <string name="caption_green">Verde claro</string>
+    <string name="caption_background_enabled">Fondo de subtítulos</string>
     <string name="caption_background">Color de fondo</string>
     <string name="caption_black">Negro</string>
     <string name="speech_local">Voz sin conexión</string>
@@ -435,6 +436,8 @@
     <string name="playback_fail_data">Datos de emisión no válidos o incompletos</string>
     <string name="playback_fail_player">Error del reproductor</string>
     <string name="playback_fail_output">Salida de vídeo no disponible</string>
+    <string name="playback_fail_stream_progress">No se pudo iniciar la reproducción. Los datos de audio o vídeo llegaron demasiado despacio.</string>
+    <string name="playback_fail_caption_progress">No se pudo iniciar la reproducción. Los subtítulos traducidos no pudieron seguir el ritmo de la emisión.</string>
     <string name="playback_fail_startup">Se agotó el tiempo de espera de la primera imagen</string>
     <string name="playback_fail_stall">La reproducción se ha bloqueado</string>
     <string name="playback_fail_reconnect">No se reanudó la emisión al reconectar</string>
@@ -729,8 +732,19 @@
     <string name="update_downloading">Descargando actualización... %1$d%%</string>
     <string name="update_patching">Aplicando parche delta...</string>
     <string name="update_verifying">Verificando suma y firma...</string>
-    <string name="update_installing">Abriendo el instalador del sistema...</string>
+    <string name="update_error_install">No se pudo abrir el instalador del sistema. Inténtalo de nuevo.</string>
     <string name="update_permission_required">Permite instalar aplicaciones desconocidas y vuelve a intentarlo.</string>
+    <string name="update_save_apk">Guardar APK</string>
+    <string name="update_try_other_installer">Probar otro instalador</string>
+    <string name="update_installer_resume">Vuelve a abrir HulTV y reintenta la instalación.</string>
+    <string name="update_installer_opened">Si no aparece la confirmación del sistema, prueba otro instalador o guarda el APK.</string>
+    <string name="update_installer_waiting">Esperando al instalador del sistema…</string>
+    <string name="update_installer_completed">La instalación del sistema se ha completado.</string>
+    <string name="update_installer_blocked">La política del dispositivo bloqueó la instalación. Revisa sus ajustes.</string>
+    <string name="update_manual_download">El dispositivo no tiene selector de archivos. Descarga el APK correspondiente de HulTV desde la fuente original en otro dispositivo.</string>
+    <string name="update_apk_saved">APK guardado. Ábrelo en el gestor de archivos para instalarlo.</string>
+    <string name="update_apk_saved_location">APK guardado. Ábrelo en el gestor de archivos. %1$s</string>
+    <string name="update_apk_save_failed">No se pudo guardar el APK. Descarga el paquete correspondiente desde la fuente original.</string>
     <string name="update_error_url">Introduce una URL http:// (LAN) o https:// válida.</string>
     <string name="update_error_network">Error de actualización: %1$s</string>
     <string name="update_error_signature">Error de verificación de firma. Actualización cancelada.</string>
@@ -747,4 +761,10 @@
     <string name="about_privacy_title">Política de privacidad</string>
     <string name="speech_section_semantic">Modelos de límite semántico (Opcional)</string>
     <string name="speech_semantic_hint">Comprobación local opcional de cláusulas (solo reglas si está desactivado) · RAM &gt;= %1$d GB</string>
+    <string name="audio_channel">Canal de audio</string>
+    <string name="audio_channel_stereo">Estéreo</string>
+    <string name="audio_channel_left">Canal izquierdo</string>
+    <string name="audio_channel_right">Canal derecho</string>
+    <string name="audio_channel_switch">Cambio de canal de audio</string>
+    <string name="audio_channel_switch_hint">Manual permite cambiar entre estéreo o canal izquierdo/derecho en los controles de reproducción</string>
 </resources>

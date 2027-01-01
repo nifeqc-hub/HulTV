@@ -2,14 +2,12 @@
 
 [English](README.md) | **简体中文** | [日本語](README.ja.md) | [Español](README.es.md)
 
-**HulTV**（`v1.0.62`）是一款面向 **Apple TV（tvOS）** 与 **Android TV** 的纯净、无广告 IPTV 播放器。本仓库同时发布 tvOS 与 Android TV 双端，不再单独发布 32 位版本。
+**HulTV**（`v1.1.0`）是一款面向 **Apple TV（tvOS）** 与 **Android TV** 的纯净、无广告 IPTV 播放器。本仓库同时发布 tvOS 与 Android TV 双端，安卓提供 32 位和 64 位安装包。
 
-> **许可与声明**  
-> - **HulTV 应用**：采用 **[PolyForm Noncommercial 1.0.0 协议](LICENSE)**，免费供个人使用、学习与非盈利分享，**严禁任何形式的商业使用**。  
-> - **TVEngine 播放引擎**：在独立仓库以 **[MIT 协议](Vendor/TVEngine/README.zh-CN.md)** 开源，**允许商业使用**。  
+> **许可与声明**
+> - **HulTV 应用**：采用 **[PolyForm Noncommercial 1.0.0 协议](LICENSE)**，免费供个人使用、学习与非盈利分享，**严禁任何形式的商业使用**。
+> - **TVEngine 播放引擎**：在独立仓库以 **[MIT 协议](Vendor/TVEngine-OpenSource/README.zh-CN.md)** 开源，**允许商业使用**。
 > - **免责声明**：HulTV 仅为本地媒体播放器与字幕辅助工具，**不提供、不内置、不托管、不背书任何直播频道、播放列表或视听内容**。
-
-[从源码构建](BUILD.md)
 
 ---
 
@@ -66,5 +64,5 @@
 ## 许可协议
 
 - **HulTV 应用**：[PolyForm Noncommercial 1.0.0 协议](LICENSE)（**仅限非商业使用**）。
-- **TVEngine 播放引擎**：[MIT 协议](Vendor/TVEngine/LICENSE)（**允许商用**）。
+- **TVEngine 播放引擎**：[MIT 协议](Vendor/TVEngine-OpenSource/LICENSE)（**允许商用**）。
 - **第三方开源声明**：[Licenses/THIRD-PARTY-NOTICES.txt](Licenses/THIRD-PARTY-NOTICES.txt)。

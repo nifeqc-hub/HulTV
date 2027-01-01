@@ -36,6 +36,8 @@ struct ProgrammeInfo {
     poster: Option<String>,
     #[serde(default)]
     event: bool,
+    #[serde(default)]
+    language: Option<String>,
 }
 
 type CompiledTitle = ((String, usize, usize, [u8; 32]), String);
@@ -97,6 +99,7 @@ static PROGRAMME_LABELS: LazyLock<HashMap<u128, programme_rules::Target>> = Lazy
                 id: format!("programme:{PACK}/{key}"),
                 name: String::new(),
                 category: row.category.into(),
+                language: row.language,
                 resources: Resources {
                     descriptions: row.descriptions,
                     category: row.poster.map(|full| {

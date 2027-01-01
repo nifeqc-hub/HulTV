@@ -12,18 +12,27 @@ pids() {
   pgrep -f "cohere-asr-server.py" || true
 }
 
+wait_for_health() {
+  local attempt
+  for attempt in {1..40}; do
+    if curl -fsS --max-time 1 "http://127.0.0.1:$PORT/health" >/dev/null 2>&1; then
+      return 0
+    fi
+    [[ -n "$(pids)" ]] || return 1
+    sleep 1
+  done
+  return 1
+}
+
 case "${1:-status}" in
   start)
-    if [[ -n "$(pids)" ]]; then
-      echo "Cohere ASR is already running (PID: $(pids | tr '\n' ' ')) on port $PORT"
-      exit 0
+    if [[ -z "$(pids)" ]]; then
+      nohup "$PYTHON" "$SERVER" --host 0.0.0.0 --port "$PORT" >"$LOG" 2>&1 &
     fi
-    nohup "$PYTHON" "$SERVER" --host 0.0.0.0 --port "$PORT" >"$LOG" 2>&1 &
-    sleep 2
-    if [[ -n "$(pids)" ]]; then
-      echo "Cohere ASR started (PID: $(pids | tr '\n' ' ')) -> http://$(ipconfig getifaddr en0 2>/dev/null || echo 127.0.0.1):$PORT"
+    if wait_for_health; then
+      echo "Cohere ASR ready (PID: $(pids | tr '\n' ' ')) -> http://$(ipconfig getifaddr en0 2>/dev/null || echo 127.0.0.1):$PORT"
     else
-      echo "Failed to start. Check $LOG" >&2
+      echo "Cohere ASR is not ready on port $PORT. Check $LOG" >&2
       exit 1
     fi
     ;;
@@ -45,7 +54,7 @@ case "${1:-status}" in
     P="$(pids)"
     if [[ -n "$P" ]]; then
       echo "Cohere ASR running (PID: $(echo "$P" | tr '\n' ' '))"
-      curl -s --max-time 2 "http://127.0.0.1:$PORT/health" && echo "" || echo "Health check failed"
+      curl -fsS --max-time 2 "http://127.0.0.1:$PORT/health" && echo "" || echo "Service is not ready"
     else
       echo "Cohere ASR is stopped."
     fi

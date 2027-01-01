@@ -11,7 +11,7 @@ struct PlaybackStatusOverlay: View {
         case engine
         case engineChoice(PlaybackEngine)
         case automaticEngine
-        case captions, translation, captionOption(Int)
+        case captions, translation, audioChannel, audioChannelChoice(Int), captionOption(Int)
     }
 
     let model: LibraryModel
@@ -52,11 +52,13 @@ struct PlaybackStatusOverlay: View {
     }
     @FocusState private var focus: ControlFocus?
     @State private var channelArrivalControl: ControlFocus?
+    @State private var captionReadiness: CaptionReadiness?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var showsTranslationSetup: Bool {
         let captions = model.media.captions
+        let setupFromReadiness = captionReadiness?.needsTranslationSetup == true
         return !captions.speechFailed && !captions.missingSource
-            && (captions.needsSetup || captions.translation.unavailable)
+            && (captions.needsSetup || captions.translation.unavailable || setupFromReadiness)
     }
     private var pickerTransition: AnyTransition {
         reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 10))
@@ -64,6 +66,7 @@ struct PlaybackStatusOverlay: View {
 
     @AppStorage("manualEngineSelection") private var manualEngineSelection = false
     @AppStorage("manualSourceSelection") private var manualSourceSelection = false
+    @AppStorage("manualAudioChannelSelection") private var manualAudioChannelSelection = false
     @AppStorage("showHudChannelCard") private var showHudChannelCard = true
     @AppStorage("showHudGuideCard") private var showHudGuideCard = true
 
@@ -76,6 +79,7 @@ struct PlaybackStatusOverlay: View {
         if manualEngineSelection { controls.append(.engine) }
         if model.media.captions.subtitlesFeatureEnabled { controls.append(.captions) }
         if model.media.captions.translationFeatureEnabled { controls.append(.translation) }
+        if manualAudioChannelSelection { controls.append(.audioChannel) }
         return controls
     }
 
@@ -199,9 +203,6 @@ struct PlaybackStatusOverlay: View {
                         open(.subtitlePicker)
                     }
                     .accessibilityIdentifier("playback.captions")
-                    .overlay(alignment: .bottomLeading) {
-                        if panel == .subtitlePicker { captionChoices.offset(y: -Self.controlPopupOffset).transition(pickerTransition) }
-                    }
                 }
                 if captions.translationFeatureEnabled {
                     circularTile(id: .translation, title: "Translation", value: nil,
@@ -209,6 +210,18 @@ struct PlaybackStatusOverlay: View {
                         open(.translationPicker)
                     }
                     .accessibilityIdentifier("playback.translation")
+                }
+                if manualAudioChannelSelection {
+                    circularTile(
+                        id: .audioChannel,
+                        title: "Audio Channel",
+                        value: audioChannelValueLabel(model.media.audioChannelMode),
+                        systemImage: "speaker.wave.2",
+                        active: model.media.audioChannelMode != 0
+                    ) {
+                        open(.audioChannelPicker)
+                    }
+                    .accessibilityIdentifier("playback.audioChannel")
                 }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
@@ -224,7 +237,19 @@ struct PlaybackStatusOverlay: View {
                     .transition(pickerTransition)
             }
 
-            if panel == .translationPicker && captions.translationFeatureEnabled {
+            if panel == .audioChannelPicker && manualAudioChannelSelection {
+                let precedingCount = bottomControls.firstIndex(of: .audioChannel) ?? 0
+                let leading = CGFloat(precedingCount) * (Self.controlHeight + TVPlaybackLayout.spacing)
+                audioChannelChoices
+                    .focusSection()
+                    .padding(.bottom, Self.controlPopupOffset)
+                    .padding(.leading, leading)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                    .transition(pickerTransition)
+            }
+
+            if (panel == .subtitlePicker && captions.subtitlesFeatureEnabled)
+                || (panel == .translationPicker && captions.translationFeatureEnabled) {
                 captionChoices
                     .focusSection()
                     .padding(.bottom, Self.controlPopupOffset)
@@ -281,6 +306,7 @@ struct PlaybackStatusOverlay: View {
                     if !captions.translationFeatureEnabled { back(); return }
                     focus = .captionOption(initialFocus == .playbackTranslationSettings && showsTranslationSetup ? -4 : -1)
                 case .enginePicker: focus = .engineChoice(model.activeEngine)
+                case .audioChannelPicker: focus = .audioChannelChoice(model.media.audioChannelMode)
                 case .channelInfo:
                     switch initialFocus {
                     case .statusGroups: focus = .infoRow("groups")
@@ -296,6 +322,7 @@ struct PlaybackStatusOverlay: View {
                     case .subtitlePicker: focus = captions.subtitlesFeatureEnabled ? .captions : defaultControlFocus
                     case .translationPicker: focus = captions.translationFeatureEnabled ? .translation : defaultControlFocus
                     case .enginePicker: focus = manualEngineSelection ? .engine : defaultControlFocus
+                    case .audioChannelPicker: focus = manualAudioChannelSelection ? .audioChannel : defaultControlFocus
                     case .playbackSources: focus = (channel != nil && manualSourceSelection) ? .sources : defaultControlFocus
                     default: focus = defaultControlFocus
                     }
@@ -381,7 +408,7 @@ struct PlaybackStatusOverlay: View {
         for candidate in [logical, channel.name] {
             guard let candidate else { continue }
             let name = candidate.trimmingCharacters(in: .whitespacesAndNewlines)
-                .replacingOccurrences(of: #"(?i)^ch\s*[0-9]+(?:\s*[·•:：–—-]\s*|\s*$)"#,
+                .replacingOccurrences(of: "(?i)^ch\\s*[0-9]+(?:\\s*[\\u{00B7}\\u{2022}:\\u{FF1A}\\u{2013}\\u{2014}-]\\s*|\\s*$)",
                                       with: "", options: .regularExpression)
             if !name.isEmpty { return name }
         }
@@ -621,7 +648,7 @@ struct PlaybackStatusOverlay: View {
             ?? SpeechCaptions.options.first { $0.language == tag }?.title ?? tag
     }
 
-    private var captionChoices: some View {
+    private var captionChoices: AnyView {
         let captions = model.media.captions
         let translating = panel == .translationPicker
         let active = translating ? captions.translation.active : captions.standaloneActive
@@ -635,9 +662,29 @@ struct PlaybackStatusOverlay: View {
         let resolved = translating ? captions.effectiveTarget : captions.detected
         let detail = resolved.isEmpty || ["auto", "und"].contains(resolved) ? auto : auto + " · " + languageName(resolved)
         let canConfigureTranslation = translating && showsTranslationSetup
-        return VStack(alignment: .leading, spacing: 8) {
+        let readiness = captionReadiness ?? captions.evaluateReadiness(translating: translating)
+        let canEnable = readiness.state == .ready
+        let canInteractToggle = canStop || canEnable
+        let readinessColor: Color = switch readiness.state {
+        case .ready: .green
+        case .checking: .orange
+        case .notReady: .red
+        }
+        return AnyView(VStack(alignment: .leading, spacing: 8) {
             Text(choosingDiagnosticDuration ? "Diagnostic Duration" : choosingLanguage ? language : title)
                 .font(AppTheme.Typography.statusTitle).padding(.horizontal, 14)
+            if !choosingDiagnosticDuration && !choosingLanguage {
+                HStack(spacing: 10) {
+                    Circle().fill(readinessColor).frame(width: 12, height: 12)
+                    Text(LocalizedStringKey(readiness.labelKey), bundle: InterfaceLanguage.bundle)
+                        .font(AppTheme.Typography.rowDetail)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                .padding(.horizontal, 14)
+                .padding(.bottom, 2)
+                .accessibilityIdentifier("playback.captionReadiness")
+            }
             if choosingDiagnosticDuration {
                 ForEach(CaptionDiagnostics.durationOptions, id: \.self) { minutes in
                     Button {
@@ -645,7 +692,7 @@ struct PlaybackStatusOverlay: View {
                         captions.startDiagnostics(duration: .seconds(minutes * 60))
                         returnToLive()
                     } label: {
-                        Text("\(minutes) 分钟")
+                        Text(String(format: NSLocalizedString("caption.diagnostics.minutes", bundle: InterfaceLanguage.bundle, comment: ""), minutes))
                             .frame(maxWidth: .infinity, alignment: .leading).padding(14)
                     }
                     .buttonStyle(TVMenuRowButtonStyle())
@@ -666,12 +713,13 @@ struct PlaybackStatusOverlay: View {
                 }.frame(height: min(420, max(0, TVPlaybackLayout.popupHeight(in: viewport) - 92)))
             } else {
                 Button {
+                    if !canStop && !canEnable { return }
                     if canStop {
                         captions.stopChannelFeature(translating: translating)
                         if translating { returnToLive() }
                     }
                     else if translating {
-                        if captions.startTranslation() { returnToLive() }
+                        if captions.startTranslation() || captions.translation.active { returnToLive() }
                         else if captions.systemPlayerLacksSpeechTranslation {
                             Task { @MainActor in await Task.yield(); focus = .captionOption(-5) }
                         }
@@ -692,6 +740,8 @@ struct PlaybackStatusOverlay: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
                 }
+                .disabled(!canInteractToggle)
+                .opacity(canInteractToggle ? 1 : 0.45)
                 .accessibilityValue(active ? Text("On") : Text("Off"))
                 .accessibilityIdentifier("playback.captionToggle")
                 .buttonStyle(TVMenuRowButtonStyle())
@@ -732,6 +782,38 @@ struct PlaybackStatusOverlay: View {
                 .buttonStyle(TVMenuRowButtonStyle())
                 .accessibilityIdentifier("playback.captionLanguage")
                 .focused($focus, equals: .captionOption(-2))
+                if !translating {
+                    Button {
+                        captions.style.next(.backgroundEnabled)
+                    } label: {
+                        TVMenuRowLabel(title: CaptionStyle.Option.backgroundEnabled.title,
+                                       value: captions.style.label(.backgroundEnabled),
+                                       selected: captions.style.showsBackground)
+                    }
+                    .buttonStyle(TVMenuRowButtonStyle(isSelected: captions.style.showsBackground))
+                    .accessibilityIdentifier("playback.captionBackground")
+                    .focused($focus, equals: .captionOption(-7))
+                    if captions.style.showsBackground {
+                        Button {
+                            captions.style.next(.background)
+                        } label: {
+                            TVMenuRowLabel(title: CaptionStyle.Option.background.title,
+                                           value: captions.style.label(.background))
+                        }
+                        .buttonStyle(TVMenuRowButtonStyle())
+                        .accessibilityIdentifier("playback.captionBackgroundColor")
+                        .focused($focus, equals: .captionOption(-8))
+                        Button {
+                            captions.style.next(.transparency)
+                        } label: {
+                            TVMenuRowLabel(title: CaptionStyle.Option.transparency.title,
+                                           value: captions.style.label(.transparency))
+                        }
+                        .buttonStyle(TVMenuRowButtonStyle())
+                        .accessibilityIdentifier("playback.captionBackgroundTransparency")
+                        .focused($focus, equals: .captionOption(-9))
+                    }
+                }
                 if translating {
                     Button {
                         captions.translateCurrentScreen()
@@ -757,6 +839,10 @@ struct PlaybackStatusOverlay: View {
                     .focused($focus, equals: .captionOption(-3))
                 }
                 if translating && active {
+                    Divider()
+                        .overlay(AppTheme.borderStroke)
+                        .padding(.horizontal, 8)
+                        .padding(.top, 4)
                     TranslationClockReadout(captions: captions)
                         .id(model.selection?.id)
                 }
@@ -775,6 +861,8 @@ struct PlaybackStatusOverlay: View {
                         Button { open(.playbackTranslationSettings) } label: {
                             if captions.needsSetup {
                                 TVMenuRowLabel(title: "Configure service", systemImage: "gearshape", disclosure: true)
+                            } else if let reasonKey = captions.translation.unavailableReasonKey {
+                                TVMenuRowLabel(title: LocalizedStringKey(reasonKey), systemImage: "gearshape", disclosure: true)
                             } else {
                                 TVMenuRowLabel(title: "Translation unavailable", systemImage: "gearshape", disclosure: true)
                             }
@@ -799,6 +887,40 @@ struct PlaybackStatusOverlay: View {
         .padding(18)
         .boundedPlaybackPopup(in: viewport, width: 520, alignment: .bottomLeading)
         .onExitCommand(perform: closeCaptionPage)
+        .task(id: panel) {
+            let initial = captions.evaluateReadiness(translating: translating)
+            captionReadiness = initial
+            guard initial.state == .checking,
+                  initial.lanAsrEndpoint != nil || initial.lanTranslationEndpoint != nil else { return }
+            let resolved: CaptionReadiness
+            if let asrUrl = initial.lanAsrEndpoint, let asrErr = await SourceCaptions.probeLanAsr(asrUrl) {
+                resolved = CaptionReadiness(
+                    state: .notReady,
+                    labelKey: asrErr,
+                    needsTranslationSetup: false,
+                    lanAsrEndpoint: nil,
+                    lanTranslationEndpoint: nil
+                )
+            } else if let trUrl = initial.lanTranslationEndpoint, !(await SourceCaptions.probeLanTranslation(trUrl)) {
+                resolved = CaptionReadiness(
+                    state: .notReady,
+                    labelKey: "caption.readiness.translation_unreachable",
+                    needsTranslationSetup: true,
+                    lanAsrEndpoint: nil,
+                    lanTranslationEndpoint: nil
+                )
+            } else {
+                resolved = CaptionReadiness(
+                    state: .ready,
+                    labelKey: translating ? "caption.readiness.translation_ready" : "caption.readiness.ready",
+                    needsTranslationSetup: false,
+                    lanAsrEndpoint: nil,
+                    lanTranslationEndpoint: nil
+                )
+            }
+            guard !Task.isCancelled else { return }
+            captionReadiness = resolved
+        })
     }
 
     private func captionButton(_ index: Int, _ title: String, _ selected: Bool,
@@ -855,6 +977,49 @@ struct PlaybackStatusOverlay: View {
         .frame(width: 300)
         .fixedSize(horizontal: true, vertical: true)
         .playbackGlass()
+    }
+
+    private func audioChannelValueLabel(_ mode: Int) -> String {
+        switch mode {
+        case 1: return String(localized: "Stereo", bundle: InterfaceLanguage.bundle)
+        case 2: return String(localized: "Left Channel", bundle: InterfaceLanguage.bundle)
+        case 3: return String(localized: "Right Channel", bundle: InterfaceLanguage.bundle)
+        default: return String(localized: "Auto", bundle: InterfaceLanguage.bundle)
+        }
+    }
+
+    private var audioChannelChoices: AnyView {
+        let items: [(Int, LocalizedStringKey)] = [
+            (0, "Auto"),
+            (1, "Stereo"),
+            (2, "Left Channel"),
+            (3, "Right Channel"),
+        ]
+        return AnyView(
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Audio Channel").font(AppTheme.Typography.statusTitle).padding(.horizontal, 16)
+                ForEach(items, id: \.0) { mode, title in
+                    let selected = model.media.audioChannelMode == mode
+                    Button {
+                        model.media.setAudioChannelMode(mode)
+                        returnToLive()
+                    } label: {
+                        TVMenuRowLabel(title: title, selected: selected, showCheckmarkSlot: true)
+                    }
+                    .buttonStyle(TVMenuRowButtonStyle(isSelected: selected))
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+                    .focused($focus, equals: .audioChannelChoice(mode))
+                    .onMoveCommand { direction in
+                        if direction == .up, mode > 0 { focus = .audioChannelChoice(mode - 1) }
+                        else if direction == .down, mode < 3 { focus = .audioChannelChoice(mode + 1) }
+                    }
+                }
+            }
+            .padding(16)
+            .frame(width: 320)
+            .fixedSize(horizontal: true, vertical: true)
+            .playbackGlass()
+        )
     }
 
     private func circularTile(id: ControlFocus, title: LocalizedStringKey, value: String?,

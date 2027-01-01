@@ -33,6 +33,8 @@ final class PlaybackStatusHud extends FrameLayout {
         void onSources();
         void onEngine();
         void onTranslationSetup();
+        void onSelectAudioChannel(int mode);
+        int audioChannelMode();
         void onDismiss();
         void onInteraction();
     }
@@ -59,7 +61,7 @@ final class PlaybackStatusHud extends FrameLayout {
     private final Runnable guideSyncRetry = this::guideChanged;
 
     private final FrameLayout sourcesBtn;
-    private final FrameLayout engineBtn, captionsBtn, translationBtn;
+    private final FrameLayout engineBtn, captionsBtn, translationBtn, audioChannelBtn;
     private final LinearLayout controlCluster;
     private final LinearLayout btnRow;
     private final FrameLayout tipRow;
@@ -71,7 +73,7 @@ final class PlaybackStatusHud extends FrameLayout {
     private final LinearLayout pickerList;
     private View pickerAnchor;
     private final TextView sourcesTip;
-    private final TextView engineTip, captionsTip;
+    private final TextView engineTip, captionsTip, audioChannelTip;
 
     private long loadToken;
     private Runnable pendingFocus;
@@ -190,6 +192,7 @@ final class PlaybackStatusHud extends FrameLayout {
         LinearLayout liveHead = new LinearLayout(ui);
         liveHead.setOrientation(LinearLayout.HORIZONTAL);
         TextView liveLbl = text(11, true, MenuMaterial.primaryInk(ui));
+        liveLbl.setSingleLine(true);
         liveLbl.setMaxLines(1);
         liveLbl.setEllipsize(TextUtils.TruncateAt.END);
         liveLbl.setText(R.string.live_now);
@@ -202,8 +205,8 @@ final class PlaybackStatusHud extends FrameLayout {
         liveTitle.setSingleLine(true);
         liveTitle.setMaxLines(1);
         liveTitle.setEllipsize(TextUtils.TruncateAt.END);
-        colLive.addView(liveHead);
-        colLive.addView(liveTitle);
+        colLive.addView(liveHead, new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        colLive.addView(liveTitle, new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
         View divider = new View(ui);
         divider.setBackgroundColor(MenuMaterial.isLight(this) ? 0x261B2434 : 0x28FFFFFF);
@@ -216,6 +219,7 @@ final class PlaybackStatusHud extends FrameLayout {
         LinearLayout nextHead = new LinearLayout(ui);
         nextHead.setOrientation(LinearLayout.HORIZONTAL);
         TextView nextLbl = text(11, false, MenuMaterial.secondaryInk(ui));
+        nextLbl.setSingleLine(true);
         nextLbl.setMaxLines(1);
         nextLbl.setEllipsize(TextUtils.TruncateAt.END);
         nextLbl.setText(R.string.next_up);
@@ -228,8 +232,8 @@ final class PlaybackStatusHud extends FrameLayout {
         nextTitle.setSingleLine(true);
         nextTitle.setMaxLines(1);
         nextTitle.setEllipsize(TextUtils.TruncateAt.END);
-        colNext.addView(nextHead);
-        colNext.addView(nextTitle);
+        colNext.addView(nextHead, new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        colNext.addView(nextTitle, new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
         guideColumns.addView(colLive, new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
         guideColumns.addView(divider, divLp);
@@ -274,6 +278,8 @@ final class PlaybackStatusHud extends FrameLayout {
         captionsTip = buildTooltip();
         captionsTip.setText(ui.getString(R.string.subtitles));
         tipRow.addView(captionsTip, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.START));
+        audioChannelTip = buildTooltip();
+        tipRow.addView(audioChannelTip, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.START));
         tipRow.addView(sourcesTip, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.START));
         tipRow.addView(engineTip, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.START));
         LinearLayout.LayoutParams tipLp = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
@@ -321,8 +327,19 @@ final class PlaybackStatusHud extends FrameLayout {
         });
         translationBtn.setOnClickListener(v -> openCaption(true));
         captionsBtn.setOnClickListener(v -> openCaption(false));
+        audioChannelBtn = buildCircleButton(4);
+        audioChannelBtn.setContentDescription(ui.getString(R.string.audio_channel));
+        audioChannelBtn.setOnFocusChangeListener((v, focus) -> {
+            if (focus) channelArrivalControl = v;
+            styleCircle(audioChannelBtn, focus);
+            setTipVisible(audioChannelTip, focus);
+        });
+        audioChannelBtn.setOnClickListener(v -> {
+            openAudioChannelPicker();
+            actions.onInteraction();
+        });
         int slot = dp(CONTROL_HEIGHT);
-        for (FrameLayout button : new FrameLayout[] { sourcesBtn, engineBtn, captionsBtn, translationBtn }) {
+        for (FrameLayout button : new FrameLayout[] { sourcesBtn, engineBtn, captionsBtn, translationBtn, audioChannelBtn }) {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(slot, slot);
             btnRow.addView(button, lp);
         }
@@ -370,6 +387,7 @@ final class PlaybackStatusHud extends FrameLayout {
         sourcesBtn.setId(View.generateViewId());
         engineBtn.setId(View.generateViewId());
         captionsBtn.setId(View.generateViewId());
+        audioChannelBtn.setId(View.generateViewId());
         channelCard.setNextFocusRightId(settingsBtn.getId());
         guideCard.setNextFocusUpId(settingsBtn.getId());
     }
@@ -397,6 +415,9 @@ final class PlaybackStatusHud extends FrameLayout {
         captionsTip.setVisibility(View.INVISIBLE);
         translationTip.animate().cancel();
         translationTip.setVisibility(INVISIBLE);
+        audioChannelTip.animate().cancel();
+        audioChannelTip.setVisibility(INVISIBLE);
+        updateAudioChannelUi(actions.audioChannelMode());
 
         boolean showChannelCard = canonicalId != null && ui.showHudChannelCard();
         boolean showGuideCard = canonicalId != null && ui.showHudGuideCard();
@@ -405,8 +426,10 @@ final class PlaybackStatusHud extends FrameLayout {
         if (initialTarget != 3) channelArrivalControl = null;
         boolean manualSources = ui.getSharedPreferences("appearance", 0).getBoolean("manual_source_selection", false);
         boolean manualEngine = ui.getSharedPreferences("appearance", 0).getBoolean("manual_engine_selection", false);
+        boolean manualAudioChannel = ui.getSharedPreferences("appearance", 0).getBoolean("manual_audio_channel_selection", false);
         sourcesBtn.setVisibility(canonicalId != null && manualSources ? View.VISIBLE : View.GONE);
         engineBtn.setVisibility(manualEngine ? View.VISIBLE : View.GONE);
+        audioChannelBtn.setVisibility(manualAudioChannel ? View.VISIBLE : View.GONE);
         relinkBottomFocus();
 
         boolean wasOpen = open;
@@ -467,6 +490,7 @@ final class PlaybackStatusHud extends FrameLayout {
         if (engineBtn.getVisibility() == VISIBLE) return engineBtn;
         if (captionsBtn.getVisibility() == VISIBLE) return captionsBtn;
         if (translationBtn.getVisibility() == VISIBLE) return translationBtn;
+        if (audioChannelBtn.getVisibility() == VISIBLE) return audioChannelBtn;
         return settingsBtn;
     }
 
@@ -582,12 +606,45 @@ final class PlaybackStatusHud extends FrameLayout {
         return true;
     }
 
+    private void openAudioChannelPicker() {
+        int current = actions.audioChannelMode();
+        int[] labelIds = new int[] {
+            R.string.mode_auto,
+            R.string.audio_channel_stereo,
+            R.string.audio_channel_left,
+            R.string.audio_channel_right,
+        };
+        java.util.ArrayList<String> labels = new java.util.ArrayList<>(4);
+        java.util.ArrayList<Runnable> callbacks = new java.util.ArrayList<>(4);
+        for (int i = 0; i < labelIds.length; i++) {
+            final int mode = i;
+            String name = ui.getString(labelIds[i]);
+            labels.add(mode == current ? "✓  " + name : name);
+            callbacks.add(() -> {
+                actions.onSelectAudioChannel(mode);
+                updateAudioChannelUi(mode);
+                closePicker();
+                actions.onDismiss();
+            });
+        }
+        openPicker(ui.getString(R.string.audio_channel), labels, callbacks, Math.max(0, Math.min(3, current)), audioChannelBtn);
+    }
+
+    private void updateAudioChannelUi(int mode) {
+        int labelRes = mode == 1 ? R.string.audio_channel_stereo
+                : (mode == 2 ? R.string.audio_channel_left
+                : (mode == 3 ? R.string.audio_channel_right : R.string.mode_auto));
+        audioChannelTip.setText(ui.getString(R.string.audio_channel) + " · " + ui.getString(labelRes));
+        audioChannelBtn.getChildAt(0).invalidate();
+    }
+
     private void relinkBottomFocus() {
-        java.util.ArrayList<View> visible = new java.util.ArrayList<>(4);
+        java.util.ArrayList<View> visible = new java.util.ArrayList<>(5);
         if (sourcesBtn.getVisibility() == VISIBLE) visible.add(sourcesBtn);
         if (engineBtn.getVisibility() == VISIBLE) visible.add(engineBtn);
         if (captionsBtn.getVisibility() == VISIBLE) visible.add(captionsBtn);
         if (translationBtn.getVisibility() == VISIBLE) visible.add(translationBtn);
+        if (audioChannelBtn.getVisibility() == VISIBLE) visible.add(audioChannelBtn);
         boolean hasChannelCard = channelCard.getVisibility() == VISIBLE;
         boolean hasGuideCard = guideCard.getVisibility() == VISIBLE;
         settingsBtn.setNextFocusLeftId(hasChannelCard ? channelCard.getId() : settingsBtn.getId());
@@ -951,7 +1008,8 @@ final class PlaybackStatusHud extends FrameLayout {
     }
 
     private void showAiring(JSONObject row, TextView title, TextView time, java.text.DateFormat format) {
-        title.setText(row == null ? "—" : row.optString("title", "—"));
+        String text = row == null ? "" : row.optString("title", "").replaceAll("\\s+", " ").trim();
+        title.setText(text.isEmpty() ? "—" : text);
         time.setText(row == null ? "" : format.format(new Date(row.optLong("start") * 1000L)));
     }
 
@@ -992,14 +1050,27 @@ final class PlaybackStatusHud extends FrameLayout {
                     canvas.drawRoundRect(-12,-9,12,9,3,3,ink);
                     canvas.drawLine(-8,-1,0,-1,ink); canvas.drawLine(4,-1,8,-1,ink);
                     canvas.drawLine(-8,4,-5,4,ink); canvas.drawLine(-1,4,8,4,ink);
-                } else {
+                } else if (kind == 3) {
                     ink.setStyle(Paint.Style.FILL);
                     ink.setTypeface(Typeface.DEFAULT_BOLD);
                     ink.setTextSize(15);
                     canvas.drawText("\u6587",-13,3,ink);
                     canvas.drawText("A",2,9,ink);
+                } else {
+                    // Speaker + dual sound waves icon for stereo / dual-mono audio channel routing.
+                    triangle.reset();
+                    triangle.moveTo(-11,-3.5f); triangle.lineTo(-6,-3.5f);
+                    triangle.lineTo(-1,-8.5f); triangle.lineTo(-1,8.5f);
+                    triangle.lineTo(-6,3.5f); triangle.lineTo(-11,3.5f); triangle.close();
+                    ink.setStyle(Paint.Style.FILL);
+                    canvas.drawPath(triangle,ink);
+                    ink.setStyle(Paint.Style.STROKE);
+                    canvas.drawArc(-3,-6,5,6,-45,90,false,ink);
+                    canvas.drawArc(-2,-10,10,10,-45,90,false,ink);
                 }
-                if ((kind == 2 && captions.standaloneActive()) || (kind == 3 && captions.translation.active())) {
+                if ((kind == 2 && captions.standaloneActive())
+                        || (kind == 3 && captions.translation.active())
+                        || (kind == 4 && actions.audioChannelMode() != 0)) {
                     ink.setStyle(Paint.Style.FILL);
                     ink.setColor(0xff148aff);
                     canvas.drawCircle(0,19,2.8f,ink);

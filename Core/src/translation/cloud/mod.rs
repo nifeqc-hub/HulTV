@@ -178,11 +178,13 @@ impl Pool {
             *health = Health::default();
         } else if i.status == 200 && result == Err("translationWrongScript") {
             // Single-sentence script mismatch is a content issue, not a provider outage.
-        } else if matches!(i.status, 400..=499) || result == Err(LIMIT) {
+        } else if (matches!(i.status, 400..=499) && !matches!(i.status, 408 | 429))
+            || result == Err(LIMIT)
+        {
             health.blocked = true;
         } else {
             health.errors = health.errors.saturating_add(1);
-            if health.errors >= 3 || i.status == 503 {
+            if health.errors >= 3 || matches!(i.status, 429 | 503) {
                 let seconds = i.retry.parse::<u64>().unwrap_or(0).clamp(900, 86400);
                 health.retry = Some(Instant::now() + Duration::from_secs(seconds));
                 health.errors = 0;
@@ -269,7 +271,7 @@ impl Pool {
         meter: &mut Meter,
         i: &Input,
     ) -> Result<Value> {
-        if !valid_text(&i.text) || code(&i.source)? == code(&i.target)? {
+        if !valid_text(&i.text) || super::service::source_code(&i.source)? == Some(code(&i.target)?) {
             return Err(BAD);
         }
         if let Some(spec) = providers::ai_provider(name) {

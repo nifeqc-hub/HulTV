@@ -702,6 +702,8 @@ impl Core {
                 if self.catalog.programme_rules_state()? != "ready" {
                     return Ok(json!({"curated_ready": false, "curated_reused": false}));
                 }
+                self.open_guide()?;
+                self.guide.as_ref().unwrap().prepare_fixture_index(&self.guide_path);
                 let (ready, reused) =
                     self.ensure_curated(now, now, now.saturating_add(guide_policy::SPAN), true)?;
                 return Ok(json!({"curated_ready": ready, "curated_reused": reused}));

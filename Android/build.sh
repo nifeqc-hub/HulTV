@@ -8,6 +8,12 @@
 #   Android/build.sh --publish          -> publish APK & generate HVD1 delta patches after signing
 #   HULTV_PROBE_PERF=1 Android/build.sh --probe -> match production ART behavior, without run-as
 #   HULTV_VERIFY_TVE_ONLY=1 Android/build.sh --probe -> disable system fallback in the QA probe
+# Signing (keeps upgrades installable across clean .build/ directories):
+#   HULTV_KEYSTORE=/path/to/release.p12  -> sign with a persistent release/custom keystore
+#   HULTV_KEYSTORE_PASS=...              -> keystore password (default: android)
+#   HULTV_KEY_ALIAS=...                  -> optional key alias inside keystore
+#   HULTV_KEY_PASS=...                   -> optional key password (defaults to keystore pass)
+#   Without HULTV_KEYSTORE, persists local debug keystores under ~/.android/ (outside .build/).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -98,7 +104,6 @@ if [[ "$local_ai" == "true" ]]; then
     cp Speech/Diagnostics/{Attribution.txt,Samples.json,*.wav} "$tmp/assets/Diagnostics/"
 fi
 cp Licenses/THIRD-PARTY-NOTICES.txt "$tmp/assets/"
-cp Vendor/TVEngine/THIRD-PARTY-NOTICES.txt "$tmp/assets/TVEngine-Third-Party-Notices.txt"
 cp -R Licenses/NoticeGuides "$tmp/assets/"
 art=Apple/Assets.xcassets
 cp "$art/StartupSound.dataset/PowerOn.wav" "$art/RetroSignal.imageset/RetroSignal.png" "$tmp/assets/"
@@ -119,7 +124,25 @@ PY
 fi
 batch=""
 if [[ "$mode" == "--preview" && ${IPTV_GUIDE_BATCH_SHA256:-} =~ ^[0-9a-f]{64}$ ]]; then batch=$IPTV_GUIDE_BATCH_SHA256; fi
-echo "package local.beck.iptv; final class BuildFlags { static final boolean STARTUP_SOUND = $sound; static final boolean LOCAL_AI = $local_ai; static final String GUIDE_BATCH = \"$batch\"; }" > "$tmp/generated/BuildFlags.java"
+update_manifest_url=""
+if [[ -z "${CI:-}" && -z "${GITHUB_ACTIONS:-}" && "${HULTV_RELEASE_UPDATE:-0}" != "1" ]]; then
+    if [[ -n "${HULTV_LAN_DELTA_URL:-}" ]]; then
+        update_manifest_url="$HULTV_LAN_DELTA_URL"
+    else
+        lan_ip=$(python3 -c 'import socket
+try:
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    s.connect(("192.168.1.1", 80))
+    ip = s.getsockname()[0]
+    print("" if ip.startswith("127.") else ip)
+except OSError:
+    print("")' 2>/dev/null || true)
+        if [[ -n "$lan_ip" ]]; then
+            update_manifest_url="http://${lan_ip}:${HULTV_DELTA_PORT:-8787}/${abi}/update-manifest.json"
+        fi
+    fi
+fi
+echo "package local.beck.iptv; final class BuildFlags { static final boolean STARTUP_SOUND = $sound; static final boolean LOCAL_AI = $local_ai; static final String GUIDE_BATCH = \"$batch\"; static final String UPDATE_MANIFEST_URL = \"$update_manifest_url\"; }" > "$tmp/generated/BuildFlags.java"
 src=("$tmp/generated/BuildFlags.java" Android/src/local/beck/iptv/*/*.java "$tmp/generated/local/beck/iptv/R.java")
 name=HulTV
 if [[ "$mode" == "--probe" ]]; then
@@ -139,6 +162,9 @@ else
 fi
 aapt2_extra=()
 if [[ "$abi" == "armeabi-v7a" ]]; then
+    sed 's/android:authorities="local.beck.iptv.update.apk"/android:authorities="local.beck.iptv.v7a.update.apk"/' \
+        "$tmp/AndroidManifest.xml" > "$tmp/AndroidManifest-v7a.xml"
+    mv "$tmp/AndroidManifest-v7a.xml" "$tmp/AndroidManifest.xml"
     aapt2_extra+=(--rename-manifest-package local.beck.iptv.v7a)
 fi
 source Android/tve.sh "$mode"
@@ -174,7 +200,6 @@ if [[ "$with_ffmpeg" == "true" ]]; then
         fi
     done
     cp "$ffmpeg_notice" "$tmp/assets/"
-    cp Vendor/TVEngine/TVEngineAndroid/FFmpeg-SOURCE.md "$tmp/assets/"
 fi
 res_key=$(find Android/res -type f -print | LC_ALL=C sort | while read -r f; do shasum -a 256 "$f"; done | shasum -a 256 | awk '{print $1}')
 res_cache="$out/cache/res-$res_key.zip"
@@ -259,19 +284,43 @@ fi
 touch -t 202001010000 "$tmp/stage-lib/lib/$abi"/*.so
 (cd "$tmp/stage-lib" && find "lib/$abi" -name '*.so' -print | LC_ALL=C sort | zip -q -X -0 -@ "$tmp/app.apk")
 zipalign -f -P 16 4 "$tmp/app.apk" "$tmp/aligned.apk"
-if [[ "$abi" == "armeabi-v7a" ]]; then
-    keystore="$out/debug-armeabi-v7a.p12"
+ks_dir="${HULTV_KEYSTORE_DIR:-$HOME/.android}"
+mkdir -p "$ks_dir"
+ks_pass="${HULTV_KEYSTORE_PASS:-android}"
+ks_alias="${HULTV_KEY_ALIAS:-}"
+key_pass="${HULTV_KEY_PASS:-}"
+if [[ -n "${HULTV_KEYSTORE:-}" ]]; then
+    keystore="$HULTV_KEYSTORE"
     if [[ ! -f "$keystore" ]]; then
-        keytool -genkeypair -keystore "$keystore" -alias debug32 -storepass android -keyalg RSA -validity 3650 -dname "CN=IPTV 32-bit Local Debug"
+        echo "HULTV_KEYSTORE not found: $keystore" >&2
+        exit 1
+    fi
+elif [[ "$abi" == "armeabi-v7a" ]]; then
+    keystore="$ks_dir/hultv-debug-armeabi-v7a.p12"
+    if [[ ! -f "$keystore" && -f "$out/debug-armeabi-v7a.p12" ]]; then
+        cp "$out/debug-armeabi-v7a.p12" "$keystore"
+    fi
+    if [[ ! -f "$keystore" ]]; then
+        keytool -genkeypair -keystore "$keystore" -alias debug32 -storepass android -keyalg RSA -validity 3650 -dname "CN=HulTV 32-bit Local Debug"
     fi
 else
-    keystore="$out/debug.p12"
+    keystore="$ks_dir/hultv-debug.p12"
+    if [[ ! -f "$keystore" && -f "$out/debug.p12" ]]; then
+        cp "$out/debug.p12" "$keystore"
+    fi
     if [[ ! -f "$keystore" ]]; then
-        keytool -genkeypair -keystore "$keystore" -alias debug -storepass android -keyalg RSA -validity 3650 -dname "CN=IPTV Local Debug"
+        keytool -genkeypair -keystore "$keystore" -alias debug -storepass android -keyalg RSA -validity 3650 -dname "CN=HulTV Local Debug"
     fi
 fi
 target_apk="$out/$name-$abi.apk"
-apksigner sign --ks "$keystore" --ks-pass pass:android --out "$target_apk" "$tmp/aligned.apk"
+sign_args=(--ks "$keystore" --ks-pass "pass:$ks_pass")
+if [[ -n "$ks_alias" ]]; then
+    sign_args+=(--ks-key-alias "$ks_alias")
+fi
+if [[ -n "$key_pass" ]]; then
+    sign_args+=(--key-pass "pass:$key_pass")
+fi
+apksigner sign "${sign_args[@]}" --out "$target_apk" "$tmp/aligned.apk"
 apksigner verify "$target_apk"
 if [[ "$abi" == "arm64-v8a" ]]; then
     ln -f "$target_apk" "$out/$name.apk"

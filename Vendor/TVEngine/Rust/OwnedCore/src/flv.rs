@@ -79,6 +79,7 @@ fn audio_tag(body: &[u8]) -> Option<(MediaCodec, bool, &[u8])> {
                 b"Opus" => MediaCodec::Opus,
                 b"ac-3" => MediaCodec::Ac3,
                 b"ec-3" => MediaCodec::Eac3,
+                b"fLaC" => MediaCodec::Flac,
                 _ => return None,
             };
             (codec, header & 15, 5)
@@ -243,27 +244,50 @@ fn demux_window(bytes: &[u8], cancelled: &dyn Fn() -> bool, prior: Option<&FlvTa
                 }
                 if sequence {
                     if raw.len() > 65536 { return Err(CoreError::Budget); }
-                    let (rate, channels) = match codec {
-                        MediaCodec::Aac => parse_asc_info(raw).ok_or(CoreError::Unsupported)?,
+                    let (rate, channels, normalized_cfg) = match codec {
+                        MediaCodec::Aac => {
+                            let (r, c) = parse_asc_info(raw).ok_or(CoreError::Unsupported)?;
+                            (r, c, raw.to_vec())
+                        }
                         MediaCodec::Opus if raw.len() == 19 && raw.starts_with(b"OpusHead")
                             && raw[8] == 1 && matches!(raw[9], 1 | 2) && raw[18] == 0 =>
-                            (48000, u32::from(raw[9])),
+                            (48000, u32::from(raw[9]), raw.to_vec()),
                         MediaCodec::Opus => return Err(CoreError::Unsupported),
+                        MediaCodec::Flac => {
+                            let si = if raw.len() >= 42 && raw.starts_with(b"fLaC") {
+                                &raw[8..42]
+                            } else if raw.len() >= 38 && (raw[0] & 0x7f) == 0 {
+                                &raw[4..38]
+                            } else if raw.len() == 34 {
+                                raw
+                            } else {
+                                return Err(CoreError::Unsupported);
+                            };
+                            let sr = (u32::from(si[10]) << 12) | (u32::from(si[11]) << 4) | (u32::from(si[12]) >> 4);
+                            let ch = ((u32::from(si[12]) >> 1) & 0x07) + 1;
+                            if sr == 0 || !(1..=8).contains(&ch) { return Err(CoreError::Unsupported); }
+                            let mut cfg = Vec::with_capacity(42);
+                            cfg.extend_from_slice(b"fLaC");
+                            cfg.extend_from_slice(&[0x80, 0x00, 0x00, 0x22]);
+                            cfg.extend_from_slice(si);
+                            (sr, ch, cfg)
+                        }
                         _ => continue,
                     };
-                    if !audio_raw.is_empty() && audio_config.as_deref() != Some(raw) {
+                    if !audio_raw.is_empty() && audio_config.as_deref() != Some(normalized_cfg.as_slice()) {
                         return Err(CoreError::Unsupported);
                     }
                     audio_codec = Some(codec);
                     audio_sr = rate;
                     audio_ch = channels;
-                    audio_config = Some(raw.to_vec());
+                    audio_config = Some(normalized_cfg);
                     continue;
                 }
                 let (rate, channels, samples) = match codec {
                     MediaCodec::Aac if audio_sr > 0 => (audio_sr, audio_ch, 1024),
                     MediaCodec::Opus if audio_sr > 0 =>
                         (audio_sr, audio_ch, opus_samples(raw).ok_or(CoreError::Extent)?),
+                    MediaCodec::Flac if audio_sr > 0 => (audio_sr, audio_ch, 4096),
                     MediaCodec::Mp3 => {
                         let Some(info) = parse_mp3_sr_ch(raw) else { continue; };
                         info
@@ -519,7 +543,7 @@ pub(crate) fn stream_window(bytes: &[u8], previous: Option<&FlvTail>,
                     (supported && kind == 0).then_some((&mut next.video, have_video))
                 }
                 8 => match audio_tag(body) {
-                    Some((MediaCodec::Aac | MediaCodec::Opus, true, _)) => Some((&mut next.audio, have_audio)),
+                    Some((MediaCodec::Aac | MediaCodec::Opus | MediaCodec::Flac, true, _)) => Some((&mut next.audio, have_audio)),
                     Some((_, false, _)) => { have_audio = true; None }
                     _ => None,
                 },

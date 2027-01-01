@@ -193,6 +193,19 @@ CMFormatDescriptionRef tve_owned_copy_dolby_format(
     return result;
 }
 
+static AudioChannelLayoutTag tve_audio_channel_layout_tag(int32_t channels, bool is_ac3) {
+    switch (channels) {
+        case 1: return kAudioChannelLayoutTag_Mono;
+        case 2: return kAudioChannelLayoutTag_Stereo;
+        case 3: return kAudioChannelLayoutTag_AAC_3_0;
+        case 4: return kAudioChannelLayoutTag_AAC_4_0;
+        case 5: return kAudioChannelLayoutTag_AAC_5_0;
+        case 6: return is_ac3 ? kAudioChannelLayoutTag_MPEG_5_1_D : kAudioChannelLayoutTag_AAC_5_1;
+        case 8: return kAudioChannelLayoutTag_AAC_7_1;
+        default: return 0;
+    }
+}
+
 CMFormatDescriptionRef tve_owned_copy_aac_format(
     const uint8_t *asc,
     int32_t size,
@@ -200,32 +213,32 @@ CMFormatDescriptionRef tve_owned_copy_aac_format(
     int32_t channels
 ) {
     if (!asc || size < 2 || sample_rate <= 0 || channels < 1 || channels > 8) return NULL;
+    const unsigned aot = asc[0] >> 3;
     AudioStreamBasicDescription asbd = {0};
     asbd.mSampleRate = sample_rate;
-    asbd.mFormatID = kAudioFormatMPEG4AAC;
-    asbd.mFramesPerPacket = 1024;
+    if (aot == 29) {
+        asbd.mFormatID = kAudioFormatMPEG4AAC_HE_V2;
+        asbd.mFramesPerPacket = 2048;
+    } else if (aot == 5) {
+        asbd.mFormatID = kAudioFormatMPEG4AAC_HE;
+        asbd.mFramesPerPacket = 2048;
+    } else {
+        asbd.mFormatID = kAudioFormatMPEG4AAC;
+        asbd.mFramesPerPacket = 1024;
+    }
     asbd.mChannelsPerFrame = channels;
     CMFormatDescriptionRef description = NULL;
-    // Only standard AAC-LC configurations identify speaker order from these two bytes.
-    // Let Core Audio negotiate the actual output route, including stereo downmix.
-    if ((asc[0] >> 3) == 2 && (((asc[0] & 7) << 1) | (asc[1] >> 7)) < 13) {
-        const AudioChannelLayoutTag tags[] = {
-            0, kAudioChannelLayoutTag_Mono, kAudioChannelLayoutTag_Stereo,
-            kAudioChannelLayoutTag_AAC_3_0, kAudioChannelLayoutTag_AAC_4_0,
-            kAudioChannelLayoutTag_AAC_5_0, kAudioChannelLayoutTag_AAC_5_1,
-            kAudioChannelLayoutTag_AAC_7_1
-        };
-        const unsigned config = (asc[1] >> 3) & 15;
-        if (config > 0 && config < 8 && (config == 7 ? 8 : (int)config) == channels) {
-            AudioChannelLayout layout = {0};
-            layout.mChannelLayoutTag = tags[config];
-            OSStatus status = CMAudioFormatDescriptionCreate(kCFAllocatorDefault, &asbd,
-                offsetof(AudioChannelLayout, mChannelDescriptions), &layout,
-                (size_t)size, asc, NULL, &description);
-            if (status == noErr && description) return description;
-            if (description) CFRelease(description);
-            description = NULL;
-        }
+    // Let Core Audio negotiate the actual output route, including 5.1 -> stereo downmix.
+    AudioChannelLayoutTag tag = tve_audio_channel_layout_tag(channels, false);
+    if (tag != 0) {
+        AudioChannelLayout layout = {0};
+        layout.mChannelLayoutTag = tag;
+        OSStatus status = CMAudioFormatDescriptionCreate(kCFAllocatorDefault, &asbd,
+            offsetof(AudioChannelLayout, mChannelDescriptions), &layout,
+            (size_t)size, asc, NULL, &description);
+        if (status == noErr && description) return description;
+        if (description) CFRelease(description);
+        description = NULL;
     }
     OSStatus result = CMAudioFormatDescriptionCreate(
         kCFAllocatorDefault, &asbd, 0, NULL, (size_t)size, asc, NULL, &description);
@@ -266,6 +279,18 @@ CMFormatDescriptionRef tve_owned_copy_opus_format(int32_t sample_rate, int32_t c
     asbd.mFramesPerPacket = 960;
     asbd.mChannelsPerFrame = channels;
     CMFormatDescriptionRef description = NULL;
+    AudioChannelLayoutTag tag = tve_audio_channel_layout_tag(channels, false);
+    if (tag != 0) {
+        AudioChannelLayout layout = {0};
+        layout.mChannelLayoutTag = tag;
+        OSStatus status = CMAudioFormatDescriptionCreate(
+            kCFAllocatorDefault, &asbd,
+            offsetof(AudioChannelLayout, mChannelDescriptions), &layout,
+            0, NULL, NULL, &description);
+        if (status == noErr && description) return description;
+        if (description) CFRelease(description);
+        description = NULL;
+    }
     OSStatus result = CMAudioFormatDescriptionCreate(
         kCFAllocatorDefault, &asbd, 0, NULL, 0, NULL, NULL, &description);
     return result == noErr ? description : NULL;
@@ -279,6 +304,18 @@ CMFormatDescriptionRef tve_owned_copy_ac3_format(int32_t sample_rate, int32_t ch
     asbd.mFramesPerPacket = 1536;
     asbd.mChannelsPerFrame = channels;
     CMFormatDescriptionRef description = NULL;
+    AudioChannelLayoutTag tag = tve_audio_channel_layout_tag(channels, true);
+    if (tag != 0) {
+        AudioChannelLayout layout = {0};
+        layout.mChannelLayoutTag = tag;
+        OSStatus status = CMAudioFormatDescriptionCreate(
+            kCFAllocatorDefault, &asbd,
+            offsetof(AudioChannelLayout, mChannelDescriptions), &layout,
+            0, NULL, NULL, &description);
+        if (status == noErr && description) return description;
+        if (description) CFRelease(description);
+        description = NULL;
+    }
     OSStatus result = CMAudioFormatDescriptionCreate(
         kCFAllocatorDefault, &asbd, 0, NULL, 0, NULL, NULL, &description);
     return result == noErr ? description : NULL;
@@ -292,6 +329,123 @@ CMFormatDescriptionRef tve_owned_copy_eac3_format(int32_t sample_rate, int32_t c
     asbd.mFramesPerPacket = 1536;
     asbd.mChannelsPerFrame = channels;
     CMFormatDescriptionRef description = NULL;
+    AudioChannelLayoutTag tag = tve_audio_channel_layout_tag(channels, true);
+    if (tag != 0) {
+        AudioChannelLayout layout = {0};
+        layout.mChannelLayoutTag = tag;
+        OSStatus status = CMAudioFormatDescriptionCreate(
+            kCFAllocatorDefault, &asbd,
+            offsetof(AudioChannelLayout, mChannelDescriptions), &layout,
+            0, NULL, NULL, &description);
+        if (status == noErr && description) return description;
+        if (description) CFRelease(description);
+        description = NULL;
+    }
+    OSStatus result = CMAudioFormatDescriptionCreate(
+        kCFAllocatorDefault, &asbd, 0, NULL, 0, NULL, NULL, &description);
+    return result == noErr ? description : NULL;
+}
+
+CMFormatDescriptionRef tve_owned_copy_flac_format(
+    const uint8_t *config,
+    int32_t size,
+    int32_t sample_rate,
+    int32_t channels
+) {
+    if (sample_rate <= 0 || channels < 1 || channels > 8) return NULL;
+    const uint8_t *si = NULL;
+    if (config && size >= 42 && config[0] == 'f' && config[1] == 'L' && config[2] == 'a' && config[3] == 'C') {
+        si = config + 8;
+    } else if (config && size >= 38 && (config[0] & 0x7f) == 0) {
+        si = config + 4;
+    } else if (config && size == 34) {
+        si = config;
+    }
+    if (!si) return NULL;
+
+    uint16_t min_bs = ((uint16_t)si[0] << 8) | si[1];
+    uint16_t max_bs = ((uint16_t)si[2] << 8) | si[3];
+    uint32_t bits = (((uint32_t)(si[12] & 1) << 4) | (si[13] >> 4)) + 1;
+
+    // CoreAudio expects ISO BMFF dfLa box payload as magicCookie:
+    // 4-byte version/flags (0) + 4-byte METADATA_BLOCK_HEADER (last=1, type=0, len=34) + 34-byte STREAMINFO.
+    uint8_t dfla[42];
+    dfla[0] = 0; dfla[1] = 0; dfla[2] = 0; dfla[3] = 0;
+    dfla[4] = 0x80; dfla[5] = 0x00; dfla[6] = 0x00; dfla[7] = 0x22;
+    memcpy(dfla + 8, si, 34);
+
+    AudioStreamBasicDescription asbd = {0};
+    asbd.mSampleRate = sample_rate;
+    asbd.mFormatID = kAudioFormatFLAC;
+    asbd.mFormatFlags = (bits == 24) ? kAppleLosslessFormatFlag_24BitSourceData
+                      : (bits == 32) ? kAppleLosslessFormatFlag_32BitSourceData
+                      : (bits == 20) ? kAppleLosslessFormatFlag_20BitSourceData
+                                     : kAppleLosslessFormatFlag_16BitSourceData;
+    asbd.mFramesPerPacket = (min_bs > 0 && min_bs == max_bs) ? max_bs : 0;
+    asbd.mChannelsPerFrame = channels;
+
+    CMFormatDescriptionRef description = NULL;
+    AudioChannelLayoutTag tag = tve_audio_channel_layout_tag(channels, false);
+    if (tag != 0) {
+        AudioChannelLayout layout = {0};
+        layout.mChannelLayoutTag = tag;
+        OSStatus status = CMAudioFormatDescriptionCreate(
+            kCFAllocatorDefault, &asbd,
+            offsetof(AudioChannelLayout, mChannelDescriptions), &layout,
+            sizeof(dfla), dfla, NULL, &description);
+        if (status == noErr && description) return description;
+        if (description) CFRelease(description);
+        description = NULL;
+    }
+    OSStatus result = CMAudioFormatDescriptionCreate(
+        kCFAllocatorDefault, &asbd, 0, NULL, sizeof(dfla), dfla, NULL, &description);
+    return result == noErr ? description : NULL;
+}
+
+CMFormatDescriptionRef tve_owned_copy_pcm_format(
+    const uint8_t *config,
+    int32_t size,
+    int32_t sample_rate,
+    int32_t channels
+) {
+    if (sample_rate <= 0 || channels < 1 || channels > 8) return NULL;
+    uint32_t bits = 16;
+    bool big_endian = false;
+    bool is_float = false;
+    bool is_signed = true;
+    if (config && size >= 4) {
+        bits = config[0];
+        big_endian = config[1] != 0;
+        is_float = config[2] != 0;
+        is_signed = config[3] != 0;
+    }
+    if (bits != 8 && bits != 16 && bits != 24 && bits != 32 && bits != 64) return NULL;
+
+    AudioStreamBasicDescription asbd = {0};
+    asbd.mSampleRate = sample_rate;
+    asbd.mFormatID = kAudioFormatLinearPCM;
+    asbd.mFormatFlags = kAudioFormatFlagIsPacked
+        | (big_endian ? kAudioFormatFlagIsBigEndian : 0)
+        | (is_float ? kAudioFormatFlagIsFloat : (is_signed ? kAudioFormatFlagIsSignedInteger : 0));
+    asbd.mBitsPerChannel = bits;
+    asbd.mChannelsPerFrame = (UInt32)channels;
+    asbd.mFramesPerPacket = 1;
+    asbd.mBytesPerFrame = (bits / 8) * (UInt32)channels;
+    asbd.mBytesPerPacket = asbd.mBytesPerFrame;
+
+    CMFormatDescriptionRef description = NULL;
+    AudioChannelLayoutTag tag = tve_audio_channel_layout_tag(channels, false);
+    if (tag != 0) {
+        AudioChannelLayout layout = {0};
+        layout.mChannelLayoutTag = tag;
+        OSStatus status = CMAudioFormatDescriptionCreate(
+            kCFAllocatorDefault, &asbd,
+            offsetof(AudioChannelLayout, mChannelDescriptions), &layout,
+            0, NULL, NULL, &description);
+        if (status == noErr && description) return description;
+        if (description) CFRelease(description);
+        description = NULL;
+    }
     OSStatus result = CMAudioFormatDescriptionCreate(
         kCFAllocatorDefault, &asbd, 0, NULL, 0, NULL, NULL, &description);
     return result == noErr ? description : NULL;

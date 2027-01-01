@@ -127,6 +127,8 @@ pub(crate) struct Rule {
     id: String,
     name: String,
     category: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    language: Option<String>,
     #[serde(
         default,
         rename = "kind",
@@ -158,6 +160,8 @@ pub(crate) struct Target {
     pub id: String,
     pub name: String,
     pub category: std::sync::Arc<str>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
     #[serde(skip)]
     pub resources: std::sync::Arc<Resources>,
     #[serde(skip)]

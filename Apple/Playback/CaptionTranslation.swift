@@ -43,38 +43,29 @@ final class CaptionTranslation {
     }
     @ObservationIgnored private(set) var prerollReadyAt: ContinuousClock.Instant?
     var prerollReady: (() -> Void)?
-    var startupLead: ((Int64) -> Int?)?
-    var startupProfile: [String] = []
-    @ObservationIgnored private var earlyStart: Task<Void, Never>?
-    private var startupTicket: UInt64?
-    private func considerStartup(_ job: CaptionJob) {
-        guard eager, prerollReady != nil, prerollReadyAt == nil,
-              let onset = job.speech_onset_us, let lead = startupLead?(onset) else { return }
-        startupTicket = job.ticket
-        let prefs = UserDefaults.standard
-        guard prefs.stringArray(forKey: "captions.startProfile") == startupProfile,
-              let times = prefs.array(forKey: "captions.startCosts") as? [Int],
-              times.count >= 2, let high = times.max(), high > 0, high <= 3500 else { return }
-        let remaining = max(0, high + 250 - lead)
-        let generation = generation
-        earlyStart = Task { [weak self] in
-            do { try await Task.sleep(for: .milliseconds(remaining)) } catch { return }
-            guard let self, self.generation == generation, self.inFlight[job.ticket] != nil,
-                  self.prerollReadyAt == nil, self.startupLead?(onset) != nil else { return }
-            self.prerollReady?()
+    var prerollFailed: ((String) -> Void)?
+    private(set) var startupFailureCode = "caption-start-media"
+
+    private func observeStartup(_ reply: CoreReply) {
+        guard active, eager, prerollReadyAt == nil,
+              reply.translation_generation == generation,
+              let phase = reply.caption_start_phase else { return }
+        if phase == "ready", let release = prerollReady {
+            prerollReadyAt = .now
+            startupFailureCode = "caption-start-media"
+            release()
+        } else if phase != "ready" {
+            startupFailureCode = phase
+            if reply.caption_start_timed_out == true { failStartup(phase) }
         }
     }
 
-    private func observeStartup(_ ticket: UInt64, _ ms: Int) {
-        guard startupTicket == ticket else { return }
-        startupTicket = nil
-        earlyStart?.cancel()
-        earlyStart = nil
-        let prefs = UserDefaults.standard
-        let same = prefs.stringArray(forKey: "captions.startProfile") == startupProfile
-        let previous = same ? (prefs.array(forKey: "captions.startCosts") as? [Int] ?? []) : []
-        prefs.set(startupProfile, forKey: "captions.startProfile")
-        prefs.set(ms > 0 ? Array(previous.suffix(4)) + [ms] : [], forKey: "captions.startCosts")
+    func failStartup(_ phase: String) {
+        guard let fail = prerollFailed else { return }
+        startupFailureCode = phase
+        prerollFailed = nil
+        prerollReady = nil
+        fail(phase)
     }
     @ObservationIgnored private(set) var translatedPTS: Int64?
     var repaint: (() -> Void)?
@@ -87,6 +78,8 @@ final class CaptionTranslation {
     private(set) var model = ""
     private(set) var connection: TranslationService?
     private(set) var unavailable = false
+    private(set) var unavailableReasonKey: String?
+    @ObservationIgnored var onServiceNotice: ((String) -> Void)?
 
     func authorize(core: CoreBridge, origin: String, model: String, target: String, layout: Layout = .translatedOnly,
                    backend: TranslationBackend? = nil, vault: String = "{}") throws {
@@ -98,7 +91,9 @@ final class CaptionTranslation {
     func activate(_ service: TranslationService, origin: String = "", model: String = "",
                   target: String, layout: Layout) {
         service.prepareOffline()
-        configureContext(target: target, layout: layout, fallback: true, joinedSpeech: service.joinsSpeech) { text, source, target, context in
+        service.warmup(target: target)
+        RemoteAsrClient.warmupIfColdLan()
+        configureContext(target: target, layout: layout, fallback: false, joinedSpeech: service.joinsSpeech) { text, source, target, context in
             try await service.translate(text, source, target, context: context)
         }
         self.origin = origin
@@ -124,11 +119,13 @@ final class CaptionTranslation {
         cancel()
         translatedPTS = nil
         prerollReadyAt = nil
+        startupFailureCode = "caption-start-media"
         connection?.retire()
         connection = nil
         origin = ""
         model = ""
         unavailable = false
+        unavailableReasonKey = nil
         self.target = provider == nil ? nil : target
         self.provider = target == nil ? nil : provider
         self.layout = layout
@@ -155,7 +152,9 @@ final class CaptionTranslation {
         cancel()
         translatedPTS = nil
         prerollReadyAt = nil
+        startupFailureCode = "caption-start-media"
         unavailable = false
+        unavailableReasonKey = nil
         self.key = key
         self.core = core
         self.worker = worker
@@ -171,6 +170,7 @@ final class CaptionTranslation {
         worker?.async { [generation, target, layout, fallback, eager, joinedSpeech, concurrency] in
             let input: [String:Any] = ["action":"translate","binding":key,"generation":generation,
                                        "target":target as Any,"layout":layout.rawValue,"fallback":fallback,"eager":eager,
+                                       "require_speech_translation": eager,
                                        "joined_speech": eager && joinedSpeech,
                                        "readonly_speech": eager && joinedSpeech,
                                        "semantic_hold": eager,
@@ -183,15 +183,13 @@ final class CaptionTranslation {
         cancel()
         translatedPTS = nil
         prerollReadyAt = nil
+        startupFailureCode = "caption-start-media"
         key = nil
         core = nil
         worker = nil
     }
 
     func cancel() {
-        earlyStart?.cancel()
-        earlyStart = nil
-        startupTicket = nil
         deferredPreview = nil
         for (ticket, entry) in inFlight {
             TVEFlightRecorder.shared.record("TRANSLATION", "cancel ticket=\(ticket) gen=\(generation)")
@@ -210,10 +208,13 @@ final class CaptionTranslation {
     // A dropped poll may offer the same ticket again. Never invoke the
     // provider twice for it, including while a reply waits on the worker.
     func acceptEager(_ reply: CoreReply) {
-        if eager, (reply.translation_jobs != nil || reply.translation_job != nil) { _ = accept(reply) }
+        if eager, (reply.translation_jobs != nil || reply.translation_job != nil || reply.caption_start_phase != nil) {
+            _ = accept(reply)
+        }
     }
 
     func accept(_ reply: CoreReply) -> Bool {
+        observeStartup(reply)
         guard let provider else { return reply.translation_generation == nil }
         guard reply.translation_generation == generation,
               reply.translation_layout == layout.rawValue else { return false }
@@ -253,7 +254,6 @@ final class CaptionTranslation {
 
     private func startJob(_ job: CaptionJob, provider: @escaping ContextProvider) {
         highestDispatchedTicket = max(highestDispatchedTicket, job.ticket)
-        considerStartup(job)
         let requestedAtNs = DispatchTime.now().uptimeNanoseconds
         TVEFlightRecorder.shared.record("TRANSLATION", "req ticket=\(job.ticket) cue_id=\(job.cue_id.map(String.init) ?? "-") lang=\(job.source)->\(job.target) len=\(job.text.count) onset_ms=\(job.speech_onset_us.map { String($0 / 1_000) } ?? "-") inflight=\(inFlight.count + 1)")
         CaptionDiagnostics.shared.record("translation_requested", [
@@ -289,12 +289,28 @@ final class CaptionTranslation {
               let entry = inFlight.removeValue(forKey: job.ticket) else { return }
         let completedAt = DispatchTime.now().uptimeNanoseconds
         let costMs = completedAt >= requestedAtNs ? (completedAt - requestedAtNs) / 1_000_000 : 0
-        observeStartup(job.ticket, outcome == "returned" ? Int(costMs) : 0)
         if outcome == "returned" {
+            unavailableReasonKey = nil
             TVEFlightRecorder.shared.record("TRANSLATION", "done ticket=\(job.ticket) outcome=ok cost_ms=\(costMs) out_len=\(text?.count ?? 0)")
         } else {
             let detail = errorDetail.map { " err=\($0)" } ?? ""
             TVEFlightRecorder.shared.record("TRANSLATION", "done ticket=\(job.ticket) outcome=\(outcome) cost_ms=\(costMs)\(detail)")
+            if outcome != "display_deadline", let service = connection {
+                Task { @MainActor [weak self] in
+                    let kind = await service.lastFailureKind
+                    guard let self, self.connection === service else { return }
+                    let key: String? = switch kind {
+                    case .auth: "caption.error.translation_auth"
+                    case .quota: "caption.error.translation_quota"
+                    case .disconnected: "caption.error.translation_disconnected"
+                    case .none: nil
+                    }
+                    if let key, key != self.unavailableReasonKey {
+                        self.unavailableReasonKey = key
+                        self.onServiceNotice?(key)
+                    }
+                }
+            }
         }
         CaptionDiagnostics.shared.record("translation_finished", [
             "generation": String(job.generation), "ticket": String(job.ticket),
@@ -342,12 +358,6 @@ final class CaptionTranslation {
                       self.eager || self.highestDispatchedTicket == job.ticket else { return }
                 if result?.status == "queued", let onset = job.speech_onset_us {
                     self.translatedPTS = max(self.translatedPTS ?? onset, onset)
-                    // The first validated, timed translation satisfies the caption
-                    // gate. TVE still owns both media readiness and the start PTS.
-                    if self.eager, self.prerollReadyAt == nil, let release = self.prerollReady {
-                        self.prerollReadyAt = .now
-                        release()
-                    }
                     if self.eager { self.serviceTime?(job.generation, Int32(clamping: costMs)) }
                     self.measuredSpeech?(onset, completedAt)
                 }

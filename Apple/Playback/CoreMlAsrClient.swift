@@ -71,6 +71,59 @@ enum CoreMlAsrPack: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+@MainActor
+@Observable
+final class SpeechModelWarmupState {
+    static let shared = SpeechModelWarmupState()
+
+    var loadingPackId: String?
+    var loadingDisplayName: String = ""
+    var readyPackId: String?
+    var failedPackId: String?
+
+    func isWarm(_ packId: String) -> Bool {
+        readyPackId == packId
+    }
+
+    func isLoading(_ packId: String) -> Bool {
+        loadingPackId == packId
+    }
+
+    func isFailed(_ packId: String) -> Bool {
+        failedPackId == packId
+    }
+
+    func begin(packId: String, displayName: String) {
+        if readyPackId == packId { return }
+        if failedPackId == packId { failedPackId = nil }
+        loadingPackId = packId
+        loadingDisplayName = displayName
+    }
+
+    func markReady(packId: String) {
+        readyPackId = packId
+        if loadingPackId == packId {
+            loadingPackId = nil
+        }
+        if failedPackId == packId {
+            failedPackId = nil
+        }
+    }
+
+    func markFailed(packId: String) {
+        if loadingPackId == packId {
+            loadingPackId = nil
+        }
+        failedPackId = packId
+    }
+
+    func markEvicted(packId: String) {
+        if readyPackId == packId { readyPackId = nil }
+        if loadingPackId == packId { loadingPackId = nil }
+        if failedPackId == packId { failedPackId = nil }
+    }
+}
+
 enum CoreMlAsrModelStore {
     private static let selectedKey = "speech.coreml.pack"
 
@@ -91,9 +144,9 @@ enum CoreMlAsrModelStore {
         return pack
     }
 
-    static func warmupSelectedIfInstalled() {
+    static func warmupSelectedIfInstalled(priority: TaskPriority = .userInitiated) {
         guard let pack = selected, pack.installed else { return }
-        Task.detached(priority: .utility) {
+        Task.detached(priority: priority) {
             await CoreMlAsrSessionCache.shared.warmup(pack)
         }
     }
@@ -108,6 +161,13 @@ enum CoreMlAsrModelStore {
             try? FileManager.default.removeItem(at: legacy)
         } else if pack == .nemotron35 {
             try? FileManager.default.removeItem(at: pack.modelDirectory)
+            if let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
+                let fluidDir = appSupport
+                    .appendingPathComponent("FluidAudio", isDirectory: true)
+                    .appendingPathComponent("Models", isDirectory: true)
+                    .appendingPathComponent(Repo.nemotron35TranscribeLite.folderName, isDirectory: true)
+                try? FileManager.default.removeItem(at: fluidDir)
+            }
         }
     }
 
@@ -156,23 +216,32 @@ enum CoreMlAsrModelStore {
     }
 }
 
-private actor CoreMlAsrSessionCache {
+actor CoreMlAsrSessionCache {
     static let shared = CoreMlAsrSessionCache()
 
     private var cohereModels: CoherePipeline.LoadedModels?
     private var coherePack: CoreMlAsrPack?
+    private var loadingCohere: (pack: CoreMlAsrPack, task: Task<CoherePipeline.LoadedModels, Error>)?
     private var parakeetManager: AsrManager?
+    private var loadingParakeet: Task<AsrManager, Error>?
     private var nemotronManager: NemotronTranscribeLiteManager?
+    private var loadingNemotron: Task<NemotronTranscribeLiteManager, Error>?
 
-    func warmup(_ pack: CoreMlAsrPack) async {
-        guard pack.installed else { return }
-        switch pack {
-        case .cohereNano, .cohere2B:
-            _ = try? await loadCohere(pack: pack, from: pack.modelDirectory)
-        case .parakeetTdtV3:
-            _ = try? await loadParakeet(from: pack.modelDirectory)
-        case .nemotron35:
-            _ = try? await loadNemotron()
+    @discardableResult
+    func warmup(_ pack: CoreMlAsrPack) async -> Bool {
+        guard pack.installed else { return false }
+        do {
+            switch pack {
+            case .cohereNano, .cohere2B:
+                _ = try await loadCohere(pack: pack, from: pack.modelDirectory)
+            case .parakeetTdtV3:
+                _ = try await loadParakeet(from: pack.modelDirectory)
+            case .nemotron35:
+                _ = try await loadNemotron()
+            }
+            return true
+        } catch {
+            return false
         }
     }
 
@@ -183,8 +252,21 @@ private actor CoreMlAsrSessionCache {
                 cohereModels = nil
                 coherePack = nil
             }
-        case .parakeetTdtV3: parakeetManager = nil
-        case .nemotron35: nemotronManager = nil
+            if loadingCohere?.pack == pack {
+                loadingCohere?.task.cancel()
+                loadingCohere = nil
+            }
+            Task { @MainActor in SpeechModelWarmupState.shared.markEvicted(packId: pack.rawValue) }
+        case .parakeetTdtV3:
+            parakeetManager = nil
+            loadingParakeet?.cancel()
+            loadingParakeet = nil
+            Task { @MainActor in SpeechModelWarmupState.shared.markEvicted(packId: pack.rawValue) }
+        case .nemotron35:
+            nemotronManager = nil
+            loadingNemotron?.cancel()
+            loadingNemotron = nil
+            Task { @MainActor in SpeechModelWarmupState.shared.markEvicted(packId: pack.rawValue) }
         }
     }
 
@@ -192,47 +274,103 @@ private actor CoreMlAsrSessionCache {
         parakeetManager = nil
         nemotronManager = nil
         if let cohereModels, coherePack == pack { return cohereModels }
+        if let inflight = loadingCohere, inflight.pack == pack {
+            return try await inflight.task.value
+        }
+        loadingCohere?.task.cancel()
         cohereModels = nil
         coherePack = nil
-        let start = DispatchTime.now().uptimeNanoseconds
-        let model: CohereAsrConfig.Model = pack == .cohere2B ? .transcribe2 : .transcribe2Nano
-        let loaded = try await CoherePipeline.loadModels(
-            encoderDir: dir, decoderDir: dir, vocabDir: dir,
-            model: model, computeUnits: .cpuAndNeuralEngine,
-            alignmentComputeUnits: .cpuAndNeuralEngine
-        )
-        TVEFlightRecorder.shared.record(
-            "SPEECH", "cohere_ane_ready pack=\(pack.rawValue) load_ms=\((DispatchTime.now().uptimeNanoseconds - start) / 1_000_000)")
-        cohereModels = loaded
-        coherePack = pack
-        return loaded
+        let task = Task<CoherePipeline.LoadedModels, Error>(priority: .userInitiated) {
+            await MainActor.run {
+                SpeechModelWarmupState.shared.begin(packId: pack.rawValue, displayName: pack.displayName)
+            }
+            let start = DispatchTime.now().uptimeNanoseconds
+            let model: CohereAsrConfig.Model = pack == .cohere2B ? .transcribe2 : .transcribe2Nano
+            let loaded = try await CoherePipeline.loadModels(
+                encoderDir: dir, decoderDir: dir, vocabDir: dir,
+                model: model, computeUnits: .cpuAndNeuralEngine,
+                alignmentComputeUnits: .cpuOnly
+            )
+            TVEFlightRecorder.shared.record(
+                "SPEECH", "cohere_ane_ready pack=\(pack.rawValue) load_ms=\((DispatchTime.now().uptimeNanoseconds - start) / 1_000_000)")
+            return loaded
+        }
+        loadingCohere = (pack, task)
+        do {
+            let loaded = try await task.value
+            if loadingCohere?.pack == pack { loadingCohere = nil }
+            cohereModels = loaded
+            coherePack = pack
+            await MainActor.run { SpeechModelWarmupState.shared.markReady(packId: pack.rawValue) }
+            return loaded
+        } catch {
+            if loadingCohere?.pack == pack { loadingCohere = nil }
+            await MainActor.run { SpeechModelWarmupState.shared.markFailed(packId: pack.rawValue) }
+            throw error
+        }
     }
 
     func loadParakeet(from dir: URL) async throws -> AsrManager {
         cohereModels = nil
         nemotronManager = nil
         if let parakeetManager { return parakeetManager }
-        let start = DispatchTime.now().uptimeNanoseconds
-        let models = try await AsrModels.load(from: dir, version: .v3)
-        let manager = AsrManager(config: .default)
-        try await manager.loadModels(models)
-        TVEFlightRecorder.shared.record(
-            "SPEECH", "parakeet_ane_ready load_ms=\((DispatchTime.now().uptimeNanoseconds - start) / 1_000_000)")
-        parakeetManager = manager
-        return manager
+        if let inflight = loadingParakeet { return try await inflight.value }
+        let pack = CoreMlAsrPack.parakeetTdtV3
+        let task = Task<AsrManager, Error>(priority: .userInitiated) {
+            await MainActor.run {
+                SpeechModelWarmupState.shared.begin(packId: pack.rawValue, displayName: pack.displayName)
+            }
+            let start = DispatchTime.now().uptimeNanoseconds
+            let models = try await AsrModels.load(from: dir, version: .v3)
+            let manager = AsrManager(config: .default)
+            try await manager.loadModels(models)
+            TVEFlightRecorder.shared.record(
+                "SPEECH", "parakeet_ane_ready load_ms=\((DispatchTime.now().uptimeNanoseconds - start) / 1_000_000)")
+            return manager
+        }
+        loadingParakeet = task
+        do {
+            let manager = try await task.value
+            loadingParakeet = nil
+            parakeetManager = manager
+            await MainActor.run { SpeechModelWarmupState.shared.markReady(packId: pack.rawValue) }
+            return manager
+        } catch {
+            loadingParakeet = nil
+            await MainActor.run { SpeechModelWarmupState.shared.markFailed(packId: pack.rawValue) }
+            throw error
+        }
     }
 
     func loadNemotron() async throws -> NemotronTranscribeLiteManager {
         cohereModels = nil
         parakeetManager = nil
         if let nemotronManager { return nemotronManager }
-        let start = DispatchTime.now().uptimeNanoseconds
-        let models = try await NemotronTranscribeLiteModels.downloadAndLoad(computeUnits: .cpuAndNeuralEngine)
-        let manager = NemotronTranscribeLiteManager(models: models)
-        TVEFlightRecorder.shared.record(
-            "SPEECH", "nemotron_ane_ready load_ms=\((DispatchTime.now().uptimeNanoseconds - start) / 1_000_000)")
-        nemotronManager = manager
-        return manager
+        if let inflight = loadingNemotron { return try await inflight.value }
+        let pack = CoreMlAsrPack.nemotron35
+        let task = Task<NemotronTranscribeLiteManager, Error>(priority: .userInitiated) {
+            await MainActor.run {
+                SpeechModelWarmupState.shared.begin(packId: pack.rawValue, displayName: pack.displayName)
+            }
+            let start = DispatchTime.now().uptimeNanoseconds
+            let models = try await NemotronTranscribeLiteModels.downloadAndLoad(computeUnits: .cpuAndNeuralEngine)
+            let manager = NemotronTranscribeLiteManager(models: models)
+            TVEFlightRecorder.shared.record(
+                "SPEECH", "nemotron_ane_ready load_ms=\((DispatchTime.now().uptimeNanoseconds - start) / 1_000_000)")
+            return manager
+        }
+        loadingNemotron = task
+        do {
+            let manager = try await task.value
+            loadingNemotron = nil
+            nemotronManager = manager
+            await MainActor.run { SpeechModelWarmupState.shared.markReady(packId: pack.rawValue) }
+            return manager
+        } catch {
+            loadingNemotron = nil
+            await MainActor.run { SpeechModelWarmupState.shared.markFailed(packId: pack.rawValue) }
+            throw error
+        }
     }
 }
 
@@ -265,7 +403,13 @@ final class CoreMlAsrDecoder: @unchecked Sendable {
 
     func prepare() -> Bool {
         let result = runInference(audio: nil)
-        return result.done.wait(timeout: .now() + .seconds(28)) == .success && result.ok
+        return result.done.wait(timeout: .now() + .seconds(120)) == .success && result.ok
+    }
+
+    func evict() {
+        let p = self.pack
+        let c = self.cache
+        Task.detached { await c.evict(p) }
     }
 
     private static func inferNonLatinScript(_ text: String) -> String? {

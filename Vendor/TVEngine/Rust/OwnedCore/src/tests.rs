@@ -96,7 +96,6 @@ fn v1_native_terminal_predicate_rejects_each_incomplete_fact_without_scope() {
 }
 
 #[test]
-#[ignore = "requires independently pinned private QA fixtures"]
 fn v1_media_snapshot_is_first_poison_observer_and_preserves_cause() {
     let assets = v1_oracle::read_inputs();
     for prior_failure in [false, true] {
@@ -129,7 +128,6 @@ fn v1_media_snapshot_is_first_poison_observer_and_preserves_cause() {
 }
 
 #[test]
-#[ignore = "requires independently pinned private QA fixtures"]
 fn v1_late_packet_return_is_first_revocation_observer() {
     let assets = v1_oracle::read_inputs();
     for (accepted, poisoned) in [(false, false), (true, false), (false, true), (true, true)] {
@@ -232,7 +230,6 @@ fn v1_metadata_scratch_counts_existing_handles_and_global_reservation() {
 }
 
 #[test]
-#[ignore = "requires independently pinned private QA fixtures"]
 fn v1_live_parse_reservation_survives_returned_until_finish_or_cancel() {
     use std::time::{Duration, Instant};
     const SCRATCH: u64 = 2 * 1024 * 1024;
@@ -336,7 +333,6 @@ fn v1_native_time_integer_boundaries_without_rounding() {
 }
 
 #[test]
-#[ignore = "requires independently pinned private QA fixtures"]
 fn v1_native_claimed_receipt_after_expiry_or_poison_only_records_history() {
     let assets = v1_oracle::read_inputs();
     for poison in [false, true] {
@@ -539,6 +535,7 @@ fn cross_host_redirect_policy_allows_cdn_and_blocks_non_http() {
     assert_eq!(source::redirect_allowed("http://origin.example/live.m3u8", "https://cdn-edge.example.net/live.m3u8"), Ok(true));
     assert_eq!(source::redirect_allowed("http://origin.example/live.m3u8", "http://cdn-edge.example.net/live.m3u8"), Ok(true));
     assert_eq!(source::redirect_allowed("https://origin.example/live.m3u8", "http://cdn-edge.example.net/live.m3u8"), Ok(true));
+    assert_eq!(source::redirect_allowed("http://origin.example/to-rtsp", "rtsp://cdn-edge.example.net/live"), Ok(true));
     assert_eq!(source::redirect_allowed("https://origin.example/live.m3u8", "ftp://cdn-edge.example.net/live.m3u8"), Err(CoreError::Unsupported));
 }
 

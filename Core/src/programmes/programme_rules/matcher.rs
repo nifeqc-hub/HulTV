@@ -15,6 +15,7 @@ pub(crate) struct Matcher {
     targets: Vec<Target>,
     excludes: Vec<Vec<String>>,
     exact_map: [HashMap<String, Option<usize>>; 4],
+    has_pattern_claims: [bool; 4],
     automaton: Option<AhoCorasick>,
     claims: Vec<Vec<Claim>>,
     scoped: HashMap<u128, crate::builtin::ScheduleRules<usize>>,
@@ -83,6 +84,7 @@ impl Matcher {
         let mut targets = Vec::new();
         let mut excludes = Vec::new();
         let mut exact_map = std::array::from_fn(|_| HashMap::new());
+        let mut has_pattern_claims = [false; 4];
         let mut indices = HashMap::new();
         let mut patterns = Vec::new();
         let mut claims: Vec<Vec<Claim>> = Vec::new();
@@ -95,6 +97,7 @@ impl Matcher {
             targets.push(Target {
                 id: format!("programme:{}/{}", bundle.id, rule.id),
                 name: rule.name.clone(),
+                language: rule.language.clone(),
                 resources: std::sync::Arc::new(Resources {
                     descriptions: rule.descriptions.clone(),
                     cover: rule.cover.clone(),
@@ -167,6 +170,7 @@ impl Matcher {
                             index
                         });
                         for &field in fields {
+                            has_pattern_claims[field as usize] = true;
                             claims[index].push(Claim {
                                 target,
                                 field,
@@ -187,6 +191,7 @@ impl Matcher {
             targets,
             excludes,
             exact_map,
+            has_pattern_claims,
             automaton,
             claims,
             scoped,
@@ -271,6 +276,7 @@ impl Matcher {
             };
             (field, text)
         });
+        let unwrapped_title = crate::fixtures::strip_title_wrapper(airing.title);
         // Fast O(1) exact-match path across all fields (strength = 2, prefer longest).
         let mut best_exact: Option<(usize, usize)> = None;
         let mut exact_ambiguous = false;
@@ -278,29 +284,32 @@ impl Matcher {
             if text.is_empty() {
                 continue;
             }
-            if let Some(entry) = self.exact_map[field as usize].get(text) {
-                let len = text.chars().count();
-                match *entry {
-                    None => {
-                        if best_exact.is_none_or(|(best_len, _)| len >= best_len) {
-                            best_exact = Some((len, usize::MAX));
-                            exact_ambiguous = true;
-                        }
-                    }
-                    Some(target) => match best_exact {
+            let alt = if field == Field::Title { unwrapped_title } else { None };
+            for candidate in [Some(text), alt].into_iter().flatten() {
+                if let Some(entry) = self.exact_map[field as usize].get(candidate) {
+                    let len = candidate.chars().count();
+                    match *entry {
                         None => {
-                            best_exact = Some((len, target));
-                            exact_ambiguous = false;
+                            if best_exact.is_none_or(|(best_len, _)| len >= best_len) {
+                                best_exact = Some((len, usize::MAX));
+                                exact_ambiguous = true;
+                            }
                         }
-                        Some((best_len, _)) if len > best_len => {
-                            best_exact = Some((len, target));
-                            exact_ambiguous = false;
-                        }
-                        Some((best_len, old_target)) if len == best_len && old_target != target => {
-                            exact_ambiguous = true;
-                        }
-                        _ => {}
-                    },
+                        Some(target) => match best_exact {
+                            None => {
+                                best_exact = Some((len, target));
+                                exact_ambiguous = false;
+                            }
+                            Some((best_len, _)) if len > best_len => {
+                                best_exact = Some((len, target));
+                                exact_ambiguous = false;
+                            }
+                            Some((best_len, old_target)) if len == best_len && old_target != target => {
+                                exact_ambiguous = true;
+                            }
+                            _ => {}
+                        },
+                    }
                 }
             }
         }
@@ -314,34 +323,37 @@ impl Matcher {
         let mut best = None;
         let mut ambiguous = false;
         for (field, text) in fields {
-            if text.is_empty() {
+            if text.is_empty() || !self.has_pattern_claims[field as usize] {
                 continue;
             }
-            for found in automaton.find_overlapping_iter(text) {
-                if !Self::ascii_word_boundary(text, found.start(), found.end()) {
-                    continue;
-                }
-                for claim in &self.claims[found.pattern().as_usize()] {
-                    if claim.field != field || self.is_excluded(claim.target, airing.title) {
+            let alt = if field == Field::Title { unwrapped_title } else { None };
+            for candidate in [Some(text), alt].into_iter().flatten() {
+                for found in automaton.find_overlapping_iter(candidate) {
+                    if !Self::ascii_word_boundary(candidate, found.start(), found.end()) {
                         continue;
                     }
-                    let strength: u8 = match claim.mode {
-                        Mode::Exact => continue,
-                        Mode::Prefix if found.start() != 0 => continue,
-                        Mode::Prefix => 2,
-                        Mode::Contains => 1,
-                    };
-                    let score = (strength, claim.length);
-                    match best {
-                        None => best = Some((score, claim.target)),
-                        Some((old, _)) if score > old => {
-                            best = Some((score, claim.target));
-                            ambiguous = false;
+                    for claim in &self.claims[found.pattern().as_usize()] {
+                        if claim.field != field || self.is_excluded(claim.target, airing.title) {
+                            continue;
                         }
-                        Some((old, target)) if score == old && target != claim.target => {
-                            ambiguous = true
+                        let strength: u8 = match claim.mode {
+                            Mode::Exact => continue,
+                            Mode::Prefix if found.start() != 0 => continue,
+                            Mode::Prefix => 2,
+                            Mode::Contains => 1,
+                        };
+                        let score = (strength, claim.length);
+                        match best {
+                            None => best = Some((score, claim.target)),
+                            Some((old, _)) if score > old => {
+                                best = Some((score, claim.target));
+                                ambiguous = false;
+                            }
+                            Some((old, target)) if score == old && target != claim.target => {
+                                ambiguous = true
+                            }
+                            _ => {}
                         }
-                        _ => {}
                     }
                 }
             }

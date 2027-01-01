@@ -6,8 +6,9 @@ import TVEngineKit
 
 @MainActor
 final class MediaAdapter {
-    enum Event: String { case preview, output, recovering, delayedStartup, captionCacheLimit, failure, released, tick }
+    enum Event: String { case preview, output, recovering, preparingSpeechModel, delayedStartup, captionStartup, sourceStarted, captionCacheLimit, failure, released, tick }
     var onPresentation: ((UInt64, PlaybackSession.Activity) -> Void)?
+    var onSpeechModelNotice: ((String) -> Void)?
 
     let player = AVPlayer()
     let captions = SourceCaptions()
@@ -20,6 +21,9 @@ final class MediaAdapter {
     init() {
         player.appliesMediaSelectionCriteriaAutomatically = false
         TVEFlightRecorder.shared.record("APP", "launch pid=\(ProcessInfo.processInfo.processIdentifier)")
+        captions.onRuntimeNotice = { [weak self] key in
+            self?.onSpeechModelNotice?(key)
+        }
         interruptionObserver = NotificationCenter.default.addObserver(
             forName: AVAudioSession.interruptionNotification,
             object: nil,
@@ -52,7 +56,7 @@ final class MediaAdapter {
             pendingFailure = nil
             onEvent?(pending.id, pending.event, pending.code)
         }
-        player.isMuted = ProcessInfo.processInfo.arguments.contains("--qa-mute-output") || !active
+        player.isMuted = !active
     }
 
     private func report(_ id: UInt64, _ event: Event, code: String? = nil) {
@@ -106,33 +110,180 @@ final class MediaAdapter {
 
     // Keep the controller across attempts so the SDK's retirement protections survive.
     lazy var enginePlayer = TVEnginePlayer()
+    /// UI mode: 0 = auto, 1 = stereo, 2 = left channel, 3 = right channel.
+    @Published private(set) var audioChannelMode: Int = 0
+
+    func setAudioChannelMode(_ mode: Int) {
+        let clamped = max(0, min(3, mode))
+        audioChannelMode = clamped
+        enginePlayer.audioChannelMode = clamped
+    }
+
+    func resetAudioChannelMode() {
+        guard audioChannelMode != 0 else { return }
+        audioChannelMode = 0
+        enginePlayer.audioChannelMode = 0
+    }
+    private static let speechModelGateTimeoutSeconds: UInt64 = 120
     private var engineActive = false
     private var lastStartedEngine: PlaybackEngine?
     private var engineCancellables = Set<AnyCancellable>()
+    private var modelGateTask: Task<Void, Never>?
+    private var modelGateTimeoutTask: Task<Void, Never>?
+    private var pendingGateStart: (id: UInt64, address: URL, agent: String)?
 
     private func startEngine(id: UInt64, address: URL, agent: String) {
         engineActive = true
+        resetAudioChannelMode()
         engineCancellables.removeAll()
-        let headers = agent.isEmpty ? [:] : ["User-Agent": agent]
+        modelGateTask?.cancel()
+        modelGateTask = nil
+        modelGateTimeoutTask?.cancel()
+        modelGateTimeoutTask = nil
+        pendingGateStart = nil
         captions.measuredRecognition = nil
         captions.translation.measuredSpeech = nil
         captions.translation.prerollReady = nil
+        captions.translation.prerollFailed = nil
         captions.prepareStandaloneStartup()
+        let autoTranslating = captions.wantsAutoTranslationStartup
+        let autoSubtitles = captions.wantsAutoSubtitlesStartup
+        if autoTranslating || autoSubtitles {
+            let readiness = captions.evaluateReadiness(translating: autoTranslating)
+            if readiness.state == .notReady {
+                TVEFlightRecorder.shared.record("CAPTION", "readiness_not_ready id=\(id) key=\(readiness.labelKey)")
+                captions.turnOff(restoreLive: false)
+                onSpeechModelNotice?(readiness.labelKey)
+                launchEngineNow(id: id, address: address, agent: agent)
+                return
+            }
+            if readiness.state == .checking,
+               readiness.lanAsrEndpoint != nil || readiness.lanTranslationEndpoint != nil {
+                pendingGateStart = (id, address, agent)
+                report(id, .preparingSpeechModel)
+                TVEFlightRecorder.shared.record("CAPTION", "readiness_lan_probe id=\(id)")
+                let asrUrl = readiness.lanAsrEndpoint
+                let trUrl = readiness.lanTranslationEndpoint
+                modelGateTask = Task { @MainActor [weak self] in
+                    var failedKey: String? = nil
+                    if let asrUrl {
+                        failedKey = await SourceCaptions.probeLanAsr(asrUrl)
+                    }
+                    if failedKey == nil, let trUrl, !(await SourceCaptions.probeLanTranslation(trUrl)) {
+                        failedKey = "caption.readiness.translation_unreachable"
+                    }
+                    guard !Task.isCancelled, let self,
+                          self.activeID == id, self.pendingGateStart?.id == id else { return }
+                    self.pendingGateStart = nil
+                    self.modelGateTask = nil
+                    if let failedKey {
+                        TVEFlightRecorder.shared.record("CAPTION", "readiness_lan_failed id=\(id) key=\(failedKey)")
+                        self.captions.turnOff(restoreLive: false)
+                        self.onSpeechModelNotice?(failedKey)
+                        self.launchEngineNow(id: id, address: address, agent: agent)
+                        return
+                    }
+                    self.continueAfterReadinessGate(id: id, address: address, agent: agent)
+                }
+                return
+            }
+        }
+        continueAfterReadinessGate(id: id, address: address, agent: agent)
+    }
+
+    private func continueAfterReadinessGate(id: UInt64, address: URL, agent: String) {
+        if captions.wantsSpeechPreroll && captions.translation.active { report(id, .captionStartup) }
+        if let pack = captions.activeCoreMlPackForGate,
+           !SpeechModelWarmupState.shared.isWarm(pack.rawValue) {
+            pendingGateStart = (id, address, agent)
+            report(id, .preparingSpeechModel)
+            TVEFlightRecorder.shared.record("SPEECH", "model_gate_wait id=\(id) pack=\(pack.rawValue)")
+            modelGateTimeoutTask = Task { @MainActor [weak self] in
+                do {
+                    try await Task.sleep(for: .seconds(Self.speechModelGateTimeoutSeconds))
+                } catch {
+                    return
+                }
+                guard !Task.isCancelled, let self,
+                      self.activeID == id, self.pendingGateStart?.id == id else { return }
+                self.modelGateTask?.cancel()
+                self.modelGateTask = nil
+                self.modelGateTimeoutTask = nil
+                self.pendingGateStart = nil
+                SpeechModelWarmupState.shared.markFailed(packId: pack.rawValue)
+                self.captions.turnOff(restoreLive: false)
+                self.captions.speechFailed = true
+                TVEFlightRecorder.shared.record("SPEECH", "model_gate_timeout id=\(id) pack=\(pack.rawValue)")
+                self.onSpeechModelNotice?("playback.speech_model_timeout")
+                self.launchEngineNow(id: id, address: address, agent: agent)
+            }
+            modelGateTask = Task { @MainActor [weak self] in
+                // A shared load can finish before its owner publishes the UI state.
+                let ok = await CoreMlAsrSessionCache.shared.warmup(pack)
+                guard !Task.isCancelled, let self,
+                      self.activeID == id, self.pendingGateStart?.id == id else { return }
+                self.modelGateTimeoutTask?.cancel()
+                self.modelGateTimeoutTask = nil
+                self.pendingGateStart = nil
+                self.modelGateTask = nil
+                TVEFlightRecorder.shared.record("SPEECH", "model_gate_done id=\(id) pack=\(pack.rawValue) ok=\(ok)")
+                if ok {
+                    self.captions.refreshTranslationStartupDeadline()
+                } else {
+                    self.captions.turnOff(restoreLive: false)
+                    self.captions.speechFailed = true
+                    self.onSpeechModelNotice?("playback.speech_model_failed")
+                }
+                self.launchEngineNow(id: id, address: address, agent: agent)
+            }
+            return
+        }
+        launchEngineNow(id: id, address: address, agent: agent)
+    }
+
+    func skipSpeechModelWait() -> Bool {
+        guard let pending = pendingGateStart, activeID == pending.id else { return false }
+        modelGateTask?.cancel()
+        modelGateTask = nil
+        modelGateTimeoutTask?.cancel()
+        modelGateTimeoutTask = nil
+        pendingGateStart = nil
+        captions.turnOff(restoreLive: false)
+        TVEFlightRecorder.shared.record("SPEECH", "model_gate_skipped id=\(pending.id)")
+        launchEngineNow(id: pending.id, address: pending.address, agent: pending.agent)
+        return true
+    }
+
+    private func launchEngineNow(id: UInt64, address: URL, agent: String) {
+        let headers = agent.isEmpty ? [:] : ["User-Agent": agent]
         if captions.wantsSpeechPreroll { captions.captureDelayStartupIfRequested() }
-        if captions.wantsSpeechPreroll && (!captions.translation.active || captions.automaticSpeechDelay) {
-            enginePlayer.translationCacheBytes = captions.translationCacheBytes
-            enginePlayer.liveAudioDelay = .translation(deadlineNs: captions.takeTranslationStartupDeadline())
+        enginePlayer.requiresCaptionStartup = captions.wantsSpeechPreroll && captions.translation.active
+        if enginePlayer.requiresCaptionStartup {
             captions.translation.prerollReady = { [weak self] in
                 guard let self, self.activeID == id, self.enginePlayer.state == .preparing else { return }
-                self.enginePlayer.releaseTranslationPreroll(stabilizing: false)
+                TVEFlightRecorder.shared.record("TRANSLATION", "startup_gate_ready")
+                self.enginePlayer.captionStartupReady()
             }
-            report(id, .delayedStartup)
-        } else if captions.wantsSpeechPreroll && captions.manualSpeechDelay > 0 {
-            enginePlayer.liveAudioDelay = .fixed(milliseconds: captions.manualSpeechDelay)
+            captions.translation.prerollFailed = { [weak self] phase in
+                guard let self, self.activeID == id else { return }
+                let session = self.enginePlayer.sessionGeneration
+                Task { @MainActor [weak self] in
+                    guard let self, self.activeID == id, self.enginePlayer.sessionGeneration == session,
+                          self.enginePlayer.state == .preparing else { return }
+                    // Release the same host so already buffered media and captions can play.
+                    TVEFlightRecorder.shared.record("TRANSLATION", "startup_gate_released stage=\(phase)")
+                    self.enginePlayer.captionStartupReady()
+                }
+            }
+        }
+        if captions.wantsSpeechPreroll {
+            enginePlayer.translationCacheBytes = captions.translationCacheBytes
+            enginePlayer.liveAudioDelay = .translation(deadlineNs: captions.takeTranslationStartupDeadline())
             report(id, .delayedStartup)
         } else {
             enginePlayer.liveAudioDelay = .off
         }
+        report(id, .sourceStarted)
         do {
             try enginePlayer.play(url: address, headers: headers)
         } catch {
@@ -155,7 +306,13 @@ final class MediaAdapter {
                 self.engineCancellables.removeAll()
                 self.task?.cancel()
                 self.task = nil
-                if self.enginePlayer.translationCacheLimitReached {
+                if lastTime == nil && self.enginePlayer.requiresCaptionStartup {
+                    let phase = self.captions.speechFailed
+                        ? "caption-start-recognition" : self.captions.translation.startupFailureCode
+                    let cause = self.enginePlayer.lastError ?? "unknown"
+                    TVEFlightRecorder.shared.record("TRANSLATION", "startup_failed stage=\(phase) cause=\(cause)")
+                    self.report(id, .failure, code: cause)
+                } else if self.enginePlayer.translationCacheLimitReached {
                     self.report(id, .captionCacheLimit, code: "caption-cache-limit")
                 } else {
                     let code = state == .failed ? self.enginePlayer.lastError : (self.enginePlayer.completedNormally ? "stream-complete" : "stream-ended")
@@ -256,7 +413,10 @@ final class MediaAdapter {
     }
 
     func start(id: UInt64, address: URL, engine: PlaybackEngine, sourceAgent: String? = nil) {
-        precondition(activeID == nil)
+        if let stale = activeID {
+            TVEFlightRecorder.shared.record("ADAPTER", "start_overlap stale=\(stale) next=\(id)")
+            release(id: stale)
+        }
         activeID = id
         if let prev = lastStartedEngine, prev != engine {
             TVEFlightRecorder.shared.triggerIncident("ENGINE_SWITCH", detail: "\(prev) -> \(engine) id=\(id)")
@@ -297,7 +457,7 @@ final class MediaAdapter {
                 return
             }
         }
-        player.isMuted = ProcessInfo.processInfo.arguments.contains("--qa-mute-output") || !sceneActive
+        player.isMuted = !sceneActive
         captions.attach(item, attempt: id)
         player.replaceCurrentItem(with: item)
         player.play()
@@ -344,7 +504,10 @@ final class MediaAdapter {
     }
 
     func rejectStart(id: UInt64, code: String) {
-        precondition(activeID == nil)
+        if let stale = activeID {
+            TVEFlightRecorder.shared.record("ADAPTER", "reject_overlap stale=\(stale) next=\(id)")
+            release(id: stale)
+        }
         activeID = id
         report(id, .failure, code: code)
     }
@@ -353,9 +516,15 @@ final class MediaAdapter {
         guard activeID == id else { return }
         TVEFlightRecorder.shared.record("ADAPTER", "release id=\(id) engine=\(engineActive ? "tvEngine" : "system")")
         captions.translation.prerollReady = nil
+        captions.translation.prerollFailed = nil
         captions.measuredRecognition = nil
         captions.detach(recovering: sceneActive)
         pendingFailure = nil
+        modelGateTask?.cancel()
+        modelGateTask = nil
+        modelGateTimeoutTask?.cancel()
+        modelGateTimeoutTask = nil
+        pendingGateStart = nil
         engineCancellables.removeAll()
         task?.cancel()
         task = nil

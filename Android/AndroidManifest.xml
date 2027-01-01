@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     package="local.beck.iptv"
-    android:versionCode="127" android:versionName="1.0.62">
+    android:versionCode="167" android:versionName="1.1.0">
     <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="35"
         tools:overrideLibrary="ai.onnxruntime"/>
     <uses-feature android:name="android.software.leanback" android:required="false"/>
@@ -10,10 +10,23 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE"/>
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.INSTALL_PACKAGE"/>
+            <data android:scheme="content" android:mimeType="application/vnd.android.package-archive"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="content" android:mimeType="application/vnd.android.package-archive"/>
+        </intent>
+    </queries>
     <application android:label="HulTV" android:allowBackup="false" android:largeHeap="true"
         android:icon="@mipmap/ic_launcher"
         android:banner="@drawable/tv_banner" android:usesCleartextTraffic="true"
         android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
+        <provider android:name="local.beck.iptv.UpdateApkProvider"
+            android:authorities="local.beck.iptv.update.apk" android:exported="false"
+            android:grantUriPermissions="true"/>
         <activity android:name=".LiveActivity" android:exported="true" android:screenOrientation="landscape"
             android:launchMode="singleTask"
             android:configChanges="orientation|keyboard|keyboardHidden|navigation|uiMode">

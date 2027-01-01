@@ -323,14 +323,16 @@ final class ChannelGuidePopup extends LinearLayout {
             live = original == data.current;
             Date start = new Date(item.optLong("start") * 1000L);
             time.setText(clock.format(start));
-            name.setText(item.optString("title"));
+            String titleText = item.optString("title", "").replaceAll("\\s+", " ").trim();
             name.setSingleLine(index != expanded);
             name.setMaxLines(index == expanded ? 2 : 1);
+            name.setText(titleText.isEmpty() ? "—" : titleText);
             badge.setVisibility(live || original == data.next ? VISIBLE : GONE);
             badge.setText(live ? R.string.live_now : R.string.next_up);
             detail.setVisibility(index == expanded ? VISIBLE : GONE);
             if (index == expanded) {
-                String desc = item.optString("description"), subtitle = item.optString("subtitle");
+                String desc = item.optString("description", "").trim();
+                String subtitle = item.optString("subtitle", "").replaceAll("\\s+", " ").trim();
                 String end = item.isNull("stop") ? ui.getString(R.string.end_time_unknown)
                         : clock.format(new Date(item.optLong("stop") * 1000L));
                 detail.setText(clock.format(start) + " – " + end + (subtitle.isEmpty() ? "" : "  ·  " + subtitle)

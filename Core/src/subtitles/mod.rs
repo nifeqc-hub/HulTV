@@ -4,6 +4,7 @@ pub(crate) mod hls;
 mod ocr;
 mod source;
 mod speech;
+mod startup;
 pub(crate) mod text;
 mod time;
 mod translation;
@@ -28,6 +29,10 @@ const MIN_DISPLAY_WINDOW_US: i64 = 250_000;
 // A reading interval, not preroll. Never move the first frame or the next onset.
 const SHORT_REPLY_US: i64 = 750_000;
 const RENDER_TICK_US: i64 = 33_000;
+// Reveal ready timed preview speech/translation cues slightly before acoustic
+// onset to offset wakeup jitter, UI frame latency, and eye-reading lead.
+// Clamped so it never cuts into a preceding cue's display deadline.
+const SPEECH_PRESENTATION_LEAD_US: i64 = 200_000;
 // When live preview lead is shorter than ASR + translation latency, keep a
 // late-arriving final cue readable until the next sentence takes over.
 const MAX_EAGER_LATE_PAST_END_US: i64 = 2_500_000;
@@ -110,6 +115,7 @@ enum Event {
         preroll: bool,
         #[serde(default)]
         calibrating: bool,
+        startup_probe: Option<startup::Probe>,
     },
     Cue(Cue),
     Translate(translation::Config),
@@ -298,6 +304,8 @@ pub(crate) struct Timeline {
     companion_ocr: ocr::Stabilizer,
     recent_spoken: std::collections::VecDeque<String>,
     translation: translation::Overlay,
+    startup_progress: startup::Progress,
+    last_startup_probe: Option<(i64, startup::Probe)>,
     retired: Option<Cue>,
     visible: Option<Arc<Frame>>,
     version: u64,
@@ -338,6 +346,7 @@ impl Timeline {
                 ..
             }
         );
+        let mut startup_phase = None;
         let status = match event {
             Event::Bind { continuous } => {
                 if binding.generation <= self.generation {
@@ -352,6 +361,8 @@ impl Timeline {
                     self.companion_ocr = ocr::Stabilizer::default();
                     self.recent_spoken.clear();
                     self.translation = translation::Overlay::default();
+                    self.startup_progress = startup::Progress::default();
+                    self.last_startup_probe = None;
                     self.reader = None;
                     self.clock_sequence = None;
                     self.source_sequence = None;
@@ -370,6 +381,8 @@ impl Timeline {
             }
             Event::Translate(config) => {
                 self.translation.configure(config)?;
+                self.startup_progress = startup::Progress::default();
+                self.last_startup_probe = None;
                 if self.translation.eager() {
                     for slot in &self.slots {
                         if let Some(frame) = &slot.frame
@@ -411,6 +424,22 @@ impl Timeline {
                 }
                 if preroll_ready {
                     output["translation_preroll_ready"] = json!(true);
+                }
+                if !self.running && self.translation.startup_ready(&self.slots) {
+                    output["caption_start_ready"] = json!(true);
+                }
+                if !self.running
+                    && self.translation.eager()
+                    && let Some((origin, probe)) = self.last_startup_probe
+                {
+                    let mut preview = self.startup_progress.clone();
+                    let phase = preview.assess(origin, probe, &self.slots, |frame| {
+                        self.translation.startup_frame_state(frame)
+                    });
+                    if phase == startup::Phase::Ready {
+                        output["caption_start_phase"] = json!(phase.code());
+                        self.translation.tag(&mut output);
+                    }
                 }
                 self.translation
                     .offer_eager(&self.slots, self.position, &mut output);
@@ -509,6 +538,7 @@ impl Timeline {
                 running,
                 preroll,
                 calibrating: _,
+                startup_probe,
             } => {
                 if self.clock_sequence.is_some_and(|s| sequence <= s) {
                     return Err("staleClock");
@@ -516,6 +546,16 @@ impl Timeline {
                 self.clock_sequence = Some(sequence);
                 if preroll && !running {
                     self.running = false;
+                    if let (Some(origin), Some(probe)) = (position_us, startup_probe)
+                        && self.translation.eager()
+                    {
+                        self.last_startup_probe = Some((origin, probe));
+                        let elapsed_ms = probe.elapsed_ms;
+                        let phase = self.startup_progress.assess(origin, probe, &self.slots, |frame| {
+                            self.translation.startup_frame_state(frame)
+                        });
+                        startup_phase = Some((phase, phase.overdue(elapsed_ms)));
+                    }
                     "priming"
                 } else if position_us
                     .zip(self.position)
@@ -527,6 +567,9 @@ impl Timeline {
                 } else {
                     self.position = position_us.or(self.position);
                     self.running = running && position_us.is_some();
+                    if self.running {
+                        self.last_startup_probe = None;
+                    }
                     "clock"
                 }
             }
@@ -563,6 +606,21 @@ impl Timeline {
                         && let Some(frame) = &self.slots[i].frame
                     {
                         self.translation.enqueue_final(frame);
+                        if !self.running
+                            && self.translation.eager()
+                            && let Some((origin, probe)) = self.last_startup_probe
+                        {
+                            let mut preview = self.startup_progress.clone();
+                            let phase = preview.assess(
+                                origin,
+                                probe,
+                                &self.slots,
+                                |candidate| self.translation.startup_frame_state(candidate),
+                            );
+                            if phase == startup::Phase::Ready {
+                                startup_phase = Some((phase, false));
+                            }
+                        }
                     }
                     status
                 }
@@ -601,6 +659,15 @@ impl Timeline {
             "expired": self.expired, "unreadable": self.unreadable, "evicted":self.evicted
         });
         drops.attach(&mut output);
+        if let Some((phase, overdue)) = startup_phase {
+            output["caption_start_phase"] = json!(phase.code());
+            if overdue {
+                output["caption_start_timed_out"] = json!(true);
+            }
+        }
+        if !self.running && self.translation.startup_ready(&self.slots) {
+            output["caption_start_ready"] = json!(true);
+        }
         if let Some(frame) = &self.visible
             && frame.stage != Stage::Track
             && let Some(slot) = self.slots.iter().find(|s| s.latest.id == frame.id)
@@ -616,7 +683,12 @@ impl Timeline {
             && let Some(frame) = &self.visible
             && (frame.stage != Stage::Track || self.translation.enabled())
         {
-            output["caption_presentation_us"] = json!(frame.start_us);
+            let presentation_us = self
+                .slots
+                .iter()
+                .position(|s| s.latest.id == frame.id)
+                .map_or(frame.start_us, |i| self.reveal_us(i));
+            output["caption_presentation_us"] = json!(presentation_us);
         }
         if !self.running && self.translation.enabled() {
             output["rows"] = json!([]);
@@ -895,6 +967,31 @@ impl Timeline {
         Ok(status)
     }
 
+    fn reveal_us(&self, index: usize) -> i64 {
+        let slot = &self.slots[index];
+        let start = slot.latest.start_us;
+        if !slot.latest.readable_preview
+            || slot.latest.stage != Stage::Final
+            || slot.latest.start_by().is_none()
+        {
+            return start;
+        }
+        let early = start.saturating_sub(SPEECH_PRESENTATION_LEAD_US).max(0);
+        let prev_end = if index > 0 {
+            Some(self.slots[index - 1].latest.deadline())
+        } else if let Some(v) = &self.visible
+            && v.id != slot.latest.id
+        {
+            Some(v.end_us)
+        } else {
+            self.retired.as_ref().map(Cue::deadline)
+        };
+        match prev_end {
+            Some(end) => early.max(end.min(start)),
+            None => early,
+        }
+    }
+
     fn advance(&mut self, drops: &mut speech::Drops, fresh_clock: bool) -> Option<i64> {
         let now = self.position?;
         let mut visible_until = None;
@@ -906,11 +1003,11 @@ impl Timeline {
                 shown.is_some_and(|f| f.id == frame.id) || self.translation.can_present(frame)
             })
         };
-        let successor = self
-            .slots
-            .iter()
-            .find(|s| s.latest.start_us > now && ready(s))
-            .map(|s| s.latest.start_us);
+        let successor = (0..self.slots.len())
+            .find_map(|i| {
+                let reveal = self.reveal_us(i);
+                (reveal > now && ready(&self.slots[i])).then_some(reveal)
+            });
         let unreadable = &mut self.unreadable;
         let expired = &mut self.expired;
         self.slots.retain(|s| {
@@ -951,15 +1048,14 @@ impl Timeline {
         };
         // Only a publishable successor can cut short the reading interval.
         // Unstable tails have their own disposal deadline, never a display start.
-        let published = self
-            .slots
-            .iter()
-            .rposition(|s| s.latest.start_us <= now && publishable(s));
+        let published = (0..self.slots.len())
+            .rposition(|i| self.reveal_us(i) <= now && publishable(&self.slots[i]));
         let current = published
             .filter(|&i| self.slots[i].latest.deadline() > now)
             .or_else(|| {
-                self.slots.iter().rposition(|s| {
-                    s.latest.start_us <= now && (publishable(s) || s.latest.deadline() <= now)
+                (0..self.slots.len()).rposition(|i| {
+                    let s = &self.slots[i];
+                    self.reveal_us(i) <= now && (publishable(s) || s.latest.deadline() <= now)
                 })
             });
         let mut visible = None;
@@ -1013,13 +1109,13 @@ impl Timeline {
         } {
             self.version += 1;
         }
-        let wake = self
-            .slots
-            .iter()
-            .filter(|s| visible.is_none() || s.frame.is_some())
-            .map(|s| {
-                if s.frame.is_some() && s.latest.start_us > now {
-                    s.latest.start_us
+        let wake = (0..self.slots.len())
+            .filter(|&i| visible.is_none() || self.slots[i].frame.is_some())
+            .map(|i| {
+                let s = &self.slots[i];
+                let reveal = self.reveal_us(i);
+                if s.frame.is_some() && reveal > now {
+                    reveal
                 } else {
                     s.latest.deadline()
                 }

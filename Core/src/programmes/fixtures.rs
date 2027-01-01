@@ -11,6 +11,7 @@ struct FixtureData {
     split_check_separators: Vec<String>,
     bare_fixture_separators: Vec<String>,
     guide_tail_separators: Vec<String>,
+    title_wrappers: Vec<String>,
     excluded_listing_words: Vec<String>,
     excluded_programme_words: Vec<String>,
     platform_brands: HashMap<String, String>,
@@ -227,7 +228,7 @@ impl Hints {
 
 // Positive user terms only. Full opponents protect short names embedded in
 // another club's name. League evidence comes from the listing itself.
-fn matches(text: &str, platform: &str, terms: &[String]) -> bool {
+pub(crate) fn matches(text: &str, platform: &str, terms: &[String]) -> bool {
     let s = fold(text);
     let body = clock(&s).map_or(s.as_str(), |(_, b)| b.trim());
     // A multi-word opponent is not necessarily prefixed by a competition.
@@ -266,7 +267,10 @@ pub(super) fn selected(p: &Programme, terms: &[String]) -> bool {
     if terms.is_empty() {
         return false;
     }
-    if matches(&p.title, "", terms) || matches(&p.subtitle, "", terms) {
+    if matches(&p.title, "", terms) || matches(&p.subtitle, "", terms)
+        || ([p.title.as_ref(), p.subtitle.as_ref()].into_iter().any(bare_fixture)
+            && matches(&p.search_tags, "", terms))
+    {
         return true;
     }
     // A long-form league title can satisfy its user-entered short alias only
@@ -283,10 +287,25 @@ pub(super) fn selected(p: &Programme, terms: &[String]) -> bool {
 }
 
 pub(super) fn names(text: &str) -> Vec<String> {
-    text.split(|c: char| DATA.term_separators.contains(&c))
-        .map(fold)
-        .filter(|s| !s.is_empty())
-        .collect()
+    static ALIASES: LazyLock<Vec<Vec<String>>> = LazyLock::new(|| {
+        let groups: Vec<Vec<String>> = serde_json::from_str(include_str!("../../data/fixture_team_aliases.json"))
+            .expect("embedded fixture team aliases");
+        groups.into_iter().map(|group| group.iter().map(|name| fold(name)).collect()).collect()
+    });
+    let mut terms = Vec::new();
+    for term in text.split(|c: char| DATA.term_separators.contains(&c)).map(fold) {
+        if term.is_empty() {
+            continue;
+        }
+        if let Some(aliases) = ALIASES.iter().find(|group| group.contains(&term)) {
+            terms.extend(aliases.iter().cloned());
+        } else {
+            terms.push(term);
+        }
+    }
+    terms.sort_unstable();
+    terms.dedup();
+    terms
 }
 
 pub(super) fn bare_fixture(text: &str) -> bool {
@@ -307,6 +326,19 @@ pub(crate) fn is_sports_label(text: &str) -> bool {
 
 pub(crate) fn is_generic_episode_subtitle(subtitle: &str) -> bool {
     DATA.generic_episode_subtitles.iter().any(|s| s == subtitle)
+}
+
+pub(crate) fn strip_title_wrapper(title: &str) -> Option<&str> {
+    let clean = title
+        .strip_prefix('\u{300a}')
+        .and_then(|s| s.strip_suffix('\u{300b}'))
+        .or_else(|| {
+            DATA.title_wrappers
+                .iter()
+                .find_map(|prefix| title.strip_prefix(prefix.as_str()))
+        })?;
+    let trimmed = clean.trim();
+    (!trimmed.is_empty() && trimmed != title).then_some(trimmed)
 }
 
 pub(super) fn live_channels<'a>(channels: &'a [Channel], input: &str) -> Vec<&'a str> {

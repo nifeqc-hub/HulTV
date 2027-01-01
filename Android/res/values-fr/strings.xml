@@ -327,6 +327,7 @@
     <string name="caption_yellow">Jaune pâle</string>
     <string name="caption_blue">Bleu clair</string>
     <string name="caption_green">Vert clair</string>
+    <string name="caption_background_enabled">Arrière-plan des sous-titres</string>
     <string name="caption_background">Couleur du fond</string>
     <string name="caption_black">Noir</string>
     <string name="speech_local">Reconnaissance locale</string>
@@ -435,6 +436,8 @@
     <string name="playback_fail_data">Données du flux invalides ou incomplètes</string>
     <string name="playback_fail_player">Erreur du lecteur</string>
     <string name="playback_fail_output">Sortie vidéo indisponible</string>
+    <string name="playback_fail_stream_progress">Impossible de lancer la lecture. Les données audio ou vidéo sont arrivées trop lentement.</string>
+    <string name="playback_fail_caption_progress">Impossible de lancer la lecture. Les sous-titres traduits ne suivaient pas le rythme du direct.</string>
     <string name="playback_fail_startup">Délai d’attente de la première image dépassé</string>
     <string name="playback_fail_stall">La lecture s’est bloquée</string>
     <string name="playback_fail_reconnect">Lecture interrompue malgré la reconnexion</string>
@@ -729,8 +732,19 @@
     <string name="update_downloading">Téléchargement... %1$d%%</string>
     <string name="update_patching">Application du patch delta...</string>
     <string name="update_verifying">Vérification de la somme et de la signature...</string>
-    <string name="update_installing">Lancement de l’installateur système...</string>
+    <string name="update_error_install">Impossible d’ouvrir l’installateur système. Réessayez.</string>
     <string name="update_permission_required">Autorisez l’installation d’applications inconnues puis réessayez.</string>
+    <string name="update_save_apk">Enregistrer l’APK</string>
+    <string name="update_try_other_installer">Essayer un autre installateur</string>
+    <string name="update_installer_resume">Rouvrez HulTV et relancez l’installation.</string>
+    <string name="update_installer_opened">Si aucune confirmation système ne s’affiche, essayez un autre installateur ou enregistrez l’APK.</string>
+    <string name="update_installer_waiting">En attente de l’installateur système…</string>
+    <string name="update_installer_completed">Installation système terminée.</string>
+    <string name="update_installer_blocked">Les règles de l’appareil bloquent l’installation. Vérifiez ses paramètres.</string>
+    <string name="update_manual_download">Aucun sélecteur de fichiers disponible. Téléchargez l’APK HulTV correspondant depuis la source d’origine sur un autre appareil.</string>
+    <string name="update_apk_saved">APK enregistré. Ouvrez-le dans le gestionnaire de fichiers pour l’installer.</string>
+    <string name="update_apk_saved_location">APK enregistré. Ouvrez-le dans le gestionnaire de fichiers. %1$s</string>
+    <string name="update_apk_save_failed">Impossible d’enregistrer l’APK. Téléchargez le paquet correspondant depuis la source d’origine.</string>
     <string name="update_error_url">Saisissez une URL http:// (LAN) ou https:// valide.</string>
     <string name="update_error_network">Échec de la mise à jour : %1$s</string>
     <string name="update_error_signature">Échec de vérification de la signature. Mise à jour annulée.</string>
@@ -747,4 +761,10 @@
     <string name="about_privacy_title">Politique de confidentialité</string>
     <string name="speech_section_semantic">Modèles de frontière sémantique (Optionnel)</string>
     <string name="speech_semantic_hint">Vérification locale optionnelle des propositions (règles seules si désactivé) · RAM &gt;= %1$d Go</string>
+    <string name="audio_channel">Canal audio</string>
+    <string name="audio_channel_stereo">Stéréo</string>
+    <string name="audio_channel_left">Canal gauche</string>
+    <string name="audio_channel_right">Canal droit</string>
+    <string name="audio_channel_switch">Changement de canal audio</string>
+    <string name="audio_channel_switch_hint">Manuel permet de basculer entre stéréo ou canal gauche/droit dans les commandes de lecture</string>
 </resources>

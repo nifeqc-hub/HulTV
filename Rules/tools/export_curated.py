@@ -54,6 +54,8 @@ def curated_document():
         }
         if row.get("event", False):
             entry["kind"] = "event"
+        if row.get("language"):
+            entry["language"] = row["language"]
         if match:
             entry["match"] = match
         descriptions = metadata.get(row["id"], {}).get("descriptions")
@@ -69,9 +71,9 @@ def curated_document():
         "name": "HulTV 精选节目",
         "categories": [
             (
-                {"id": slugs[label], "path": [label], "sports": True}
+                {"id": slugs[label], "path": [part.strip() for part in label.split(" → ")], "sports": True}
                 if label == "体育"
-                else {"id": slugs[label], "path": [label]}
+                else {"id": slugs[label], "path": [part.strip() for part in label.split(" → ")]}
             )
             for label in labels
         ],

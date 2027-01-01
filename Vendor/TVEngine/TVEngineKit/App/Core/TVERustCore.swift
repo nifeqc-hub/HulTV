@@ -650,92 +650,92 @@ fileprivate struct FfiConverterData: FfiConverterRustBuffer {
 
 
 public protocol ContractScopeProtocol: AnyObject, Sendable {
-    
+
     func acceptMediaPacket(key: ScopeKey, token: UInt64, nowNs: UInt64) throws 
-    
+
     func ackMediaEffect(receipt: MediaEffectReceipt) throws  -> MediaStartupAck
-    
+
     func ackMediaStartup(receipt: MediaStartupReceipt) throws  -> MediaStartupAck
-    
+
     func activateMedia(authorization: MediaAuthorization, nowNs: UInt64) throws 
-    
+
     func advance(event: ContractEvent, nowNs: UInt64) throws  -> AdvanceResult
-    
+
     func advanceMedia(event: MediaControlEvent, nowNs: UInt64) throws  -> MediaAdvance
-    
+
     func authorizeMediaRedirect(requestId: UInt64, url: String, redirects: UInt32, nowNs: UInt64) throws 
-    
+
     func beginMediaSource(masterUrl: String, nowNs: UInt64) throws  -> MediaAdvance
-    
+
     func bindMediaRenderer(binding: MediaRendererBinding, nowNs: UInt64) throws  -> MediaRenderMapping
-    
+
     func claimMediaEffect(command: MediaEffectCommand, fact: MediaPlatformFact, nowNs: UInt64) throws  -> MediaAdvance
-    
+
     func claimMediaStartup(command: MediaStartupCommand, nowNs: UInt64) throws  -> MediaStartupCommand
-    
+
     func completeMediaFetch(buffer: UInt64, completion: HttpCompletion, nowNs: UInt64) throws  -> MediaAdvance
-    
+
     func finishContinuousHeaderDrain(returned: ContinuousHeaderDrain, nowNs: UInt64) throws 
-    
+
     /**
      * Total physical slot capacity of this operation, not a second reservation.
      */
     func mediaIngressSupply(key: ScopeKey, revision: UInt64, videoSlots: UInt32, audioSlots: UInt32, nowNs: UInt64) throws 
-    
+
     func mediaMemberReturnsV1() throws  -> MediaMemberReturnsV1
-    
+
     func mediaMemberSnapshot() throws  -> MediaMemberSnapshot
-    
+
     func mediaNativeTerminal(terminal: NativeMediaTerminal) throws 
-    
+
     func mediaPacketReturned(key: ScopeKey, token: UInt64) throws 
-    
+
     func mediaRecoverySnapshot() throws  -> MediaRecoverySnapshot
-    
+
     func mediaRenderTiming(key: ScopeKey, token: UInt64, nowNs: UInt64) throws  -> MediaRenderTiming
-    
+
     func mediaSample(unitId: UInt64, ordinal: UInt32, nowNs: UInt64) throws  -> ParsedSample
-    
+
     func mediaSnapshot() throws  -> MediaSnapshot
-    
+
     func openMediaBody(response: MediaBodyResponse, nowNs: UInt64) throws  -> UInt64
-    
+
     func openMediaBodyWithContinuousDisposition(response: MediaBodyResponse, nowNs: UInt64) throws  -> MediaBodyDisposition
-    
+
     func parseMediaInitialization(buffer: UInt64, completion: HttpCompletion, nowNs: UInt64) throws  -> MediaInitialization
-    
+
     func parseMediaMaster(buffer: UInt64, completion: HttpCompletion, nowNs: UInt64) throws  -> SelectedPlaylists
-    
+
     func parseMediaPlaylist(buffer: UInt64, completion: HttpCompletion, nowNs: UInt64) throws  -> MediaPlaylist
-    
+
     func parseMediaUnit(buffer: UInt64, completion: HttpCompletion, binding: UnitBinding, nowNs: UInt64) throws  -> MediaUnitSummary
-    
+
     func planMediaFetch(kind: FetchKind, url: String, rangeStart: UInt64?, rangeLength: UInt64?, nowNs: UInt64) throws  -> FetchRequest
-    
+
     func prepareMediaStartup(binding: MediaRendererBinding, nowNs: UInt64) throws  -> MediaStartupCommand?
-    
+
     func previewMediaAudio(binding: MediaRendererBinding, revision: UInt64, after: UInt64, clock: RationalTime, nowNs: UInt64) throws  -> [MediaAudioPreview]
-    
+
     func recordMediaOutput(fact: MediaOutputFact, nowNs: UInt64) throws 
-    
+
     /**
      * A delay holds the common playback clock. None opens a read-only calibration.
      */
     func requestMediaAudioDelay(delayMs: UInt32?, nowNs: UInt64) throws 
-    
+
     /**
      * Select the speech preroll before opening the source. This request never waits for ASR.
      */
     func requestMediaLivePreroll(nowNs: UInt64) throws 
-    
+
     func reserveMediaPacket(kind: TveRustMediaKind, nowNs: UInt64) throws  -> MediaPacket?
-    
+
     func resourceScopeHandle()  -> UInt64
-    
+
     func snapshot()  -> ScopeSnapshot
-    
+
     func stopMedia(error: CoreError?) throws 
-    
+
 }
 open class ContractScope: ContractScopeProtocol, @unchecked Sendable {
     fileprivate let handle: UInt64
@@ -802,7 +802,7 @@ public convenience init(key: ScopeKey, deadlineNs: UInt64, nowNs: UInt64, limits
         try! rustCall { uniffi_tve_owned_core_fn_free_contractscope(handle, $0) }
     }
 
-    
+
 public static func newMediaSession(authorization: MediaAuthorization, nowNs: UInt64, limits: ContractLimits, controlMajor: UInt32, resourceMajor: UInt32, requiredCaps: UInt64)throws  -> ContractScope  {
     return try  FfiConverterTypeContractScope_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
@@ -816,9 +816,9 @@ public static func newMediaSession(authorization: MediaAuthorization, nowNs: UIn
     )
 })
 }
-    
 
-    
+
+
 open func acceptMediaPacket(key: ScopeKey, token: UInt64, nowNs: UInt64)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
     uniffi_tve_owned_core_fn_method_contractscope_accept_media_packet(
@@ -829,7 +829,7 @@ open func acceptMediaPacket(key: ScopeKey, token: UInt64, nowNs: UInt64)throws  
     )
 }
 }
-    
+
 open func ackMediaEffect(receipt: MediaEffectReceipt)throws  -> MediaStartupAck  {
     return try  FfiConverterTypeMediaStartupAck_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
@@ -839,7 +839,7 @@ open func ackMediaEffect(receipt: MediaEffectReceipt)throws  -> MediaStartupAck 
     )
 })
 }
-    
+
 open func ackMediaStartup(receipt: MediaStartupReceipt)throws  -> MediaStartupAck  {
     return try  FfiConverterTypeMediaStartupAck_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
@@ -849,7 +849,7 @@ open func ackMediaStartup(receipt: MediaStartupReceipt)throws  -> MediaStartupAc
     )
 })
 }
-    
+
 open func activateMedia(authorization: MediaAuthorization, nowNs: UInt64)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
     uniffi_tve_owned_core_fn_method_contractscope_activate_media(
@@ -859,7 +859,7 @@ open func activateMedia(authorization: MediaAuthorization, nowNs: UInt64)throws 
     )
 }
 }
-    
+
 open func advance(event: ContractEvent, nowNs: UInt64)throws  -> AdvanceResult  {
     return try  FfiConverterTypeAdvanceResult_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
@@ -870,7 +870,7 @@ open func advance(event: ContractEvent, nowNs: UInt64)throws  -> AdvanceResult  
     )
 })
 }
-    
+
 open func advanceMedia(event: MediaControlEvent, nowNs: UInt64)throws  -> MediaAdvance  {
     return try  FfiConverterTypeMediaAdvance_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
@@ -881,7 +881,7 @@ open func advanceMedia(event: MediaControlEvent, nowNs: UInt64)throws  -> MediaA
     )
 })
 }
-    
+
 open func authorizeMediaRedirect(requestId: UInt64, url: String, redirects: UInt32, nowNs: UInt64)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
     uniffi_tve_owned_core_fn_method_contractscope_authorize_media_redirect(
@@ -893,7 +893,7 @@ open func authorizeMediaRedirect(requestId: UInt64, url: String, redirects: UInt
     )
 }
 }
-    
+
 open func beginMediaSource(masterUrl: String, nowNs: UInt64)throws  -> MediaAdvance  {
     return try  FfiConverterTypeMediaAdvance_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
@@ -904,7 +904,7 @@ open func beginMediaSource(masterUrl: String, nowNs: UInt64)throws  -> MediaAdva
     )
 })
 }
-    
+
 open func bindMediaRenderer(binding: MediaRendererBinding, nowNs: UInt64)throws  -> MediaRenderMapping  {
     return try  FfiConverterTypeMediaRenderMapping_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
@@ -915,7 +915,7 @@ open func bindMediaRenderer(binding: MediaRendererBinding, nowNs: UInt64)throws 
     )
 })
 }
-    
+
 open func claimMediaEffect(command: MediaEffectCommand, fact: MediaPlatformFact, nowNs: UInt64)throws  -> MediaAdvance  {
     return try  FfiConverterTypeMediaAdvance_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
@@ -927,7 +927,7 @@ open func claimMediaEffect(command: MediaEffectCommand, fact: MediaPlatformFact,
     )
 })
 }
-    
+
 open func claimMediaStartup(command: MediaStartupCommand, nowNs: UInt64)throws  -> MediaStartupCommand  {
     return try  FfiConverterTypeMediaStartupCommand_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
@@ -938,7 +938,7 @@ open func claimMediaStartup(command: MediaStartupCommand, nowNs: UInt64)throws  
     )
 })
 }
-    
+
 open func completeMediaFetch(buffer: UInt64, completion: HttpCompletion, nowNs: UInt64)throws  -> MediaAdvance  {
     return try  FfiConverterTypeMediaAdvance_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
@@ -950,7 +950,7 @@ open func completeMediaFetch(buffer: UInt64, completion: HttpCompletion, nowNs: 
     )
 })
 }
-    
+
 open func finishContinuousHeaderDrain(returned: ContinuousHeaderDrain, nowNs: UInt64)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
     uniffi_tve_owned_core_fn_method_contractscope_finish_continuous_header_drain(
@@ -960,7 +960,7 @@ open func finishContinuousHeaderDrain(returned: ContinuousHeaderDrain, nowNs: UI
     )
 }
 }
-    
+
     /**
      * Total physical slot capacity of this operation, not a second reservation.
      */
@@ -976,7 +976,7 @@ open func mediaIngressSupply(key: ScopeKey, revision: UInt64, videoSlots: UInt32
     )
 }
 }
-    
+
 open func mediaMemberReturnsV1()throws  -> MediaMemberReturnsV1  {
     return try  FfiConverterTypeMediaMemberReturnsV1_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
@@ -985,7 +985,7 @@ open func mediaMemberReturnsV1()throws  -> MediaMemberReturnsV1  {
     )
 })
 }
-    
+
 open func mediaMemberSnapshot()throws  -> MediaMemberSnapshot  {
     return try  FfiConverterTypeMediaMemberSnapshot_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
@@ -994,7 +994,7 @@ open func mediaMemberSnapshot()throws  -> MediaMemberSnapshot  {
     )
 })
 }
-    
+
 open func mediaNativeTerminal(terminal: NativeMediaTerminal)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
     uniffi_tve_owned_core_fn_method_contractscope_media_native_terminal(
@@ -1003,7 +1003,7 @@ open func mediaNativeTerminal(terminal: NativeMediaTerminal)throws   {try rustCa
     )
 }
 }
-    
+
 open func mediaPacketReturned(key: ScopeKey, token: UInt64)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
     uniffi_tve_owned_core_fn_method_contractscope_media_packet_returned(
@@ -1013,7 +1013,7 @@ open func mediaPacketReturned(key: ScopeKey, token: UInt64)throws   {try rustCal
     )
 }
 }
-    
+
 open func mediaRecoverySnapshot()throws  -> MediaRecoverySnapshot  {
     return try  FfiConverterTypeMediaRecoverySnapshot_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
@@ -1022,7 +1022,7 @@ open func mediaRecoverySnapshot()throws  -> MediaRecoverySnapshot  {
     )
 })
 }
-    
+
 open func mediaRenderTiming(key: ScopeKey, token: UInt64, nowNs: UInt64)throws  -> MediaRenderTiming  {
     return try  FfiConverterTypeMediaRenderTiming_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
@@ -1034,7 +1034,7 @@ open func mediaRenderTiming(key: ScopeKey, token: UInt64, nowNs: UInt64)throws  
     )
 })
 }
-    
+
 open func mediaSample(unitId: UInt64, ordinal: UInt32, nowNs: UInt64)throws  -> ParsedSample  {
     return try  FfiConverterTypeParsedSample_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
@@ -1046,7 +1046,7 @@ open func mediaSample(unitId: UInt64, ordinal: UInt32, nowNs: UInt64)throws  -> 
     )
 })
 }
-    
+
 open func mediaSnapshot()throws  -> MediaSnapshot  {
     return try  FfiConverterTypeMediaSnapshot_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
@@ -1055,7 +1055,7 @@ open func mediaSnapshot()throws  -> MediaSnapshot  {
     )
 })
 }
-    
+
 open func openMediaBody(response: MediaBodyResponse, nowNs: UInt64)throws  -> UInt64  {
     return try  FfiConverterUInt64.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
@@ -1066,7 +1066,7 @@ open func openMediaBody(response: MediaBodyResponse, nowNs: UInt64)throws  -> UI
     )
 })
 }
-    
+
 open func openMediaBodyWithContinuousDisposition(response: MediaBodyResponse, nowNs: UInt64)throws  -> MediaBodyDisposition  {
     return try  FfiConverterTypeMediaBodyDisposition_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
@@ -1077,7 +1077,7 @@ open func openMediaBodyWithContinuousDisposition(response: MediaBodyResponse, no
     )
 })
 }
-    
+
 open func parseMediaInitialization(buffer: UInt64, completion: HttpCompletion, nowNs: UInt64)throws  -> MediaInitialization  {
     return try  FfiConverterTypeMediaInitialization_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
@@ -1089,7 +1089,7 @@ open func parseMediaInitialization(buffer: UInt64, completion: HttpCompletion, n
     )
 })
 }
-    
+
 open func parseMediaMaster(buffer: UInt64, completion: HttpCompletion, nowNs: UInt64)throws  -> SelectedPlaylists  {
     return try  FfiConverterTypeSelectedPlaylists_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
@@ -1101,7 +1101,7 @@ open func parseMediaMaster(buffer: UInt64, completion: HttpCompletion, nowNs: UI
     )
 })
 }
-    
+
 open func parseMediaPlaylist(buffer: UInt64, completion: HttpCompletion, nowNs: UInt64)throws  -> MediaPlaylist  {
     return try  FfiConverterTypeMediaPlaylist_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
@@ -1113,7 +1113,7 @@ open func parseMediaPlaylist(buffer: UInt64, completion: HttpCompletion, nowNs: 
     )
 })
 }
-    
+
 open func parseMediaUnit(buffer: UInt64, completion: HttpCompletion, binding: UnitBinding, nowNs: UInt64)throws  -> MediaUnitSummary  {
     return try  FfiConverterTypeMediaUnitSummary_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
@@ -1126,7 +1126,7 @@ open func parseMediaUnit(buffer: UInt64, completion: HttpCompletion, binding: Un
     )
 })
 }
-    
+
 open func planMediaFetch(kind: FetchKind, url: String, rangeStart: UInt64?, rangeLength: UInt64?, nowNs: UInt64)throws  -> FetchRequest  {
     return try  FfiConverterTypeFetchRequest_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
@@ -1140,7 +1140,7 @@ open func planMediaFetch(kind: FetchKind, url: String, rangeStart: UInt64?, rang
     )
 })
 }
-    
+
 open func prepareMediaStartup(binding: MediaRendererBinding, nowNs: UInt64)throws  -> MediaStartupCommand?  {
     return try  FfiConverterOptionTypeMediaStartupCommand.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
@@ -1151,7 +1151,7 @@ open func prepareMediaStartup(binding: MediaRendererBinding, nowNs: UInt64)throw
     )
 })
 }
-    
+
 open func previewMediaAudio(binding: MediaRendererBinding, revision: UInt64, after: UInt64, clock: RationalTime, nowNs: UInt64)throws  -> [MediaAudioPreview]  {
     return try  FfiConverterSequenceTypeMediaAudioPreview.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
@@ -1165,7 +1165,7 @@ open func previewMediaAudio(binding: MediaRendererBinding, revision: UInt64, aft
     )
 })
 }
-    
+
 open func recordMediaOutput(fact: MediaOutputFact, nowNs: UInt64)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
     uniffi_tve_owned_core_fn_method_contractscope_record_media_output(
@@ -1175,7 +1175,7 @@ open func recordMediaOutput(fact: MediaOutputFact, nowNs: UInt64)throws   {try r
     )
 }
 }
-    
+
     /**
      * A delay holds the common playback clock. None opens a read-only calibration.
      */
@@ -1188,7 +1188,7 @@ open func requestMediaAudioDelay(delayMs: UInt32?, nowNs: UInt64)throws   {try r
     )
 }
 }
-    
+
     /**
      * Select the speech preroll before opening the source. This request never waits for ASR.
      */
@@ -1200,7 +1200,7 @@ open func requestMediaLivePreroll(nowNs: UInt64)throws   {try rustCallWithError(
     )
 }
 }
-    
+
 open func reserveMediaPacket(kind: TveRustMediaKind, nowNs: UInt64)throws  -> MediaPacket?  {
     return try  FfiConverterOptionTypeMediaPacket.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
@@ -1211,7 +1211,7 @@ open func reserveMediaPacket(kind: TveRustMediaKind, nowNs: UInt64)throws  -> Me
     )
 })
 }
-    
+
 open func resourceScopeHandle() -> UInt64  {
     return try!  FfiConverterUInt64.lift(try! rustCall() {
         uniffiCallStatus in
@@ -1220,7 +1220,7 @@ open func resourceScopeHandle() -> UInt64  {
     )
 })
 }
-    
+
 open func snapshot() -> ScopeSnapshot  {
     return try!  FfiConverterTypeScopeSnapshot_lift(try! rustCall() {
         uniffiCallStatus in
@@ -1229,7 +1229,7 @@ open func snapshot() -> ScopeSnapshot  {
     )
 })
 }
-    
+
 open func stopMedia(error: CoreError?)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
     uniffi_tve_owned_core_fn_method_contractscope_stop_media(
@@ -1238,9 +1238,9 @@ open func stopMedia(error: CoreError?)throws   {try rustCallWithError(FfiConvert
     )
 }
 }
-    
 
-    
+
+
 }
 
 
@@ -1304,9 +1304,9 @@ public struct AbiInfo: Equatable, Hashable {
         self.candidateId = candidateId
     }
 
-    
 
-    
+
+
 }
 
 #if compiler(>=6)
@@ -1364,9 +1364,9 @@ public struct AdvanceResult: Equatable, Hashable {
         self.commands = commands
     }
 
-    
 
-    
+
+
 }
 
 #if compiler(>=6)
@@ -1418,9 +1418,9 @@ public struct ClockInfo: Equatable, Hashable {
         self.nowNs = nowNs
     }
 
-    
 
-    
+
+
 }
 
 #if compiler(>=6)
@@ -1478,9 +1478,9 @@ public struct ContinuousHeaderDrain: Equatable, Hashable {
         self.completedNs = completedNs
     }
 
-    
 
-    
+
+
 }
 
 #if compiler(>=6)
@@ -1542,9 +1542,9 @@ public struct ContractLimits: Equatable, Hashable {
         self.maxCommands = maxCommands
     }
 
-    
 
-    
+
+
 }
 
 #if compiler(>=6)
@@ -1602,9 +1602,9 @@ public struct CoreProgrammeTime: Equatable, Hashable {
         self.time = time
     }
 
-    
 
-    
+
+
 }
 
 #if compiler(>=6)
@@ -1672,9 +1672,9 @@ public struct FetchRequest: Equatable, Hashable {
         self.maximumRedirects = maximumRedirects
     }
 
-    
 
-    
+
+
 }
 
 #if compiler(>=6)
@@ -1744,9 +1744,9 @@ public struct HostCommand: Equatable, Hashable {
         self.kind = kind
     }
 
-    
 
-    
+
+
 }
 
 #if compiler(>=6)
@@ -1816,9 +1816,9 @@ public struct HttpCompletion: Equatable, Hashable {
         self.failed = failed
     }
 
-    
 
-    
+
+
 }
 
 #if compiler(>=6)
@@ -1884,9 +1884,9 @@ public struct Id128: Equatable, Hashable {
         self.lo = lo
     }
 
-    
 
-    
+
+
 }
 
 #if compiler(>=6)
@@ -1964,9 +1964,9 @@ public struct LibrarySnapshot: Equatable, Hashable {
         self.freeblockCallbacks = freeblockCallbacks
     }
 
-    
 
-    
+
+
 }
 
 #if compiler(>=6)
@@ -2054,9 +2054,9 @@ public struct MediaAdvance: Equatable, Hashable {
         self.rejected = rejected
     }
 
-    
 
-    
+
+
 }
 
 #if compiler(>=6)
@@ -2127,9 +2127,9 @@ public struct MediaAudioPreview: Equatable, Hashable {
         self.payload = payload
     }
 
-    
 
-    
+
+
 }
 
 #if compiler(>=6)
@@ -2201,9 +2201,9 @@ public struct MediaAuthorization: Equatable, Hashable {
         self.historyStore = historyStore
     }
 
-    
 
-    
+
+
 }
 
 #if compiler(>=6)
@@ -2280,9 +2280,9 @@ public struct MediaBodyResponse: Equatable, Hashable {
         self.contentRange = contentRange
     }
 
-    
 
-    
+
+
 }
 
 #if compiler(>=6)
@@ -2354,9 +2354,9 @@ public struct MediaEffectCommand: Equatable, Hashable {
         self.programmeTarget = programmeTarget
     }
 
-    
 
-    
+
+
 }
 
 #if compiler(>=6)
@@ -2432,9 +2432,9 @@ public struct MediaEffectReceipt: Equatable, Hashable {
         self.nativeMonotonicNs = nativeMonotonicNs
     }
 
-    
 
-    
+
+
 }
 
 #if compiler(>=6)
@@ -2526,9 +2526,9 @@ public struct MediaInitialization: Equatable, Hashable {
         self.colorInfo = colorInfo
     }
 
-    
 
-    
+
+
 }
 
 #if compiler(>=6)
@@ -2619,9 +2619,9 @@ public struct MediaMemberReturnsV1: Equatable, Hashable {
         self.targets = targets
     }
 
-    
 
-    
+
+
 }
 
 #if compiler(>=6)
@@ -2699,9 +2699,9 @@ public struct MediaMemberSnapshot: Equatable, Hashable {
         self.lastOutputSequence = lastOutputSequence
     }
 
-    
 
-    
+
+
 }
 
 #if compiler(>=6)
@@ -2779,9 +2779,9 @@ public struct MediaOutputFact: Equatable, Hashable {
         self.actualDuration = actualDuration
     }
 
-    
 
-    
+
+
 }
 
 #if compiler(>=6)
@@ -2849,9 +2849,9 @@ public struct MediaPacket: Equatable, Hashable {
         self.lease = lease
     }
 
-    
 
-    
+
+
 }
 
 #if compiler(>=6)
@@ -2913,9 +2913,9 @@ public struct MediaPendingSample: Equatable, Hashable {
         self.duration = duration
     }
 
-    
 
-    
+
+
 }
 
 #if compiler(>=6)
@@ -2997,9 +2997,9 @@ public struct MediaPlatformFact: Equatable, Hashable {
         self.nativeMonotonicNs = nativeMonotonicNs
     }
 
-    
 
-    
+
+
 }
 
 #if compiler(>=6)
@@ -3101,9 +3101,9 @@ public struct MediaPlaylist: Equatable, Hashable {
         self.keyIv = keyIv
     }
 
-    
 
-    
+
+
 }
 
 #if compiler(>=6)
@@ -3213,9 +3213,9 @@ public struct MediaRecoverySnapshot: Equatable, Hashable {
         self.lastSourceError = lastSourceError
     }
 
-    
 
-    
+
+
 }
 
 #if compiler(>=6)
@@ -3303,9 +3303,9 @@ public struct MediaRenderMapping: Equatable, Hashable {
         self.originProgramme = originProgramme
     }
 
-    
 
-    
+
+
 }
 
 #if compiler(>=6)
@@ -3363,9 +3363,9 @@ public struct MediaRenderTiming: Equatable, Hashable {
         self.duration = duration
     }
 
-    
 
-    
+
+
 }
 
 #if compiler(>=6)
@@ -3430,9 +3430,9 @@ public struct MediaRendererBinding: Equatable, Hashable {
         self.scheduleRevision = scheduleRevision
     }
 
-    
 
-    
+
+
 }
 
 #if compiler(>=6)
@@ -3510,9 +3510,9 @@ public struct MediaSnapshot: Equatable, Hashable {
         self.firstError = firstError
     }
 
-    
 
-    
+
+
 }
 
 #if compiler(>=6)
@@ -3594,9 +3594,9 @@ public struct MediaStartupCommand: Equatable, Hashable {
         self.renderTarget = renderTarget
     }
 
-    
 
-    
+
+
 }
 
 #if compiler(>=6)
@@ -3666,9 +3666,9 @@ public struct MediaStartupReceipt: Equatable, Hashable {
         self.nativeMonotonicMicroseconds = nativeMonotonicMicroseconds
     }
 
-    
 
-    
+
+
 }
 
 #if compiler(>=6)
@@ -3752,9 +3752,9 @@ public struct MediaUnitMemberProgress: Equatable, Hashable {
         self.firstMissingOrdinal = firstMissingOrdinal
     }
 
-    
 
-    
+
+
 }
 
 #if compiler(>=6)
@@ -3847,9 +3847,9 @@ public struct MediaUnitMemberReturnV1: Equatable, Hashable {
         self.returnedMembers = returnedMembers
     }
 
-    
 
-    
+
+
 }
 
 #if compiler(>=6)
@@ -3923,9 +3923,9 @@ public struct MediaUnitSummary: Equatable, Hashable {
         self.indexAnchor = indexAnchor
     }
 
-    
 
-    
+
+
 }
 
 #if compiler(>=6)
@@ -3999,9 +3999,9 @@ public struct NativeMediaTerminal: Equatable, Hashable {
         self.retirementSucceeded = retirementSucceeded
     }
 
-    
 
-    
+
+
 }
 
 #if compiler(>=6)
@@ -4087,9 +4087,9 @@ public struct ParsedSample: Equatable, Hashable {
         self.digest = digest
     }
 
-    
 
-    
+
+
 }
 
 #if compiler(>=6)
@@ -4161,9 +4161,9 @@ public struct RationalTime: Equatable, Hashable {
         self.epoch = epoch
     }
 
-    
 
-    
+
+
 }
 
 #if compiler(>=6)
@@ -4227,9 +4227,9 @@ public struct SampleBinding: Equatable, Hashable {
         self.payloadLength = payloadLength
     }
 
-    
 
-    
+
+
 }
 
 #if compiler(>=6)
@@ -4303,9 +4303,9 @@ public struct ScheduleValues: Equatable, Hashable {
         self.rateDen = rateDen
     }
 
-    
 
-    
+
+
 }
 
 #if compiler(>=6)
@@ -4375,9 +4375,9 @@ public struct ScopeKey: Equatable, Hashable {
         self.clockDomain = clockDomain
     }
 
-    
 
-    
+
+
 }
 
 #if compiler(>=6)
@@ -4465,9 +4465,9 @@ public struct ScopeSnapshot: Equatable, Hashable {
         self.firstError = firstError
     }
 
-    
 
-    
+
+
 }
 
 #if compiler(>=6)
@@ -4549,9 +4549,9 @@ public struct SelectedPlaylists: Equatable, Hashable {
         self.audio = audio
     }
 
-    
 
-    
+
+
 }
 
 #if compiler(>=6)
@@ -4623,9 +4623,9 @@ public struct UnitBinding: Equatable, Hashable {
         self.byteCount = byteCount
     }
 
-    
 
-    
+
+
 }
 
 #if compiler(>=6)
@@ -4711,9 +4711,9 @@ public struct VideoColorInfo: Equatable, Hashable {
         self.dolbyVisionConfig = dolbyVisionConfig
     }
 
-    
 
-    
+
+
 }
 
 #if compiler(>=6)
@@ -4770,7 +4770,7 @@ public func FfiConverterTypeVideoColorInfo_lower(_ value: VideoColorInfo) -> Rus
 
 
 public enum AdvanceDisposition: Equatable, Hashable {
-    
+
     case applied
     case duplicateIgnored
     case lateCleanupOnly
@@ -4794,32 +4794,32 @@ public struct FfiConverterTypeAdvanceDisposition: FfiConverterRustBuffer {
     public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AdvanceDisposition {
         let variant: Int32 = try readInt(&buf)
         switch variant {
-        
+
         case 1: return .applied
-        
+
         case 2: return .duplicateIgnored
-        
+
         case 3: return .lateCleanupOnly
-        
+
         default: throw UniffiInternalError.unexpectedEnumCase
         }
     }
 
     public static func write(_ value: AdvanceDisposition, into buf: inout [UInt8]) {
         switch value {
-        
-        
+
+
         case .applied:
             writeInt(&buf, Int32(1))
-        
-        
+
+
         case .duplicateIgnored:
             writeInt(&buf, Int32(2))
-        
-        
+
+
         case .lateCleanupOnly:
             writeInt(&buf, Int32(3))
-        
+
         }
     }
 }
@@ -4843,7 +4843,7 @@ public func FfiConverterTypeAdvanceDisposition_lower(_ value: AdvanceDisposition
 
 
 public enum ContinuousHeaderReject: Equatable, Hashable {
-    
+
     case budget
     case ledgerFull
 
@@ -4866,26 +4866,26 @@ public struct FfiConverterTypeContinuousHeaderReject: FfiConverterRustBuffer {
     public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ContinuousHeaderReject {
         let variant: Int32 = try readInt(&buf)
         switch variant {
-        
+
         case 1: return .budget
-        
+
         case 2: return .ledgerFull
-        
+
         default: throw UniffiInternalError.unexpectedEnumCase
         }
     }
 
     public static func write(_ value: ContinuousHeaderReject, into buf: inout [UInt8]) {
         switch value {
-        
-        
+
+
         case .budget:
             writeInt(&buf, Int32(1))
-        
-        
+
+
         case .ledgerFull:
             writeInt(&buf, Int32(2))
-        
+
         }
     }
 }
@@ -4909,7 +4909,7 @@ public func FfiConverterTypeContinuousHeaderReject_lower(_ value: ContinuousHead
 
 
 public enum ContractEvent: Equatable, Hashable {
-    
+
     case attachHost
     case offerContractBuffer(lease: UInt64
     )
@@ -4936,44 +4936,44 @@ public struct FfiConverterTypeContractEvent: FfiConverterRustBuffer {
     public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ContractEvent {
         let variant: Int32 = try readInt(&buf)
         switch variant {
-        
+
         case 1: return .attachHost
-        
+
         case 2: return .offerContractBuffer(lease: try FfiConverterUInt64.read(from: &buf)
         )
-        
+
         case 3: return .acknowledge(key: try FfiConverterTypeScopeKey.read(from: &buf), commandId: try FfiConverterUInt64.read(from: &buf), result: try FfiConverterTypeHostResult.read(from: &buf)
         )
-        
+
         case 4: return .stop
-        
+
         default: throw UniffiInternalError.unexpectedEnumCase
         }
     }
 
     public static func write(_ value: ContractEvent, into buf: inout [UInt8]) {
         switch value {
-        
-        
+
+
         case .attachHost:
             writeInt(&buf, Int32(1))
-        
-        
+
+
         case let .offerContractBuffer(lease):
             writeInt(&buf, Int32(2))
             FfiConverterUInt64.write(lease, into: &buf)
-            
-        
+
+
         case let .acknowledge(key,commandId,result):
             writeInt(&buf, Int32(3))
             FfiConverterTypeScopeKey.write(key, into: &buf)
             FfiConverterUInt64.write(commandId, into: &buf)
             FfiConverterTypeHostResult.write(result, into: &buf)
-            
-        
+
+
         case .stop:
             writeInt(&buf, Int32(4))
-        
+
         }
     }
 }
@@ -4998,8 +4998,8 @@ public func FfiConverterTypeContractEvent_lower(_ value: ContractEvent) -> RustB
 public 
 enum CoreError: Swift.Error, Equatable, Hashable, Foundation.LocalizedError {
 
-    
-    
+
+
     case WrongAbi
     case MissingCapability
     case InvalidIdentity
@@ -5022,15 +5022,15 @@ enum CoreError: Swift.Error, Equatable, Hashable, Foundation.LocalizedError {
     case Panic
     case Unsupported
 
-    
 
-    
 
-    
+
+
+
     public var errorDescription: String? {
         String(reflecting: self)
     }
-    
+
 }
 
 #if compiler(>=6)
@@ -5047,9 +5047,9 @@ public struct FfiConverterTypeCoreError: FfiConverterRustBuffer {
         let variant: Int32 = try readInt(&buf)
         switch variant {
 
-        
 
-        
+
+
         case 1: return .WrongAbi
         case 2: return .MissingCapability
         case 3: return .InvalidIdentity
@@ -5079,93 +5079,93 @@ public struct FfiConverterTypeCoreError: FfiConverterRustBuffer {
     public static func write(_ value: CoreError, into buf: inout [UInt8]) {
         switch value {
 
-        
 
-        
-        
+
+
+
         case .WrongAbi:
             writeInt(&buf, Int32(1))
-        
-        
+
+
         case .MissingCapability:
             writeInt(&buf, Int32(2))
-        
-        
+
+
         case .InvalidIdentity:
             writeInt(&buf, Int32(3))
-        
-        
+
+
         case .InvalidTime:
             writeInt(&buf, Int32(4))
-        
-        
+
+
         case .Overflow:
             writeInt(&buf, Int32(5))
-        
-        
+
+
         case .Extent:
             writeInt(&buf, Int32(6))
-        
-        
+
+
         case .Budget:
             writeInt(&buf, Int32(7))
-        
-        
+
+
         case .Expired:
             writeInt(&buf, Int32(8))
-        
-        
+
+
         case .Revoked:
             writeInt(&buf, Int32(9))
-        
-        
+
+
         case .InvalidHandle:
             writeInt(&buf, Int32(10))
-        
-        
+
+
         case .ForeignScope:
             writeInt(&buf, Int32(11))
-        
-        
+
+
         case .StaleAck:
             writeInt(&buf, Int32(12))
-        
-        
+
+
         case .AckConflict:
             writeInt(&buf, Int32(13))
-        
-        
+
+
         case .LedgerFull:
             writeInt(&buf, Int32(14))
-        
-        
+
+
         case .NotSealed:
             writeInt(&buf, Int32(15))
-        
-        
+
+
         case .InvalidState:
             writeInt(&buf, Int32(16))
-        
-        
+
+
         case .HostFailure:
             writeInt(&buf, Int32(17))
-        
-        
+
+
         case .Allocation:
             writeInt(&buf, Int32(18))
-        
-        
+
+
         case .Poisoned:
             writeInt(&buf, Int32(19))
-        
-        
+
+
         case .Panic:
             writeInt(&buf, Int32(20))
-        
-        
+
+
         case .Unsupported:
             writeInt(&buf, Int32(21))
-        
+
         }
     }
 }
@@ -5188,7 +5188,7 @@ public func FfiConverterTypeCoreError_lower(_ value: CoreError) -> RustBuffer {
 
 
 public enum FetchKind: Equatable, Hashable {
-    
+
     case master
     case videoPlaylist
     case audioPlaylist
@@ -5215,50 +5215,50 @@ public struct FfiConverterTypeFetchKind: FfiConverterRustBuffer {
     public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FetchKind {
         let variant: Int32 = try readInt(&buf)
         switch variant {
-        
+
         case 1: return .master
-        
+
         case 2: return .videoPlaylist
-        
+
         case 3: return .audioPlaylist
-        
+
         case 4: return .initialization
-        
+
         case 5: return .media
-        
+
         case 6: return .key
-        
+
         default: throw UniffiInternalError.unexpectedEnumCase
         }
     }
 
     public static func write(_ value: FetchKind, into buf: inout [UInt8]) {
         switch value {
-        
-        
+
+
         case .master:
             writeInt(&buf, Int32(1))
-        
-        
+
+
         case .videoPlaylist:
             writeInt(&buf, Int32(2))
-        
-        
+
+
         case .audioPlaylist:
             writeInt(&buf, Int32(3))
-        
-        
+
+
         case .initialization:
             writeInt(&buf, Int32(4))
-        
-        
+
+
         case .media:
             writeInt(&buf, Int32(5))
-        
-        
+
+
         case .key:
             writeInt(&buf, Int32(6))
-        
+
         }
     }
 }
@@ -5282,7 +5282,7 @@ public func FfiConverterTypeFetchKind_lower(_ value: FetchKind) -> RustBuffer {
 
 
 public enum HostCommandKind: Equatable, Hashable {
-    
+
     case attachHost
     case consumeContractBuffer(lease: UInt64
     )
@@ -5307,34 +5307,34 @@ public struct FfiConverterTypeHostCommandKind: FfiConverterRustBuffer {
     public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HostCommandKind {
         let variant: Int32 = try readInt(&buf)
         switch variant {
-        
+
         case 1: return .attachHost
-        
+
         case 2: return .consumeContractBuffer(lease: try FfiConverterUInt64.read(from: &buf)
         )
-        
+
         case 3: return .detachHost
-        
+
         default: throw UniffiInternalError.unexpectedEnumCase
         }
     }
 
     public static func write(_ value: HostCommandKind, into buf: inout [UInt8]) {
         switch value {
-        
-        
+
+
         case .attachHost:
             writeInt(&buf, Int32(1))
-        
-        
+
+
         case let .consumeContractBuffer(lease):
             writeInt(&buf, Int32(2))
             FfiConverterUInt64.write(lease, into: &buf)
-            
-        
+
+
         case .detachHost:
             writeInt(&buf, Int32(3))
-        
+
         }
     }
 }
@@ -5358,7 +5358,7 @@ public func FfiConverterTypeHostCommandKind_lower(_ value: HostCommandKind) -> R
 
 
 public enum HostResult: Equatable, Hashable {
-    
+
     case done
     case failed(code: UInt32
     )
@@ -5382,28 +5382,28 @@ public struct FfiConverterTypeHostResult: FfiConverterRustBuffer {
     public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HostResult {
         let variant: Int32 = try readInt(&buf)
         switch variant {
-        
+
         case 1: return .done
-        
+
         case 2: return .failed(code: try FfiConverterUInt32.read(from: &buf)
         )
-        
+
         default: throw UniffiInternalError.unexpectedEnumCase
         }
     }
 
     public static func write(_ value: HostResult, into buf: inout [UInt8]) {
         switch value {
-        
-        
+
+
         case .done:
             writeInt(&buf, Int32(1))
-        
-        
+
+
         case let .failed(code):
             writeInt(&buf, Int32(2))
             FfiConverterUInt32.write(code, into: &buf)
-            
+
         }
     }
 }
@@ -5427,7 +5427,7 @@ public func FfiConverterTypeHostResult_lower(_ value: HostResult) -> RustBuffer 
 
 
 public enum MediaBodyDisposition: Equatable, Hashable {
-    
+
     case opened(buffer: UInt64
     )
     case drainWithoutBody(key: ScopeKey, requestId: UInt64, expectedBytes: UInt64, reason: ContinuousHeaderReject
@@ -5452,33 +5452,33 @@ public struct FfiConverterTypeMediaBodyDisposition: FfiConverterRustBuffer {
     public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> MediaBodyDisposition {
         let variant: Int32 = try readInt(&buf)
         switch variant {
-        
+
         case 1: return .opened(buffer: try FfiConverterUInt64.read(from: &buf)
         )
-        
+
         case 2: return .drainWithoutBody(key: try FfiConverterTypeScopeKey.read(from: &buf), requestId: try FfiConverterUInt64.read(from: &buf), expectedBytes: try FfiConverterUInt64.read(from: &buf), reason: try FfiConverterTypeContinuousHeaderReject.read(from: &buf)
         )
-        
+
         default: throw UniffiInternalError.unexpectedEnumCase
         }
     }
 
     public static func write(_ value: MediaBodyDisposition, into buf: inout [UInt8]) {
         switch value {
-        
-        
+
+
         case let .opened(buffer):
             writeInt(&buf, Int32(1))
             FfiConverterUInt64.write(buffer, into: &buf)
-            
-        
+
+
         case let .drainWithoutBody(key,requestId,expectedBytes,reason):
             writeInt(&buf, Int32(2))
             FfiConverterTypeScopeKey.write(key, into: &buf)
             FfiConverterUInt64.write(requestId, into: &buf)
             FfiConverterUInt64.write(expectedBytes, into: &buf)
             FfiConverterTypeContinuousHeaderReject.write(reason, into: &buf)
-            
+
         }
     }
 }
@@ -5502,7 +5502,7 @@ public func FfiConverterTypeMediaBodyDisposition_lower(_ value: MediaBodyDisposi
 
 
 public enum MediaCodec: Equatable, Hashable {
-    
+
     case h264
     case hevc
     case av1
@@ -5514,6 +5514,9 @@ public enum MediaCodec: Equatable, Hashable {
     case ac3
     case eac3
     case opus
+    case flac
+    case pcm
+    case dts
 
 
 
@@ -5534,80 +5537,98 @@ public struct FfiConverterTypeMediaCodec: FfiConverterRustBuffer {
     public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> MediaCodec {
         let variant: Int32 = try readInt(&buf)
         switch variant {
-        
+
         case 1: return .h264
-        
+
         case 2: return .hevc
-        
+
         case 3: return .av1
-        
+
         case 4: return .vp9
-        
+
         case 5: return .mpeg2
-        
+
         case 6: return .aac
-        
+
         case 7: return .mp2
-        
+
         case 8: return .mp3
-        
+
         case 9: return .ac3
-        
+
         case 10: return .eac3
-        
+
         case 11: return .opus
-        
+
+        case 12: return .flac
+
+        case 13: return .pcm
+
+        case 14: return .dts
+
         default: throw UniffiInternalError.unexpectedEnumCase
         }
     }
 
     public static func write(_ value: MediaCodec, into buf: inout [UInt8]) {
         switch value {
-        
-        
+
+
         case .h264:
             writeInt(&buf, Int32(1))
-        
-        
+
+
         case .hevc:
             writeInt(&buf, Int32(2))
-        
-        
+
+
         case .av1:
             writeInt(&buf, Int32(3))
-        
-        
+
+
         case .vp9:
             writeInt(&buf, Int32(4))
-        
-        
+
+
         case .mpeg2:
             writeInt(&buf, Int32(5))
-        
-        
+
+
         case .aac:
             writeInt(&buf, Int32(6))
-        
-        
+
+
         case .mp2:
             writeInt(&buf, Int32(7))
-        
-        
+
+
         case .mp3:
             writeInt(&buf, Int32(8))
-        
-        
+
+
         case .ac3:
             writeInt(&buf, Int32(9))
-        
-        
+
+
         case .eac3:
             writeInt(&buf, Int32(10))
-        
-        
+
+
         case .opus:
             writeInt(&buf, Int32(11))
-        
+
+
+        case .flac:
+            writeInt(&buf, Int32(12))
+
+
+        case .pcm:
+            writeInt(&buf, Int32(13))
+
+
+        case .dts:
+            writeInt(&buf, Int32(14))
+
         }
     }
 }
@@ -5631,7 +5652,7 @@ public func FfiConverterTypeMediaCodec_lower(_ value: MediaCodec) -> RustBuffer 
 
 
 public enum MediaControlEvent: Equatable, Hashable {
-    
+
     case wake
     case platform(fact: MediaPlatformFact
     )
@@ -5659,44 +5680,44 @@ public struct FfiConverterTypeMediaControlEvent: FfiConverterRustBuffer {
     public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> MediaControlEvent {
         let variant: Int32 = try readInt(&buf)
         switch variant {
-        
+
         case 1: return .wake
-        
+
         case 2: return .platform(fact: try FfiConverterTypeMediaPlatformFact.read(from: &buf)
         )
-        
+
         case 3: return .configurationReturned(succeeded: try FfiConverterBool.read(from: &buf)
         )
-        
+
         case 4: return .stop(error: try FfiConverterOptionTypeCoreError.read(from: &buf)
         )
-        
+
         default: throw UniffiInternalError.unexpectedEnumCase
         }
     }
 
     public static func write(_ value: MediaControlEvent, into buf: inout [UInt8]) {
         switch value {
-        
-        
+
+
         case .wake:
             writeInt(&buf, Int32(1))
-        
-        
+
+
         case let .platform(fact):
             writeInt(&buf, Int32(2))
             FfiConverterTypeMediaPlatformFact.write(fact, into: &buf)
-            
-        
+
+
         case let .configurationReturned(succeeded):
             writeInt(&buf, Int32(3))
             FfiConverterBool.write(succeeded, into: &buf)
-            
-        
+
+
         case let .stop(error):
             writeInt(&buf, Int32(4))
             FfiConverterOptionTypeCoreError.write(error, into: &buf)
-            
+
         }
     }
 }
@@ -5720,7 +5741,7 @@ public func FfiConverterTypeMediaControlEvent_lower(_ value: MediaControlEvent) 
 
 
 public enum MediaEffectKind: Equatable, Hashable {
-    
+
     case hold
     case installContinuation
     case resume
@@ -5744,32 +5765,32 @@ public struct FfiConverterTypeMediaEffectKind: FfiConverterRustBuffer {
     public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> MediaEffectKind {
         let variant: Int32 = try readInt(&buf)
         switch variant {
-        
+
         case 1: return .hold
-        
+
         case 2: return .installContinuation
-        
+
         case 3: return .resume
-        
+
         default: throw UniffiInternalError.unexpectedEnumCase
         }
     }
 
     public static func write(_ value: MediaEffectKind, into buf: inout [UInt8]) {
         switch value {
-        
-        
+
+
         case .hold:
             writeInt(&buf, Int32(1))
-        
-        
+
+
         case .installContinuation:
             writeInt(&buf, Int32(2))
-        
-        
+
+
         case .resume:
             writeInt(&buf, Int32(3))
-        
+
         }
     }
 }
@@ -5793,7 +5814,7 @@ public func FfiConverterTypeMediaEffectKind_lower(_ value: MediaEffectKind) -> R
 
 
 public enum MediaOutputFactKind: Equatable, Hashable {
-    
+
     case videoDecoded
     case videoBackendAccepted
     case audioBackendAccepted
@@ -5817,32 +5838,32 @@ public struct FfiConverterTypeMediaOutputFactKind: FfiConverterRustBuffer {
     public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> MediaOutputFactKind {
         let variant: Int32 = try readInt(&buf)
         switch variant {
-        
+
         case 1: return .videoDecoded
-        
+
         case 2: return .videoBackendAccepted
-        
+
         case 3: return .audioBackendAccepted
-        
+
         default: throw UniffiInternalError.unexpectedEnumCase
         }
     }
 
     public static func write(_ value: MediaOutputFactKind, into buf: inout [UInt8]) {
         switch value {
-        
-        
+
+
         case .videoDecoded:
             writeInt(&buf, Int32(1))
-        
-        
+
+
         case .videoBackendAccepted:
             writeInt(&buf, Int32(2))
-        
-        
+
+
         case .audioBackendAccepted:
             writeInt(&buf, Int32(3))
-        
+
         }
     }
 }
@@ -5869,7 +5890,7 @@ public func FfiConverterTypeMediaOutputFactKind_lower(_ value: MediaOutputFactKi
  */
 
 public enum MediaRecoveryPhase: Equatable, Hashable {
-    
+
     case loading
     case configuring
     case running
@@ -5902,86 +5923,86 @@ public struct FfiConverterTypeMediaRecoveryPhase: FfiConverterRustBuffer {
     public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> MediaRecoveryPhase {
         let variant: Int32 = try readInt(&buf)
         switch variant {
-        
+
         case 1: return .loading
-        
+
         case 2: return .configuring
-        
+
         case 3: return .running
-        
+
         case 4: return .holdIssued
-        
+
         case 5: return .held
-        
+
         case 6: return .preparing
-        
+
         case 7: return .installPending
-        
+
         case 8: return .publishingHeld
-        
+
         case 9: return .resumeIssued
-        
+
         case 10: return .resumed
-        
+
         case 11: return .stopping
-        
+
         case 12: return .returned
-        
+
         default: throw UniffiInternalError.unexpectedEnumCase
         }
     }
 
     public static func write(_ value: MediaRecoveryPhase, into buf: inout [UInt8]) {
         switch value {
-        
-        
+
+
         case .loading:
             writeInt(&buf, Int32(1))
-        
-        
+
+
         case .configuring:
             writeInt(&buf, Int32(2))
-        
-        
+
+
         case .running:
             writeInt(&buf, Int32(3))
-        
-        
+
+
         case .holdIssued:
             writeInt(&buf, Int32(4))
-        
-        
+
+
         case .held:
             writeInt(&buf, Int32(5))
-        
-        
+
+
         case .preparing:
             writeInt(&buf, Int32(6))
-        
-        
+
+
         case .installPending:
             writeInt(&buf, Int32(7))
-        
-        
+
+
         case .publishingHeld:
             writeInt(&buf, Int32(8))
-        
-        
+
+
         case .resumeIssued:
             writeInt(&buf, Int32(9))
-        
-        
+
+
         case .resumed:
             writeInt(&buf, Int32(10))
-        
-        
+
+
         case .stopping:
             writeInt(&buf, Int32(11))
-        
-        
+
+
         case .returned:
             writeInt(&buf, Int32(12))
-        
+
         }
     }
 }
@@ -6005,7 +6026,7 @@ public func FfiConverterTypeMediaRecoveryPhase_lower(_ value: MediaRecoveryPhase
 
 
 public enum MediaRecoveryReject: Equatable, Hashable {
-    
+
     case supplyRestored
     case staleFact
     case missingSourceAuthority
@@ -6033,56 +6054,56 @@ public struct FfiConverterTypeMediaRecoveryReject: FfiConverterRustBuffer {
     public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> MediaRecoveryReject {
         let variant: Int32 = try readInt(&buf)
         switch variant {
-        
+
         case 1: return .supplyRestored
-        
+
         case 2: return .staleFact
-        
+
         case 3: return .missingSourceAuthority
-        
+
         case 4: return .selectionOutsideAuthority
-        
+
         case 5: return .noCommonProgrammeCoverage
-        
+
         case 6: return .platformNotReady
-        
+
         case 7: return .sourceNotPublished
-        
+
         default: throw UniffiInternalError.unexpectedEnumCase
         }
     }
 
     public static func write(_ value: MediaRecoveryReject, into buf: inout [UInt8]) {
         switch value {
-        
-        
+
+
         case .supplyRestored:
             writeInt(&buf, Int32(1))
-        
-        
+
+
         case .staleFact:
             writeInt(&buf, Int32(2))
-        
-        
+
+
         case .missingSourceAuthority:
             writeInt(&buf, Int32(3))
-        
-        
+
+
         case .selectionOutsideAuthority:
             writeInt(&buf, Int32(4))
-        
-        
+
+
         case .noCommonProgrammeCoverage:
             writeInt(&buf, Int32(5))
-        
-        
+
+
         case .platformNotReady:
             writeInt(&buf, Int32(6))
-        
-        
+
+
         case .sourceNotPublished:
             writeInt(&buf, Int32(7))
-        
+
         }
     }
 }
@@ -6106,7 +6127,7 @@ public func FfiConverterTypeMediaRecoveryReject_lower(_ value: MediaRecoveryReje
 
 
 public enum MediaStartupAck: Equatable, Hashable {
-    
+
     case applied
     case duplicateIgnored
     case lateCleanupOnly
@@ -6130,32 +6151,32 @@ public struct FfiConverterTypeMediaStartupAck: FfiConverterRustBuffer {
     public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> MediaStartupAck {
         let variant: Int32 = try readInt(&buf)
         switch variant {
-        
+
         case 1: return .applied
-        
+
         case 2: return .duplicateIgnored
-        
+
         case 3: return .lateCleanupOnly
-        
+
         default: throw UniffiInternalError.unexpectedEnumCase
         }
     }
 
     public static func write(_ value: MediaStartupAck, into buf: inout [UInt8]) {
         switch value {
-        
-        
+
+
         case .applied:
             writeInt(&buf, Int32(1))
-        
-        
+
+
         case .duplicateIgnored:
             writeInt(&buf, Int32(2))
-        
-        
+
+
         case .lateCleanupOnly:
             writeInt(&buf, Int32(3))
-        
+
         }
     }
 }
@@ -6179,7 +6200,7 @@ public func FfiConverterTypeMediaStartupAck_lower(_ value: MediaStartupAck) -> R
 
 
 public enum TveRustMediaKind: Equatable, Hashable {
-    
+
     case video
     case audio
 
@@ -6202,26 +6223,26 @@ public struct FfiConverterTypeTVERustMediaKind: FfiConverterRustBuffer {
     public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TveRustMediaKind {
         let variant: Int32 = try readInt(&buf)
         switch variant {
-        
+
         case 1: return .video
-        
+
         case 2: return .audio
-        
+
         default: throw UniffiInternalError.unexpectedEnumCase
         }
     }
 
     public static func write(_ value: TveRustMediaKind, into buf: inout [UInt8]) {
         switch value {
-        
-        
+
+
         case .video:
             writeInt(&buf, Int32(1))
-        
-        
+
+
         case .audio:
             writeInt(&buf, Int32(2))
-        
+
         }
     }
 }
@@ -6245,7 +6266,7 @@ public func FfiConverterTypeTVERustMediaKind_lower(_ value: TveRustMediaKind) ->
 
 
 public enum VideoDynamicRange: Equatable, Hashable {
-    
+
     case sdr
     case hdr10
     case hlg
@@ -6270,38 +6291,38 @@ public struct FfiConverterTypeVideoDynamicRange: FfiConverterRustBuffer {
     public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> VideoDynamicRange {
         let variant: Int32 = try readInt(&buf)
         switch variant {
-        
+
         case 1: return .sdr
-        
+
         case 2: return .hdr10
-        
+
         case 3: return .hlg
-        
+
         case 4: return .dolbyVision
-        
+
         default: throw UniffiInternalError.unexpectedEnumCase
         }
     }
 
     public static func write(_ value: VideoDynamicRange, into buf: inout [UInt8]) {
         switch value {
-        
-        
+
+
         case .sdr:
             writeInt(&buf, Int32(1))
-        
-        
+
+
         case .hdr10:
             writeInt(&buf, Int32(2))
-        
-        
+
+
         case .hlg:
             writeInt(&buf, Int32(3))
-        
-        
+
+
         case .dolbyVision:
             writeInt(&buf, Int32(4))
-        
+
         }
     }
 }

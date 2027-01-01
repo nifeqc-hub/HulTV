@@ -49,5 +49,4 @@ for f in "$PROJECT_DIR/.build/speech/silero-vad.bin" "$PROJECT_DIR"/Speech/*-LIC
          "$PROJECT_DIR/Licenses/THIRD-PARTY-NOTICES.txt"; do
     copy_if_changed "$f" "$resources"
 done
-copy_if_changed "$PROJECT_DIR/Vendor/TVEngine/THIRD-PARTY-NOTICES.txt" "$resources/TVEngine-Third-Party-Notices.txt"
 rsync -a --delete "$PROJECT_DIR/Licenses/NoticeGuides/" "$resources/NoticeGuides/"

@@ -12,10 +12,12 @@ HulTV/
 ├── Speech/                    # Native speech recognition runtime & model catalog (SpeechModels.json)
 ├── Rules/                     # Built-in channel & programme rule packs + schemas
 ├── Vendor/
-│   ├── TVEngine/              # Frozen MIT-licensed playback engine and FFmpeg source
+│   ├── TVEngineKit/           # TVEngine for tvOS (Swift Package, MIT)
+│   ├── TVEngineAndroid/       # TVEngine for Android TV (Kotlin + JNI, MIT + FFmpeg LGPL-2.1)
+│   ├── TVEngine-OpenSource/   # Standalone TVEngine open-source release docs & MIT license
 │   └── FluidAudio/            # Apple Neural Engine (ANE) speech model runtime
 ├── Tests/                     # Cross-platform regression & localization tests
-├── Docs/                      # Public build and versioning guides
+├── Docs/                      # Organized guides, architecture notes, TVE docs, and test reports
 ├── scripts/                   # Build, release, LAN AI server, and offline caption-lab scripts
 ├── Licenses/                  # Third-party open-source notices
 ├── LICENSE                    # PolyForm Noncommercial License 1.0.0

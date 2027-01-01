@@ -197,6 +197,7 @@ final class LiveSettingsMenu {
                     .putBoolean("minimal.prev.translation", captions == null || captions.translationFeatureEnabled())
                     .putBoolean("minimal.prev.manualEngine", manualEngineSelection())
                     .putBoolean("minimal.prev.manualSource", manualSourceSelection())
+                    .putBoolean("minimal.prev.manualAudioChannel", manualAudioChannelSelection())
                     .putBoolean("minimal.prev.startupSound", host.startupSound())
                     .apply();
         }
@@ -213,6 +214,7 @@ final class LiveSettingsMenu {
                     .putBoolean("show_hud_guide_card", prefs.getBoolean("minimal.prev.hudGuide", true))
                     .putBoolean("manual_engine_selection", prefs.getBoolean("minimal.prev.manualEngine", false))
                     .putBoolean("manual_source_selection", prefs.getBoolean("minimal.prev.manualSource", false))
+                    .putBoolean("manual_audio_channel_selection", prefs.getBoolean("minimal.prev.manualAudioChannel", false))
                     .putBoolean("startupSound", prefs.getBoolean("minimal.prev.startupSound", true))
                     .apply();
             if (captions != null) {
@@ -236,6 +238,7 @@ final class LiveSettingsMenu {
                     .putBoolean("show_hud_guide_card", false)
                     .putBoolean("manual_engine_selection", false)
                     .putBoolean("manual_source_selection", false)
+                    .putBoolean("manual_audio_channel_selection", false)
                     .putBoolean("startupSound", false);
             if (wantSingle) ed.putString("channel_menu_columns", "1");
             ed.apply();
@@ -317,8 +320,12 @@ final class LiveSettingsMenu {
         notices.setOrientation(LinearLayout.VERTICAL);
         notices.setPadding(host.dp(16), 0, host.dp(16), host.dp(12));
         TextView version = licenseText(host.appVersionLabel(), 17);
-        version.setPadding(0, 0, 0, host.dp(10));
+        version.setPadding(0, 0, 0, host.dp(4));
         notices.addView(version);
+        TextView feedback = licenseText("Bug Feedback: sybhzwh@gmail.com", 13.5f);
+        feedback.setTextColor(MenuMaterial.secondaryInk(host));
+        feedback.setPadding(0, 0, 0, host.dp(10));
+        notices.addView(feedback);
 
         boolean hasCrash = AppLogStore.hasRecentCrash(host);
         LinearLayout exportRow = new LinearLayout(host);
@@ -470,7 +477,7 @@ final class LiveSettingsMenu {
         }
     }
 
-    private TextView licenseText(String value, int size) {
+    private TextView licenseText(String value, float size) {
         TextView text = new TextView(host);
         text.setText(value);
         text.setTextSize(size);
@@ -613,6 +620,10 @@ final class LiveSettingsMenu {
         return host.getSharedPreferences("appearance", 0).getBoolean("manual_source_selection", false);
     }
 
+    boolean manualAudioChannelSelection() {
+        return host.getSharedPreferences("appearance", 0).getBoolean("manual_audio_channel_selection", false);
+    }
+
     void advancedSettings(int focus) {
         host.settingsSection = SettingsRail.Section.ADVANCED.ordinal();
         host.page(host.getString(R.string.playback_features), () -> host.settings(SettingsRail.Section.ADVANCED));
@@ -628,14 +639,14 @@ final class LiveSettingsMenu {
                     // Legacy "auto" and unset preferences both start with TVEngine.
                     String next = "system".equals(appearance.getString("default_playback_engine", null)) ? "tvEngine" : "system";
                     host.core.request("kind", "defaultPlaybackEngine", "engine", next);
-                    appearance.edit().putString("default_playback_engine", next).apply();
+                    appearance.edit().putString("default_playback_engine", next).commit();
                     updateSettingsRow(defaultPlayerRow, defaultPlayerLabel(next));
                 });
         int engineModeRow = host.actions.size();
         host.add(host.getString(R.string.engine_switch) + "  ·  " + host.getString(manualEngineSelection() ? R.string.mode_manual : R.string.mode_auto),
                 host.getString(R.string.engine_switch_hint), () -> {
                     boolean next = !manualEngineSelection();
-                    host.getSharedPreferences("appearance", 0).edit().putBoolean("manual_engine_selection", next).apply();
+                    host.getSharedPreferences("appearance", 0).edit().putBoolean("manual_engine_selection", next).commit();
                     if (!next && host.selectedId != null) {
                         host.core.request("kind", "clearPlaybackPreference", "id", host.selectedId, "player", true);
                     }
@@ -645,7 +656,7 @@ final class LiveSettingsMenu {
         host.add(decodeModeLabel(softwareDecodeOnly()),
                 host.getString(R.string.settings_decoder_desc), () -> {
                     boolean next = !softwareDecodeOnly();
-                    host.getSharedPreferences("appearance", 0).edit().putBoolean("software_decode_only", next).apply();
+                    host.getSharedPreferences("appearance", 0).edit().putBoolean("software_decode_only", next).commit();
                     tve.engine.android.TVEnginePlayer.setSoftwareDecodeOnly(next);
                     updateSettingsRow(decodeModeRow, decodeModeLabel(next));
                 });
@@ -653,18 +664,28 @@ final class LiveSettingsMenu {
         host.add(host.getString(R.string.source_switch) + "  ·  " + host.getString(manualSourceSelection() ? R.string.mode_manual : R.string.mode_auto),
                 host.getString(R.string.source_switch_hint), () -> {
                     boolean next = !manualSourceSelection();
-                    host.getSharedPreferences("appearance", 0).edit().putBoolean("manual_source_selection", next).apply();
+                    host.getSharedPreferences("appearance", 0).edit().putBoolean("manual_source_selection", next).commit();
                     if (!next && host.selectedId != null) {
                         host.core.request("kind", "clearPlaybackPreference", "id", host.selectedId, "player", false);
                     }
                     updateSettingsRow(sourceModeRow, host.getString(R.string.source_switch) + "  ·  " + host.getString(next ? R.string.mode_manual : R.string.mode_auto));
+                });
+        int audioChannelModeRow = host.actions.size();
+        host.add(host.getString(R.string.audio_channel_switch) + "  ·  " + host.getString(manualAudioChannelSelection() ? R.string.mode_manual : R.string.mode_auto),
+                host.getString(R.string.audio_channel_switch_hint), () -> {
+                    boolean next = !manualAudioChannelSelection();
+                    host.getSharedPreferences("appearance", 0).edit().putBoolean("manual_audio_channel_selection", next).commit();
+                    if (!next && host.playback != null) {
+                        host.playback.setAudioChannelMode(0);
+                    }
+                    updateSettingsRow(audioChannelModeRow, host.getString(R.string.audio_channel_switch) + "  ·  " + host.getString(next ? R.string.mode_manual : R.string.mode_auto));
                 });
         int optimizeRow = host.actions.size();
         host.add(toggleLabel(R.string.optimize_lines, host.optimize),
                 host.getString(R.string.settings_auto_route_desc), () -> {
                     host.core.request("kind", "optimize", "enabled", !host.optimize);
                     host.optimize = !host.optimize;
-                    host.getSharedPreferences("appearance", 0).edit().putBoolean("optimize", host.optimize).apply();
+                    host.getSharedPreferences("appearance", 0).edit().putBoolean("optimize", host.optimize).commit();
                     updateSettingsRow(optimizeRow, toggleLabel(R.string.optimize_lines, host.optimize));
                 });
         int networkRow = host.actions.size();
@@ -833,7 +854,7 @@ final class LiveSettingsMenu {
         String[] samples = host.getResources().getStringArray(R.array.caption_preview);
         for (int i = 0; i < (captions.order() == 0 ? 1 : 2); i++) {
             String sample = samples[captions.order() == 1 ? 1 - i : i];
-            TextView line = new TextView(host);
+            TextView line = style.createLine(host);
             style.apply(line, host.rootContainer.getHeight());
             line.setText(sample);
             style.addLine(captionPreview, line);
@@ -944,15 +965,30 @@ final class LiveSettingsMenu {
         OnnxAsrModelStore.Pack selectedOnnx = OnnxAsrModelStore.selected(host);
         for (OnnxAsrModelStore.Pack pack : visibleOnnx) {
             boolean isActive = !remoteAsr.isReady() && GgufAsrClient.active(host) == null && selectedOnnx == pack && pack.installed(host);
-            String status = isActive ? host.getString(R.string.speech_model_active)
+            boolean isWarming = SpeechModelWarmup.isLoading(pack.id);
+            boolean isFailed = isActive && SpeechModelWarmup.isFailed(pack.id);
+            String status = isWarming ? host.getString(R.string.speech_pack_warming)
+                    : isFailed ? host.getString(R.string.speech_pack_load_failed)
+                    : isActive ? host.getString(R.string.speech_model_active)
                     : pack.installed(host) ? host.getString(R.string.speech_pack_installed)
                     : host.getString(R.string.speech_model_install);
             int packRow = host.actions.size();
-            host.add(pack.displayName + "  ·  " + status,
+            host.add(pack.displayName + "  \u00b7  " + status,
                     host.getString(R.string.speech_onnx_hint_eu, pack.minRamGB), () -> {
                 if (speechDownloading != null || speechDownloadCancel != null) return;
                 if (isActive) {
+                    if (SpeechModelWarmup.isFailed(pack.id)) {
+                        SpeechModelWarmup.warmup(host, new SpeechModelWarmup.Target(pack), false, done ->
+                                host.runOnUiThread(() -> {
+                                    if (!host.isDestroyed() && !host.isFinishing() && host.panel.isShown()) {
+                                        speechModelSettings(packRow, returnFocus);
+                                    }
+                                }));
+                        speechModelSettings(packRow, returnFocus);
+                        return;
+                    }
                     OnnxAsrModelStore.setSelected(host, null);
+                    SpeechModelWarmup.evict(pack.id);
                     host.playback.captions().turnOff();
                     speechModelSettings(packRow, returnFocus);
                     return;
@@ -969,8 +1005,17 @@ final class LiveSettingsMenu {
                     host.runOnUiThread(() -> {
                         if (host.isDestroyed() || host.isFinishing()) return;
                         speechDownloadCancel = null;
-                        if (installed) host.playback.captions().turnOff();
-                        else speechDownloadFailed = true;
+                        if (installed) {
+                            host.playback.captions().turnOff();
+                            SpeechModelWarmup.warmup(host, new SpeechModelWarmup.Target(pack), false, done ->
+                                    host.runOnUiThread(() -> {
+                                        if (!host.isDestroyed() && !host.isFinishing() && host.panel.isShown()) {
+                                            speechModelSettings(packRow, returnFocus);
+                                        }
+                                    }));
+                        } else {
+                            speechDownloadFailed = true;
+                        }
                         speechModelSettings(packRow, returnFocus);
                     });
                 });
@@ -987,7 +1032,11 @@ final class LiveSettingsMenu {
                     && selectedGguf.id.equals(pack.id) && pack.installed(host);
             boolean recommended = supported && ((OfflineTranslator.deviceRamGB(host) >= 8 && "qwen3_asr_17b_q8_gguf".equals(pack.id))
                     || (OfflineTranslator.deviceRamGB(host) < 8 && "rumble_2_flash_gguf".equals(pack.id)));
+            boolean isWarming = SpeechModelWarmup.isLoading(pack.id);
+            boolean isFailed = isActive && SpeechModelWarmup.isFailed(pack.id);
             String status = !ggufRuntime ? host.getString(R.string.speech_gguf_runtime_pending)
+                    : isWarming ? host.getString(R.string.speech_pack_warming)
+                    : isFailed ? host.getString(R.string.speech_pack_load_failed)
                     : isActive ? host.getString(R.string.speech_model_active)
                     : pack.installed(host) ? host.getString(R.string.speech_pack_installed)
                     : recommended ? host.getString(R.string.speech_pack_recommended)
@@ -996,11 +1045,22 @@ final class LiveSettingsMenu {
                     : ("rumble_2_flash_gguf".equals(pack.id)
                     ? R.string.speech_gguf_hint_rumble : R.string.speech_gguf_hint_qwen_q4);
             int packRow = host.actions.size();
-            host.add(pack.displayName + "  ·  " + status,
+            host.add(pack.displayName + "  \u00b7  " + status,
                     host.getString(hintRes, minimum), () -> {
                 if (speechDownloading != null || speechDownloadCancel != null || !ggufRuntime) return;
                 if (isActive) {
+                    if (SpeechModelWarmup.isFailed(pack.id)) {
+                        SpeechModelWarmup.warmup(host, new SpeechModelWarmup.Target(pack), false, done ->
+                                host.runOnUiThread(() -> {
+                                    if (!host.isDestroyed() && !host.isFinishing() && host.panel.isShown()) {
+                                        speechModelSettings(packRow, returnFocus);
+                                    }
+                                }));
+                        speechModelSettings(packRow, returnFocus);
+                        return;
+                    }
                     GgufAsrClient.setSelected(host, null);
+                    SpeechModelWarmup.evict(pack.id);
                     host.playback.captions().turnOff();
                     speechModelSettings(packRow, returnFocus);
                     return;
@@ -1017,8 +1077,17 @@ final class LiveSettingsMenu {
                     host.runOnUiThread(() -> {
                         if (host.isDestroyed() || host.isFinishing()) return;
                         speechDownloadCancel = null;
-                        if (installed) host.playback.captions().turnOff();
-                        else speechDownloadFailed = true;
+                        if (installed) {
+                            host.playback.captions().turnOff();
+                            SpeechModelWarmup.warmup(host, new SpeechModelWarmup.Target(pack), false, done ->
+                                    host.runOnUiThread(() -> {
+                                        if (!host.isDestroyed() && !host.isFinishing() && host.panel.isShown()) {
+                                            speechModelSettings(packRow, returnFocus);
+                                        }
+                                    }));
+                        } else {
+                            speechDownloadFailed = true;
+                        }
                         speechModelSettings(packRow, returnFocus);
                     });
                 });
@@ -1163,7 +1232,7 @@ final class LiveSettingsMenu {
     private void activateWhisper() {
         host.getSharedPreferences("appearance", 0).edit()
                 .putBoolean("speech.remote.enabled", false)
-                .remove("speech.onnx.pack").remove("speech.gguf.pack").apply();
+                .remove("speech.onnx.pack").remove("speech.gguf.pack").commit();
     }
 
     private void selectSpeechModel(SpeechModelStore.Tier tier) {

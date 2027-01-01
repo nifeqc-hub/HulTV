@@ -93,7 +93,67 @@ object TVERustMediaBuffer {
         ): Int
     }
 
-    val api: API by lazy { Native.load("tve_owned_core", API::class.java) }
+    private class DirectAPI : API {
+        init {
+            Native.register(DirectAPI::class.java, "tve_owned_core")
+        }
+
+        external override fun tve_rust_split_startup_plan(abi: Int, scope: Long, request: Long, out: ByteArray, capacity: Long): Int
+        external override fun tve_rust_ts_prefix_bytes(abi: Int, scope: Long, request: Long, total: Long, out: LongByReference): Int
+        external override fun tve_rust_startup_ts_url(abi: Int, scope: Long, request: Long, out: ByteArray, capacity: Long): Int
+        external override fun tve_rust_note_cached_ts_tail(abi: Int, scope: Long, total: Long): Int
+        external override fun tve_rust_cached_ts_tail_deadline(abi: Int, scope: Long, request: Long, out: LongByReference): Int
+        external override fun tve_rust_subtitle_source(abi: Int, scope: Long, out: ByteArray, capacity: Long): Int
+        external override fun tve_rust_audio_tracks(abi: Int, scope: Long, out: ByteArray, capacity: Long): Int
+        external override fun tve_rust_select_audio_track(abi: Int, scope: Long, index: Int): Int
+        external override fun tve_rust_discard_decoded_video(abi: Int, scope: Long, token: Long): Int
+        external override fun tve_rust_frame_source(abi: Int, scope: Long, token: Long, out: LongArray, length: Long): Int
+        external override fun tve_rust_translation_preroll(abi: Int, scope: Long, deadline: Long): Int
+        external override fun tve_rust_recognition_window(abi: Int, scope: Long, millis: Int): Int
+        external override fun tve_rust_final_drain(abi: Int, scope: Long, out: LongByReference): Int
+        external override fun tve_rust_abr_deadline(abi: Int, scope: Long, request: Long, out: LongByReference): Int
+        external override fun tve_rust_abr_probe(abi: Int, scope: Long, request: Long, action: Int): Int
+        external override fun tve_rust_ts_retry(abi: Int, scope: Long, request: Long, action: Int, out: LongByReference): Int
+        external override fun tve_rust_playback_history(abi: Int, scope: Long, stable: Long, page: ByteArray, length: Long): Int
+        external override fun tve_rust_resource_abi(out: IntByReference): Int
+        external override fun tve_rust_clock_now_ns(out: LongByReference): Int
+        external override fun tve_rust_buffer_create(abi: Int, scope: Long, capacity: Long, now: Long, out: LongByReference): Int
+        external override fun tve_rust_buffer_append(abi: Int, buffer: Long, data: ByteArray, length: Long, now: Long): Int
+        external override fun tve_rust_buffer_live_hint(abi: Int, buffer: Long, out: LongByReference): Int
+        external override fun tve_rust_local_index(abi: Int, scope: Long, request: Long, fd: Int, target: Long, offset: LongByReference): Int
+        external override fun tve_rust_local_seekable(abi: Int, scope: Long, anchor: LongByReference): Int
+        external override fun tve_rust_media_duration_ms(abi: Int, scope: Long, outMs: LongByReference): Int
+        external override fun tve_rust_media_seek_ms(abi: Int, scope: Long, targetMs: Long, outByteOffset: LongByReference): Int
+        external override fun tve_rust_buffer_seal(abi: Int, buffer: Long, length: Long, now: Long): Int
+        external override fun tve_rust_buffer_lease(abi: Int, buffer: Long, offset: Long, length: Long, now: Long, out: LongByReference): Int
+        external override fun tve_rust_buffer_release(abi: Int, buffer: Long): Int
+        external override fun tve_rust_lease_clone(abi: Int, lease: Long, now: Long, out: LongByReference): Int
+        external override fun tve_rust_lease_view(abi: Int, lease: Long, view: Pointer): Int
+        external override fun tve_rust_lease_release(abi: Int, lease: Long): Int
+        external override fun tve_rust_host_lease_return(abi: Int, lease: Long, kind: Int): Int
+        external override fun tve_rust_media_block_admit(
+            abi: Int,
+            scope: Long,
+            key: Pointer,
+            keySize: Int,
+            token: Long,
+            lease: Long,
+            charge: Int,
+            now: Long,
+        ): Int
+        external override fun tve_rust_media_block_finish(
+            abi: Int,
+            scope: Long,
+            key: Pointer,
+            keySize: Int,
+            token: Long,
+            lease: Long,
+            charge: Int,
+            status: Int,
+        ): Int
+    }
+
+    val api: API by lazy { DirectAPI() }
 
     private fun checked(status: Int) {
         if (status != 0) throw TVERustMediaFailure.Status(status)

@@ -391,6 +391,10 @@ struct LiveSettingsSplitView<RawDirectory: View>: View {
                 Text(verbatim: LiveAppVersion.label)
                     .font(AppTheme.Typography.rowTitle)
                     .accessibilityIdentifier("about.version")
+                Text(verbatim: "Bug Feedback: sybhzwh@gmail.com")
+                    .font(AppTheme.Typography.rowDetail)
+                    .foregroundStyle(AppTheme.secondaryText)
+                    .accessibilityIdentifier("about.feedbackEmail")
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: AppTheme.Layout.rowSpacing) {
                         Button {
@@ -732,6 +736,7 @@ private struct LiveAdvancedSettingsView: View {
     @AppStorage("manualEngineSelection") private var manualEngineSelection = false
     @AppStorage("defaultPlaybackEngine") private var defaultPlaybackEngine = "tvEngine"
     @AppStorage("manualSourceSelection") private var manualSourceSelection = false
+    @AppStorage("manualAudioChannelSelection") private var manualAudioChannelSelection = false
     @FocusState private var focus: LivePanel?
 
     var body: some View {
@@ -875,6 +880,20 @@ private struct LiveAdvancedSettingsView: View {
             )
         }
         .buttonStyle(TVMenuRowButtonStyle(isSelected: manualSourceSelection))
+        Button {
+            manualAudioChannelSelection.toggle()
+            if !manualAudioChannelSelection { model.media.resetAudioChannelMode() }
+        } label: {
+            TVMenuRowLabel(
+                title: "Audio channel switching",
+                subtitle: LiveSettingsLabels.text("Manual lets you switch stereo or left/right audio channels in playback controls"),
+                value: String(localized: manualAudioChannelSelection ? "Manual" : "Auto",
+                              bundle: InterfaceLanguage.bundle),
+                systemImage: "speaker.wave.2",
+                selected: manualAudioChannelSelection
+            )
+        }
+        .buttonStyle(TVMenuRowButtonStyle(isSelected: manualAudioChannelSelection))
         Button {
             optimize.toggle()
             model.action(["kind": "optimize", "enabled": optimize])

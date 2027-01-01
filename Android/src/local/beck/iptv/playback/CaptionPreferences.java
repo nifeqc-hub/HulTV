@@ -32,7 +32,6 @@ final class CaptionPreferences {
     int ocrRegion() { return prefs.getInt("captions.ocr.region", 0); }
     boolean ocrCompanion() { return prefs.getBoolean("captions.ocr.companion", false); }
     int order() { return prefs.getInt("captions.order", 0); }
-    int delay() { return prefs.getInt("captions.delay", -1); }
     boolean top() { return prefs.getBoolean("subtitleTop", false); }
 
     void flipTop() {
@@ -46,6 +45,10 @@ final class CaptionPreferences {
 
     String source() { return prefs.getString("captions.source." + channel, "auto"); }
 
+    boolean hasSavedTranslation() {
+        return !channel.isEmpty() && prefs.getBoolean("captions.translate." + channel, false);
+    }
+
     String target() {
         String perChannel = channel.isEmpty() ? null : prefs.getString("captions.target." + channel, null);
         return perChannel != null ? perChannel : prefs.getString("captions.target", "auto");
@@ -58,7 +61,7 @@ final class CaptionPreferences {
     void switchChannel(String id) {
         channel = id;
         pinnedTrack = null;
-        boolean savedTranslation = prefs.getBoolean("captions.translate." + id, false);
+        boolean savedTranslation = hasSavedTranslation();
         String subtitlesKey = "captions.subtitles." + id;
         String legacyKey = "captions.enabled." + id;
         boolean savedSubtitles = prefs.getBoolean(subtitlesKey,
@@ -78,51 +81,87 @@ final class CaptionPreferences {
         } else if (!channel.isEmpty()) {
             editor.putString("captions.source." + channel, "auto".equals(tag) ? null : tag);
         }
-        editor.apply();
+        editor.commit();
         if (!translating) pinnedTrack = null;
     }
 
     void setMode(int value, SourceCaptions.Track track) {
         if (!channel.isEmpty()) {
-            prefs.edit().putInt("captions.mode." + channel, value).apply();
+            prefs.edit().putInt("captions.mode." + channel, value).commit();
         } else {
-            prefs.edit().putInt("captions.mode", value).apply();
+            prefs.edit().putInt("captions.mode", value).commit();
         }
         pinnedTrack = track == null ? null : track.identifier();
     }
 
     void setOcrRegion(int value) {
-        prefs.edit().putInt("captions.ocr.region", value).apply();
+        prefs.edit().putInt("captions.ocr.region", value).commit();
     }
 
     void setOcrCompanion(boolean value) {
-        prefs.edit().putBoolean("captions.ocr.companion", value).apply();
+        prefs.edit().putBoolean("captions.ocr.companion", value).commit();
     }
 
     void setOrder(int value) {
-        prefs.edit().putInt("captions.order", value).apply();
+        prefs.edit().putInt("captions.order", value).commit();
     }
 
     void setFeatureEnabled(boolean value, boolean translating) {
-        prefs.edit().putBoolean(translating ? "captions.feature.translation" : "captions.feature.subtitles", value).apply();
+        prefs.edit().putBoolean(translating ? "captions.feature.translation" : "captions.feature.subtitles", value).commit();
     }
 
     void clearChannelFeature(boolean translating) {
         if (!channel.isEmpty()) {
-            prefs.edit().putBoolean((translating ? "captions.translate." : "captions.subtitles.") + channel, false).apply();
+            prefs.edit().putBoolean((translating ? "captions.translate." : "captions.subtitles.") + channel, false).commit();
         }
     }
 
     void saveChannelTranslationEnabled() {
         if (!channel.isEmpty()) {
-            prefs.edit().putBoolean("captions.translate." + channel, true).apply();
+            prefs.edit().putBoolean("captions.translate." + channel, true).commit();
         }
     }
 
     void saveChannelSubtitlesEnabled() {
         if (!channel.isEmpty()) {
-            prefs.edit().putBoolean("captions.subtitles." + channel, true).apply();
+            prefs.edit().putBoolean("captions.subtitles." + channel, true).commit();
         }
+    }
+
+    boolean rememberedSpeechPreferred() {
+        return !channel.isEmpty() && prefs.getBoolean("captions.speechPreferred." + channel, false);
+    }
+
+    void setSpeechPreferred(boolean preferred) {
+        if (channel.isEmpty()) return;
+        SharedPreferences.Editor editor = prefs.edit();
+        if (preferred) editor.putBoolean("captions.speechPreferred." + channel, true);
+        else editor.remove("captions.speechPreferred." + channel);
+        editor.apply();
+    }
+
+    java.util.Set<Integer> loadUnusableTracks() {
+        java.util.Set<Integer> out = new java.util.HashSet<>();
+        if (channel.isEmpty()) return out;
+        String raw = prefs.getString("captions.unusableTracks." + channel, "");
+        if (raw == null || raw.isEmpty()) return out;
+        for (String part : raw.split(",")) {
+            try { out.add(Integer.parseInt(part.trim())); } catch (NumberFormatException ignored) {}
+        }
+        return out;
+    }
+
+    void saveUnusableTracks(java.util.Set<Integer> tracks) {
+        if (channel.isEmpty()) return;
+        StringBuilder sb = new StringBuilder();
+        for (Integer idx : tracks) {
+            if (sb.length() > 0) sb.append(',');
+            sb.append(idx);
+        }
+        prefs.edit()
+                .putString("captions.unusableTracks." + channel, sb.toString())
+                .putBoolean("captions.speechPreferred." + channel, true)
+                .apply();
     }
 
     int pin(List<SourceCaptions.Track> tracks) {

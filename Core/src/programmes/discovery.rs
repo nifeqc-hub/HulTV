@@ -8,7 +8,7 @@ use std::{
 
 const SIZE: usize = 50;
 
-#[derive(Default, Deserialize)]
+#[derive(Clone, Default, Deserialize)]
 #[serde(default)]
 pub(super) struct Filter {
     pub text: String,
@@ -20,8 +20,14 @@ pub(super) struct Filter {
     pub category_root: Option<String>,
     pub featured: bool,
     pub followed: bool,
+    // Right-key schedule: visible rule matches and selected sports fixtures.
+    // Explicit follow-only requests use `followed`.
     #[serde(rename = "personalPicks")]
     pub personal_picks: bool,
+    #[serde(rename = "progressiveSchedule")]
+    pub progressive_schedule: bool,
+    #[serde(rename = "previousScheduleWindow")]
+    pub previous_schedule_window: bool,
     pub recognized: bool,
     pub curated: bool,
     #[serde(rename = "fixtureTerms")]
@@ -29,7 +35,7 @@ pub(super) struct Filter {
     pub group: Option<String>,
 }
 
-#[derive(Default, Deserialize)]
+#[derive(Clone, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) enum Scope {
     #[default]
@@ -171,7 +177,7 @@ impl Discovery {
             let rule = item.recognition.as_ref();
             let fixture_selected = !terms.is_empty() && crate::fixtures::selected(item, &terms);
             if !visible
-                || (filter.personal_picks && !fixture_selected && !rule.is_some_and(|r| r.followed))
+                || (filter.personal_picks && !fixture_selected && rule.is_none())
                 || (!filter.personal_picks && !terms.is_empty() && !fixture_selected)
                 || (filter.recognized && rule.is_none())
                 || (filter.followed && !rule.is_some_and(|r| r.followed))

@@ -167,7 +167,7 @@ struct ChannelMenu: View {
 
     private var modes: [Mode] {
         let available = [Mode.source, .streams, .regular].filter { directory.modes.contains($0) && (!sourceOnly || $0 == .source) }
-        if !sourceOnly && !showSourceTab {
+        if !sourceOnly && !showSourceTab && playing?.region.mode != .source {
             let withoutSource = available.filter { $0 != .source }
             if !withoutSource.isEmpty { return withoutSource }
         }
@@ -204,6 +204,9 @@ struct ChannelMenu: View {
             } ?? directory.rows[path]?.first.map { list[$0].id }
     }
 
+    private let tabHeight: CGFloat = 56
+    private let panelSpacing: CGFloat = 12
+
     private var isSingleColumn: Bool { channelMenuColumns == "1" }
     private var isTwoColumnMode: Bool { channelMenuColumns == "2" }
     private var isThreeColumnMode: Bool { channelMenuColumns == "3" }
@@ -236,7 +239,7 @@ struct ChannelMenu: View {
             let _ = DirectoryTiming.mark("layout")
             #endif
             let maxHalf = max(460, geometry.size.width / 2)
-            let width = embedded ? geometry.size.width : min(maxHalf, isSingleColumn ? 480 : (full ? 890 : 660))
+            let width = embedded ? geometry.size.width : min(maxHalf, isSingleColumn ? 480 : (full ? 930 : 680))
             menu(width: width, height: geometry.size.height)
                 .frame(maxHeight: .infinity, alignment: .center)
         }
@@ -249,11 +252,11 @@ struct ChannelMenu: View {
         let showsLeftEdge = path != nil && ((!isSingleColumn && !isTwoColumnMode && hasMultipleRegions && !full) || modes.count > 1)
         let gutter: CGFloat = showsLeftEdge ? 12 : 0
         let available = content - gutter - (isSingleColumn ? 0 : (full ? 2 : 1)) * spacing
-        let region: CGFloat = full ? floor(available * 0.25) : 0
-        let provider: CGFloat = isSingleColumn ? 0 : floor(available * (full ? 0.29 : 0.36))
+        let region: CGFloat = full ? floor(available * 0.26) : 0
+        let provider: CGFloat = isSingleColumn ? 0 : floor(available * (full ? 0.30 : 0.37))
         let channels = available - region - provider
-        let viewport = CGSize(width: content, height: height - 2 * innerPadding - 84)
-        return VStack(alignment: .leading, spacing: 16) {
+        let viewport = CGSize(width: content, height: max(0, height - 2 * innerPadding - tabHeight - panelSpacing - 12))
+        return VStack(alignment: .leading, spacing: panelSpacing) {
             if let path {
                 headerBar(for: path)
                 ZStack {
@@ -390,7 +393,7 @@ struct ChannelMenu: View {
                 headerTabs(for: path, width: geometry.size.width)
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
-            .frame(height: 56)
+            .frame(height: tabHeight)
             if let carried = moving {
                 HStack(spacing: 10) {
                     Image(systemName: "arrow.up.arrow.down.circle.fill")
@@ -443,7 +446,7 @@ struct ChannelMenu: View {
                     .opacity(1 - Double(distance) * 0.22)
                     .blur(radius: Double(distance) * 0.9)
                     .padding(.horizontal, current ? 12 : 4)
-                    .frame(width: max(0, tabWidth - 6), height: 56)
+                    .frame(width: max(0, tabWidth - 6), height: tabHeight)
                     .background(current ? AppTheme.selectedFill : .clear, in: Capsule())
                     .padding(.horizontal, 3)
                     .accessibilityAddTraits(current ? .isSelected : [])
@@ -574,7 +577,7 @@ struct ChannelMenu: View {
                                     @ViewBuilder rows: @escaping () -> Rows) -> some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(spacing: 6) { rows() }
+                LazyVStack(spacing: 4) { rows() }
                     .padding(4)
             }
             .scrollIndicators(.hidden)
@@ -947,7 +950,7 @@ private struct DirectoryLabel: View {
             }
         }
         .padding(.horizontal, 14)
-        .frame(maxWidth: .infinity, minHeight: 58, maxHeight: 58, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 50, maxHeight: 50, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .fill(focused ? AppTheme.focusedFill : (active ? AppTheme.selectedFill : Color.clear))

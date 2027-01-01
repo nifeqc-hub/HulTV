@@ -73,6 +73,17 @@ class TVEAndroidMediaClock internal constructor(private val nowNs: () -> Long) {
         }
     }
 
+    // Re-anchor directly when the hardware audio head crosses a stream PTS discontinuity.
+    internal fun snapTo(mediaTimeUs: Long, newAudioEndUs: Long? = null) = lock.withLock {
+        if (rate == 1f) {
+            val now = nowNs()
+            anchorMediaUs = mediaTimeUs
+            anchorMonoNs = now
+            correctionUs = 0L
+            audioEndUs = newAudioEndUs?.coerceAtLeast(mediaTimeUs)
+        }
+    }
+
     fun currentRational(): RationalTime = microsToRational(currentTimeUs())
 
     fun setRate(newRate: Float, mediaTimeUs: Long) {

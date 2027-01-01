@@ -157,6 +157,61 @@ final class MenuMaterial {
         return shape;
     }
 
+    static GradientDrawable rowSurface(View view, int radiusDp) {
+        boolean light = isLight(view);
+        GradientDrawable shape = rounded(view, radiusDp,
+                light ? 0x68ffffff : 0x16ffffff,
+                light ? 0x52ffffff : 0x12ffffff);
+        shape.setStroke(1, light ? 0x181c222a : 0x22ffffff);
+        return shape;
+    }
+
+    static android.graphics.drawable.StateListDrawable listRowSurface(View view, int radiusDp) {
+        android.graphics.drawable.StateListDrawable bg = new android.graphics.drawable.StateListDrawable();
+        android.graphics.drawable.ColorDrawable clear = new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT);
+        bg.addState(new int[]{android.R.attr.state_selected}, clear);
+        bg.addState(new int[]{android.R.attr.state_focused}, clear);
+        bg.addState(new int[]{android.R.attr.state_pressed}, clear);
+        bg.addState(new int[0], rowSurface(view, radiusDp));
+        return bg;
+    }
+
+    static GradientDrawable actionSurface(View view, boolean primary) {
+        boolean light = isLight(view);
+        GradientDrawable shape;
+        if (primary) {
+            shape = rounded(view, 12,
+                    light ? 0x240071e3 : 0x32ffffff,
+                    light ? 0x1a0071e3 : 0x26ffffff);
+            shape.setStroke(1, light ? 0x420071e3 : 0x46ffffff);
+        } else {
+            shape = rounded(view, 12,
+                    light ? 0x8cffffff : 0x1effffff,
+                    light ? 0x72ffffff : 0x16ffffff);
+            shape.setStroke(1, light ? 0x201c222a : 0x2effffff);
+        }
+        return shape;
+    }
+
+    static GradientDrawable inputField(View view, boolean focused) {
+        boolean light = isLight(view);
+        float density = view.getResources().getDisplayMetrics().density;
+        GradientDrawable shape = new GradientDrawable();
+        shape.setCornerRadius(12 * density);
+        if (focused) {
+            shape.setColor(light ? 0xffffffff : 0x26000000);
+            shape.setStroke(Math.max(2, Math.round(2 * density)), light ? FOCUS_LIGHT : 0xd9ffffff);
+        } else {
+            shape.setColor(light ? 0x99ffffff : 0x18000000);
+            shape.setStroke(1, light ? 0x241c222a : 0x34ffffff);
+        }
+        return shape;
+    }
+
+    static int dividerColor(View view) {
+        return isLight(view) ? 0x181c222a : 0x24ffffff;
+    }
+
     static GradientDrawable railActive(View view) {
         boolean light = isLight(view);
         return rounded(view, 12,
@@ -165,12 +220,16 @@ final class MenuMaterial {
     }
 
     static GradientDrawable selection(View view, boolean focused) {
+        return selection(view, focused, 14);
+    }
+
+    static GradientDrawable selection(View view, boolean focused, int radiusDp) {
         boolean light = isLight(view);
         if (focused) {
             int focus = light ? FOCUS_LIGHT : FOCUS_DARK;
-            return rounded(view, 14, focus, focus);
+            return rounded(view, radiusDp, focus, focus);
         }
-        GradientDrawable shape = rounded(view, 14,
+        GradientDrawable shape = rounded(view, radiusDp,
                 light ? 0xb8ffffff : 0x2cffffff,
                 light ? 0x98ffffff : 0x1effffff);
         shape.setStroke(1, light ? 0x161c222a : 0x26ffffff);

@@ -65,6 +65,8 @@ void tv_speech_close(TVSpeech *s);
 // The serial owner closes the session after the current push returns.
 void tv_speech_cancel(TVSpeech *s);
 void tv_speech_reset(TVSpeech *s);
+// Timing gaps above the bounded silence-fill window require a new anchor.
+int tv_speech_packet_requires_reanchor(int64_t gap_us);
 int64_t tv_speech_phrase_onset(const TVSpeech *s);
 const char *tv_speech_last_split_reason(const TVSpeech *s);
 int tv_speech_last_pause_ms(const TVSpeech *s);

@@ -2,14 +2,12 @@
 
 **English** | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) | [Español](README.es.md)
 
-**HulTV** (`v1.0.62`) is a clean, ad-free IPTV player designed for **Apple TV (tvOS)** and **Android TV**. Both platforms are released together in this repository.
+**HulTV** (`v1.1.0`) is a clean, ad-free IPTV player designed for **Apple TV (tvOS)** and **Android TV**. Both platforms are released together in this repository.
 
-> **License Notice**  
-> - **HulTV App**: Licensed under the **[PolyForm Noncommercial License 1.0.0](LICENSE)** — free for personal use, learning, and non-commercial sharing. **Commercial use is strictly prohibited.**  
-> - **TVEngine (Playback Engine)**: Released separately under the **[MIT License](Vendor/TVEngine/README.md)**, which **permits commercial use**.  
+> **License Notice**
+> - **HulTV App**: Licensed under the **[PolyForm Noncommercial License 1.0.0](LICENSE)** — free for personal use, learning, and non-commercial sharing. **Commercial use is strictly prohibited.**
+> - **TVEngine (Playback Engine)**: Released separately under the **[MIT License](Vendor/TVEngine/LICENSE)**, which **permits commercial use**.
 > - **Disclaimer**: HulTV is strictly a local media player and subtitle tool. It does **not** provide, bundle, host, or endorse any live TV channels, playlists, or media content.
-
-[Build from source](BUILD.md)
 
 ---
 
@@ -66,5 +64,5 @@ Both **Apple TV** and **Android TV** are released together in this repository (3
 ## License
 
 - **HulTV Application**: [PolyForm Noncommercial License 1.0.0](LICENSE) (**Non-Commercial Only**).
-- **TVEngine Playback Engine**: [MIT License](Vendor/TVEngine/LICENSE) (**Commercial Use Permitted**).
+- **TVEngine Playback Engine**: [MIT License](Vendor/TVEngine-OpenSource/LICENSE) (**Commercial Use Permitted**).
 - **Third-Party Notices**: [Licenses/THIRD-PARTY-NOTICES.txt](Licenses/THIRD-PARTY-NOTICES.txt).

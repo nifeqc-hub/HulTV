@@ -123,10 +123,35 @@ struct CaptionLine: Decodable, Equatable, Sendable {
     }
 }
 
+@MainActor private final class CaptionLineLayout {
+    private var width: CGFloat?
+    private var font: UIFont?
+    private var kern: CGFloat?
+    private var entries: [(row: CaptionLine, lines: [String])] = []
+
+    func lines(for rows: [CaptionLine], width: CGFloat, font: UIFont, kern: CGFloat) -> [[String]] {
+        if self.width != width || self.font != font || self.kern != kern {
+            self.width = width
+            self.font = font
+            self.kern = kern
+            entries.removeAll()
+        }
+        if entries.map(\.row) != rows {
+            let previous = entries
+            entries = rows.map { row in
+                if let cached = previous.first(where: { $0.row == row }) { return cached }
+                return (row, row.wrap(width: width, font: font, kern: kern) ?? [])
+            }
+        }
+        return entries.map(\.lines)
+    }
+}
+
 struct CaptionOverlay: View {
     let captions: SourceCaptions
     let lifted: Bool
     @Environment(\.scenePhase) private var phase
+    @State private var lineLayout = CaptionLineLayout()
 
     var body: some View {
         GeometryReader { proxy in
@@ -138,7 +163,7 @@ struct CaptionOverlay: View {
             let reverse = captions.translation.active && captions.translationLayout == .bilingual && captions.order == 2
             let reserve = captions.reservesTranslation && (captions.top == reverse)
             let indices = reserve ? (0..<2) : captions.rows.indices
-            let blocks = captions.rows.map { $0.wrap(width: width, font: font, kern: style.kern(font)) ?? [] }
+            let blocks = lineLayout.lines(for: captions.rows, width: width, font: font, kern: style.kern(font))
             let visibleCue = phase == .active && blocks.last?.isEmpty == false ? captions.presentationCue : nil
             ZStack {
                 VStack(spacing: style.gap(font)) {
@@ -148,9 +173,11 @@ struct CaptionOverlay: View {
                         let count = reserve && index == 1 ? 3 : lines.count
                         ForEach(0..<count, id: \.self) { i in
                             let i = reverse && reserve && index == 1 ? i - (count - lines.count) : i
-                            let show = lines.indices.contains(i)
-                            CaptionText(style: style, font: font, text: show ? lines[i] : " ")
-                                .opacity(show ? 1 : 0)
+                            if lines.indices.contains(i) {
+                                CaptionText(style: style, font: font, text: lines[i])
+                            } else {
+                                Color.clear.frame(width: 0, height: ceil(font.lineHeight))
+                            }
                         }
                     }
                 }

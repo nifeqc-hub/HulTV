@@ -214,6 +214,8 @@ final class DiagnosticLogServer: @unchecked Sendable {
 
     private func handleClient(_ fd: Int32) {
         defer { Darwin.close(fd) }
+        var noSigPipe: Int32 = 1
+        setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &noSigPipe, socklen_t(MemoryLayout<Int32>.size))
         var tv = timeval(tv_sec: 5, tv_usec: 0)
         setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, socklen_t(MemoryLayout<timeval>.size))
         setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, socklen_t(MemoryLayout<timeval>.size))
@@ -339,7 +341,7 @@ final class DiagnosticLogServer: @unchecked Sendable {
           <div class="meta">\(crashBadge)<span>\(escapeHTML(report.filename))</span><span>\(lineCountText)</span></div>
           <div class="actions">
             <a class="btn primary" href="/\(token)/download">\(downloadLabel)</a>
-            <a class="btn secondary" href="mailto:?subject=\(subject)&body=\(encodedBody)">\(emailLabel)</a>
+            <a class="btn secondary" href="mailto:sybhzwh@gmail.com?subject=\(subject)&body=\(encodedBody)">\(emailLabel) (sybhzwh@gmail.com)</a>
             <button class="btn secondary" id="copyBtn" type="button">\(copyLabel)</button>
           </div>
           <pre id="preview">\(escapedPreview)</pre>

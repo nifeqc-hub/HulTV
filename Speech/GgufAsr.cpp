@@ -86,7 +86,7 @@ struct TVGgufAsr {
 
     const char *transcribe(const float *pcm16k, int nSamples, const char *languageHint, int timeoutMs) {
         if (!ctx || !mtmd || !sampler || !pcm16k || nSamples <= 0) return nullptr;
-        if (cancelled.load()) return nullptr;
+        cancelled.store(false);
         deadline = GgufClock::now() + std::chrono::milliseconds(std::max(1000, timeoutMs));
         output.clear();
 
@@ -136,6 +136,10 @@ struct TVGgufAsr {
         text.parse_special = true;
 
         mtmd_input_chunks *chunks = mtmd_input_chunks_init();
+        if (!chunks) {
+            mtmd_bitmap_free(bitmap);
+            return nullptr;
+        }
         const mtmd_bitmap *bitmaps[1] = { bitmap };
         int32_t tokRes = mtmd_tokenize(mtmd, chunks, &text, bitmaps, 1);
         mtmd_bitmap_free(bitmap);
@@ -161,11 +165,15 @@ struct TVGgufAsr {
             int n = llama_token_to_piece(vocab, tok, pieceBuf, sizeof(pieceBuf), 0, true);
             if (n > 0) output.append(pieceBuf, static_cast<size_t>(n));
             llama_batch_ext_clear(batch);
-            llama_batch_ext_add_token(batch, 0, tok);
-            if (llama_process(ctx, LLAMA_PROCESS_TYPE_DECODE, batch) != 0) {
+            const int32_t idx = llama_batch_ext_add_token(batch, 0, tok);
+            if (idx < 0
+                || !llama_batch_ext_set_pos(batch, idx, &nPast)
+                || !llama_batch_ext_set_output_logits(batch, idx, true)
+                || llama_process(ctx, LLAMA_PROCESS_TYPE_DECODE, batch) != 0) {
                 llama_batch_ext_free(batch);
                 return nullptr;
             }
+            nPast += 1;
         }
         llama_batch_ext_free(batch);
         return output.c_str();
@@ -176,18 +184,27 @@ extern "C" {
 int tv_gguf_asr_available(void) { return 1; }
 
 TVGgufAsr *tv_gguf_asr_open(const char *model_path, const char *mmproj_path, int n_threads) {
-    auto *s = new (std::nothrow) TVGgufAsr();
-    if (!s) return nullptr;
-    if (!s->open(model_path, mmproj_path, n_threads)) {
-        delete s;
+    try {
+        auto *s = new (std::nothrow) TVGgufAsr();
+        if (!s) return nullptr;
+        if (!s->open(model_path, mmproj_path, n_threads)) {
+            delete s;
+            return nullptr;
+        }
+        return s;
+    } catch (...) {
         return nullptr;
     }
-    return s;
 }
 
 const char *tv_gguf_asr_transcribe(TVGgufAsr *s, const float *pcm16k, int n_samples,
                                    const char *language_hint, int timeout_ms) {
-    return s ? s->transcribe(pcm16k, n_samples, language_hint, timeout_ms) : nullptr;
+    if (!s) return nullptr;
+    try {
+        return s->transcribe(pcm16k, n_samples, language_hint, timeout_ms);
+    } catch (...) {
+        return nullptr;
+    }
 }
 
 void tv_gguf_asr_cancel(TVGgufAsr *s) {

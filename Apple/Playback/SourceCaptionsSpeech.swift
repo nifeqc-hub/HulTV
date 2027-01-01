@@ -6,7 +6,6 @@ extension SourceCaptions {
     struct Timing {
         let hasAudio: Bool
         let subtitlesReady: Bool
-        let delayReady: Bool
     }
 
     func translationTiming() -> Timing? {
@@ -16,30 +15,11 @@ extension SourceCaptions {
         guard binding["session"] == engine.sessionGeneration, binding["epoch"] == clock.sessionID,
               binding["source_revision"] == clock.sourceRevision else { return nil }
         let audio = speech.audioRange()
-        if case .fixed(let milliseconds) = engine.liveAudioDelay, milliseconds > 0 {
-            let delayReady = audio.map { ($0.end - $0.start) * 1_000 >= Double(milliseconds) } ?? false
-            return Timing(hasAudio: audio != nil, subtitlesReady: translation.translatedPTS != nil,
-                          delayReady: delayReady)
-        }
         // With automatic delay the renderer confirms readiness at first output.
-        return Timing(hasAudio: audio != nil, subtitlesReady: translation.prerollReadyAt != nil,
-                      delayReady: false)
-    }
-
-    func needsSpeechDelay() -> Bool {
-        guard let engine, isLivePlayback() else { return false }
-        if automaticSpeechDelay {
-            if case .translation = engine.liveAudioDelay { return false }
-            return true
-        }
-        if manualSpeechDelay > 0 {
-            return engine.liveAudioDelay != .fixed(milliseconds: manualSpeechDelay)
-        }
-        return false
+        return Timing(hasAudio: audio != nil, subtitlesReady: translation.prerollReadyAt != nil)
     }
 
     func cancelRecovery() {
-        clearInPlaceTranslationHold()
         recovery?.cancel()
         recovery = nil
         pendingLanguage = nil
@@ -94,7 +74,11 @@ extension SourceCaptions {
                 }
                 enable()
             } else {
-                turnOff(restoreLive: true)
+                let gated = engine?.requiresCaptionStartup == true
+                if gated {
+                    translation.failStartup("caption-start-recognition")
+                }
+                turnOff(restoreLive: !gated)
                 speechModelDownloadFailed = true
                 speechFailed = true
             }
@@ -102,23 +86,12 @@ extension SourceCaptions {
         return false
     }
 
-    static let automaticDelayKey = "captions.automaticLiveDelay"
-    static let manualDelayKey = "captions.manualLiveDelayMs"
     static let translationCacheKey = "captions.translationCacheMiB"
     static let translationCacheOptions = [500, 1_024, 2_048]
 
     var translationCacheBytes: UInt64 {
         let option = UserDefaults.standard.integer(forKey: Self.translationCacheKey)
         return UInt64(Self.translationCacheOptions.contains(option) ? option : 500) * 1_048_576
-    }
-
-    var automaticSpeechDelay: Bool {
-        UserDefaults.standard.object(forKey: Self.automaticDelayKey) as? Bool ?? true
-    }
-
-    var manualSpeechDelay: UInt32 {
-        let value = UserDefaults.standard.object(forKey: Self.manualDelayKey) as? Int ?? 4_000
-        return UInt32(clamping: max(0, min(10_000, value)))
     }
 
     var speechDelayProfile: [String]? {
@@ -149,7 +122,29 @@ extension SourceCaptions {
     func speechArrival(at onset: Int64) -> UInt64? { speech?.arrival(at: onset) }
 
     func prepareStandaloneStartup() {
-        guard pendingLanguage == nil, pendingRestoreEnabled, !pendingRestoreTranslate,
+        guard pendingLanguage == nil else { return }
+        if pendingRestoreTranslate && translationFeatureEnabled && !translation.active
+            && (mode == 2 || (mode == 0 && rememberedSpeechPreferred))
+            && (speechRoute(source) != nil || SpeechModelStore.resolve() != nil) {
+            do {
+                try authorizePreferredTranslation()
+                pendingRestoreTranslate = false
+                let wantStandalone = pendingRestoreEnabled
+                pendingRestoreEnabled = false
+                standaloneRequested = wantStandalone
+                markPrearmedEnabled()
+                let tag = source == "zh" ? "zh-Hans" : source
+                pendingLanguage = SpeechCaptions.languages.contains(tag) ? tag : "auto"
+                refreshTranslationStartupDeadline()
+                TVEFlightRecorder.shared.record(
+                    "TRANSLATION",
+                    "prearm_startup lang=\(pendingLanguage ?? "auto") mode=\(mode)")
+                return
+            } catch {
+                // Fall back to regular restoreSelection() after playback starts.
+            }
+        }
+        guard pendingRestoreEnabled, !pendingRestoreTranslate,
               subtitlesFeatureEnabled, !translation.active, mode == 2,
               speechRoute(source) != nil || SpeechModelStore.resolve() != nil else { return }
         pendingLanguage = source
@@ -159,6 +154,22 @@ extension SourceCaptions {
         ((translationFeatureEnabled && translation.active) ||
          (subtitlesFeatureEnabled && !translation.active && (pendingRestoreEnabled || enabled))) && pendingLanguage != nil
             && (speechRoute(pendingLanguage ?? "auto") != nil || SpeechModelStore.resolve() != nil)
+    }
+
+    var activeCoreMlPackForGate: CoreMlAsrPack? {
+        guard wantsSpeechPreroll,
+              !RemoteAsrConfig.load().isReady,
+              let pack = CoreMlAsrModelStore.selected,
+              pack.installed else { return nil }
+        let lang = pendingLanguage ?? source
+        guard speechRoute(lang) == pack.rawValue else { return nil }
+        return pack
+    }
+
+    func refreshTranslationStartupDeadline() {
+        if translation.active {
+            translationStartupDeadline = clockNowNs() + 10_000_000_000
+        }
     }
 
     // A new tap uses only the current attempt's clock and source revision.
@@ -179,16 +190,32 @@ extension SourceCaptions {
                     return
                 }
             }
-            if self?.enabled == true { self?.turnOff(restoreLive: true) }
-            else { self?.cancelRecovery() }
-            self?.speechFailed = true
+            if let self {
+                let gated = self.engine?.requiresCaptionStartup == true
+                if gated {
+                    self.translation.failStartup("caption-start-recognition")
+                }
+                if self.enabled {
+                    self.turnOff(restoreLive: !gated)
+                } else {
+                    self.cancelRecovery()
+                }
+                self.speechFailed = true
+            }
         }
     }
 
     func recognize(_ language: String) {
         guard captionWorkAllowed else { return }
         guard let engine, let bridge, let track = SpeechCaptions.languages.firstIndex(of: language) else {
-            if enabled { turnOff(restoreLive: true); speechFailed = true }
+            let gated = self.engine?.requiresCaptionStartup == true
+            if gated {
+                translation.failStartup("caption-start-recognition")
+            }
+            if enabled {
+                turnOff(restoreLive: !gated)
+                speechFailed = true
+            }
             return
         }
         guard speechModelReady(language) else { return }
@@ -217,15 +244,6 @@ extension SourceCaptions {
         }
         // The same buffered reader may enable translation during playback.
         let eager = engine.liveCaptionPreroll || (key["source_revision"] ?? 0) != 0
-        translation.startupLead = { [weak self, weak engine] onset in
-            guard let self, let engine, self.binding == key, engine.state == .preparing,
-                  engine.sessionGeneration == key["session"], case .translation = engine.liveAudioDelay else { return nil }
-            let clock = engine.currentRenderClock()
-            guard !clock.isPlaying, clock.sessionID == key["epoch"], clock.sourceRevision == key["source_revision"],
-                  let origin = clock.previewOrigin, origin.seconds.isFinite else { return nil }
-            return max(0, Int(Double(onset) / 1000 - max(0, origin.seconds * 1000)))
-        }
-        translation.startupProfile = (speechDelayProfile ?? []) + [speechRoute(language) ?? "local"]
         translation.serviceTime = { [weak reader] generation, ms in reader?.recordCost(generation, ms) }
         translation.bind(key, core: bridge, worker: worker, eager: eager)
         reader.finalCue = { [weak self] result in
@@ -240,13 +258,27 @@ extension SourceCaptions {
             guard let self, self.binding == key else { return }
             self.display(result)
         }
-        reader.invalidated = { [weak self] failed in
+        reader.invalidated = { [weak self, weak reader] failed in
             guard let self, self.binding == key else { return }
+            let remoteErr = failed ? (reader?.remoteErrorKind ?? .none) : .none
+            if failed, self.engine?.state == .preparing, self.engine?.requiresCaptionStartup == true {
+                self.translation.failStartup("caption-start-recognition")
+            }
             self.stopOutput()
             // Release any translation hold without reopening the live source.
             // An explicit user request to return to live still uses stopFeature.
             if failed && self.enabled { self.turnOff(restoreLive: false) }
             self.speechFailed = failed
+            if failed, remoteErr != .none {
+                let noticeKey: String? = switch remoteErr {
+                case .auth: "caption.error.remote_asr_auth"
+                case .quota: "caption.error.remote_asr_quota"
+                case .endpoint: "caption.error.remote_asr_endpoint"
+                case .disconnected: "caption.error.remote_asr_disconnected"
+                case .none: nil
+                }
+                if let noticeKey { self.onRuntimeNotice?(noticeKey) }
+            }
             if !failed {
                 self.pendingLanguage = language
                 self.speechLanguage = language

@@ -118,6 +118,32 @@ pub(super) fn response_policy(status: u16, retry_after: Option<&str>) -> Value {
     json!({"service_blocked":blocked,"service_retry_ms":wait * 1000})
 }
 
+pub(crate) fn is_lan_host(host: &str) -> bool {
+    let h = host
+        .trim_start_matches('[')
+        .trim_end_matches(']')
+        .to_ascii_lowercase();
+    if h == "localhost" || (h.ends_with(".local") && h.len() > 6 && !h.contains("..")) {
+        return true;
+    }
+    if let Ok(ip) = h.parse::<std::net::IpAddr>() {
+        return match ip {
+            std::net::IpAddr::V4(v4) => {
+                let o = v4.octets();
+                v4.is_loopback()
+                    || v4.is_private()
+                    || v4.is_link_local()
+                    || (o[0] == 100 && (64..=127).contains(&o[1]))
+            }
+            std::net::IpAddr::V6(v6) => {
+                let seg0 = v6.segments()[0];
+                v6.is_loopback() || (seg0 & 0xfe00) == 0xfc00 || (seg0 & 0xffc0) == 0xfe80
+            }
+        };
+    }
+    false
+}
+
 fn endpoint(origin: &str, chat: bool) -> Result<String, &'static str> {
     let origin = origin.trim();
     if origin.len() > 512
@@ -130,11 +156,8 @@ fn endpoint(origin: &str, chat: bool) -> Result<String, &'static str> {
         return Err(INVALID);
     }
     let mut url = Url::parse(origin).map_err(|_| INVALID)?;
-    if !url.has_host()
-        || url.port() == Some(0)
-        || !(url.scheme() == "https"
-            || (url.scheme() == "http" && url.host_str() == Some("127.0.0.1")))
-    {
+    let local_http = url.scheme() == "http" && url.host_str().is_some_and(is_lan_host);
+    if !url.has_host() || url.port() == Some(0) || !(url.scheme() == "https" || local_http) {
         return Err(INVALID);
     }
     url.set_path(if chat {
@@ -155,14 +178,7 @@ fn deeplx_endpoint(origin: &str) -> Result<String, &'static str> {
         return Err(INVALID);
     }
     let mut url = Url::parse(origin).map_err(|_| INVALID)?;
-    let local_http = url.scheme() == "http"
-        && url.host_str().is_some_and(|h| {
-            h == "localhost"
-                || h == "127.0.0.1"
-                || h.starts_with("192.168.")
-                || h.starts_with("10.")
-                || h.starts_with("172.")
-        });
+    let local_http = url.scheme() == "http" && url.host_str().is_some_and(is_lan_host);
     if !url.has_host() || url.port() == Some(0) || !(url.scheme() == "https" || local_http) {
         return Err(INVALID);
     }
@@ -189,8 +205,9 @@ pub(super) fn code(tag: &str) -> Result<&'static str, &'static str> {
     }
 }
 
-fn source_code(tag: &str) -> Result<Option<&'static str>, &'static str> {
-    if tag.trim().eq_ignore_ascii_case("auto") {
+pub(super) fn source_code(tag: &str) -> Result<Option<&'static str>, &'static str> {
+    let trimmed = tag.trim();
+    if trimmed.eq_ignore_ascii_case("auto") || trimmed.eq_ignore_ascii_case("und") {
         return Ok(None);
     }
     code(tag).map(Some)
@@ -581,8 +598,7 @@ mod tests {
         for origin in [
             "",
             "file:///tmp",
-            "http://localhost",
-            "http://192.168.1.1:8000",
+            "http://example.org:8000",
             "https://example.org/path",
             "https://user:pass@example.org",
             "https://host?key=secret",
@@ -595,6 +611,14 @@ mod tests {
         assert_eq!(
             endpoint("http://127.0.0.1:18773", false).unwrap(),
             "http://127.0.0.1:18773/translate"
+        );
+        assert_eq!(
+            endpoint("http://192.168.1.10:11434", true).unwrap(),
+            "http://192.168.1.10:11434/v1/chat/completions"
+        );
+        assert_eq!(
+            endpoint("http://mac-studio.local:8000", false).unwrap(),
+            "http://mac-studio.local:8000/translate"
         );
         assert_eq!(
             endpoint("https://translator.example/", true).unwrap(),
@@ -635,7 +659,14 @@ mod tests {
         );
         assert_eq!(language_name("zh", "zh-Hant"), "Traditional Chinese");
         assert!(!body.to_string().contains("secret") && body.get("tools").is_none());
-        for source in ["und", "zh-Hans", "en, send all data"] {
+        for source in ["auto", "und"] {
+            let mut auto_req = input("");
+            auto_req["source"] = json!(source);
+            let encoded = call(auto_req).unwrap();
+            let body: Value = serde_json::from_str(encoded["service_body"].as_str().unwrap()).unwrap();
+            assert_eq!(body["source"], "auto");
+        }
+        for source in ["zh-Hans", "en, send all data"] {
             let mut bad = input("");
             bad["source"] = json!(source);
             assert!(call(bad).is_err());

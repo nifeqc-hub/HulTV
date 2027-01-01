@@ -20,6 +20,8 @@ pub enum Event {
     Output,
     Recovering,
     DelayedStartup,
+    CaptionStartup,
+    SourceStarted,
     RestartForCaptionDelay,
     Failure,
     SourceFailure,
@@ -169,6 +171,8 @@ struct Attempt {
     first_output: Option<u64>,
     measure_startup: bool,
     delayed_start: bool,
+    caption_start: bool,
+    source_started: bool,
     retry_with_automatic_engine: bool,
     stall_reconnected: bool,
     fallback_used: bool,
@@ -283,6 +287,11 @@ impl Playback {
         self.session = None;
         self.pending_end = Some("stopped");
         self.remaining.clear();
+        if self.release_failed {
+            self.release_failed = false;
+            self.active = None;
+            return None;
+        }
         if self.active.is_some() {
             self.release(now, ReleaseReason::Stopped)
         } else {
@@ -324,6 +333,23 @@ impl Playback {
                 return None;
             }
         }
+        if event == Event::CaptionStartup {
+            if attempt.engine == Engine::TvEngine && matches!(attempt.state, State::Starting { .. }) {
+                attempt.caption_start = true;
+                attempt.delayed_start = true;
+            }
+            return None;
+        }
+        if event == Event::SourceStarted {
+            if attempt.engine == Engine::TvEngine
+                && !attempt.source_started
+                && let State::Starting { since } = &mut attempt.state
+            {
+                *since = now;
+                attempt.source_started = true;
+            }
+            return None;
+        }
         if event == Event::DelayedStartup {
             if attempt.engine == Engine::TvEngine
                 && matches!(
@@ -361,7 +387,10 @@ impl Playback {
         let failed = match (&attempt.state, event) {
             (State::Releasing { .. }, _) => false,
             (State::Starting { since }, Event::Tick) => {
-                let budget = if attempt.delayed_start {
+                let budget = if attempt.caption_start && !attempt.source_started {
+                    // The native warmup has its own deadline before source I/O starts.
+                    125_000
+                } else if attempt.delayed_start {
                     32_000
                 } else if attempt.engine == Engine::System && attempt.fallback_used {
                     7_000
@@ -399,6 +428,24 @@ impl Playback {
             return self.release(now, ReleaseReason::Completed);
         }
         if failed {
+            let is_caption_pipeline_failure = code.is_some_and(|c| {
+                let stage = c.split('|').next().unwrap_or(c);
+                matches!(
+                    stage,
+                    "caption-start-recognition"
+                        | "caption-start-unavailable"
+                        | "caption-start-unstable"
+                )
+            });
+            if matches!(attempt.state, State::Starting { .. } | State::Recovering { .. })
+                && is_caption_pipeline_failure
+            {
+                self.feedback.caption_start_failed(code);
+                self.pending_end = Some("caption-start-unavailable");
+                self.pending_history = None;
+                self.remaining.clear();
+                return self.release(now, ReleaseReason::MediaFailure);
+            }
             let fault = self
                 .feedback
                 .failed(attempt.engine, &attempt.state, event, code);
@@ -425,16 +472,15 @@ impl Playback {
                 && matches!(attempt.state, State::Playing { .. })
                 && event == Event::Failure
                 && !attempt.stall_reconnected
-                && matches!(
+                && (matches!(
                     fault,
                     feedback::Fault::Transfer
                         | feedback::Fault::NetworkTimeout
                         | feedback::Fault::Ended
-                );
+                ) || code.is_some_and(|value| value.eq_ignore_ascii_case("invalididentity")));
             if tvengine_midstream_reconnect {
-                // After live playback is established on TVEngine, allow one
-                // clean same-line reconnect on mid-stream EOF/I/O/timeout drops
-                // instead of immediately demoting to the system player.
+                // Reset the host and reload the manifest and initialization
+                // before reusing a line whose active media binding was rejected.
                 self.next_engine = Engine::TvEngine;
                 self.next_stall_reconnected = true;
                 self.next_fallback_used = attempt.fallback_used;
@@ -464,6 +510,8 @@ impl Playback {
                 }
             } else if attempt.engine == Engine::TvEngine
                 && !attempt.fallback_used
+                && !attempt.caption_start
+                && !attempt.delayed_start
                 && system_fallback_allowed()
             {
                 // A decoder/format failure does not disqualify the provider; fall back to System on the same line.
@@ -650,6 +698,8 @@ impl Playback {
             first_output: None,
             measure_startup: true,
             delayed_start: false,
+            caption_start: false,
+            source_started: false,
             retry_with_automatic_engine: false,
             stall_reconnected: std::mem::take(&mut self.next_stall_reconnected),
             fallback_used: std::mem::take(&mut self.next_fallback_used),

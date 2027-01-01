@@ -148,6 +148,7 @@ final class SpeechCaptions implements Runnable {
     private final android.content.Context context;
     private final AssetManager assets;
     private final RemoteAsrClient.Decoder remoteAsr;
+    volatile RemoteAsrClient.ErrorKind remoteErrorKind = RemoteAsrClient.ErrorKind.NONE;
     private final GgufAsrClient.Decoder ggufAsr;
     private final OnnxAsrEngine.Decoder onnxAsr;
     private final SemanticModelClient.Classifier semanticClassifier;
@@ -186,7 +187,7 @@ final class SpeechCaptions implements Runnable {
         return Math.max(4000, Math.min(10000, prefs.getInt("speech.delay." + language, 6000)));
     }
 
-    SpeechCaptions(Core core, TVEnginePlayer engine, Executor worker, JSONObject key, String language, boolean automatic,
+    SpeechCaptions(Core core, TVEnginePlayer engine, Executor worker, JSONObject key, String language,
                    android.content.Context context, String route, Consumer<JSONObject> draw, Consumer<Boolean> invalid,
                    Consumer<JSONObject> translationOffer, boolean recognitionOnly) {
         this.core = core;
@@ -229,7 +230,7 @@ final class SpeechCaptions implements Runnable {
         // Subscribe before the renderer publishes the audio format.
         previewEnabled = prerollMs > 0 || key.optLong("source_revision") != 0;
         readablePreview = previewEnabled && recognitionOnly;
-        measurePreview = (prerollMs > 0 || engine.getCaptionStartupMs() > 0) && automatic;
+        measurePreview = prerollMs > 0 || engine.getCaptionStartupMs() > 0;
         if (measurePreview) prerollMs = 0;
         worker.execute(() -> request(fields("action","bind","binding",key)));
         usingExternal = remoteAsr != null || ggufAsr != null || onnxAsr != null;
@@ -265,7 +266,7 @@ final class SpeechCaptions implements Runnable {
     }
 
     private void scheduleStartup(long packetEndUs) {
-        if (checkedStartup || engine.getCaptionStartupMs() <= 0 || stopped) return;
+        if (checkedStartup || engine.getCaptionStartupMs() <= 0 || stopped || engine.getRequiresCaptionStartup()) return;
         int activeMs = voicedMs(handle);
         if (activeMs < 120 || previewOrigin == Long.MIN_VALUE) return;
         checkedStartup = true;
@@ -699,7 +700,11 @@ final class SpeechCaptions implements Runnable {
             long start = android.os.SystemClock.elapsedRealtime();
             byte[] text = retryPrepared(handle, span);
             if (text != null) submitReady(text, span, android.os.SystemClock.elapsedRealtime() - start, backlog);
-        } else if (remoteAsr == null || handle == 0) {
+        } else if (remoteAsr == null || handle == 0 || remoteAsr.shouldFailSession()) {
+            if (remoteAsr != null) {
+                remoteErrorKind = remoteAsr.lastError();
+                logWarn("remote_asr_session_failed kind=" + remoteErrorKind.name());
+            }
             main.post(() -> { if (!stopped) invalid.accept(true); });
         }
     }
@@ -1132,6 +1137,14 @@ final class SpeechCaptions implements Runnable {
         polling = true;
         JSONObject input = fields("binding",key,"action","clock","sequence",++sequence,
                 "position_us",position,"running",playing,"preroll",priming);
+        if (priming && engine.getRequiresCaptionStartup()) {
+            long end = audioRange()[1];
+            JSONObject probe = fields("elapsed_ms", android.os.SystemClock.elapsedRealtime() - readerStartedMs,
+                    "audio_end_us", end == Long.MIN_VALUE ? null : end,
+                    "video_end_us", clock.getBufferedVideoEndUs(), "expects_video", clock.getExpectsVideo());
+            try { input.put("startup_probe", probe); }
+            catch (org.json.JSONException invalid) { throw new IllegalStateException(invalid); }
+        }
         worker.execute(() -> {
             JSONObject reply = request(input);
             main.post(() -> {
@@ -1172,13 +1185,15 @@ final class SpeechCaptions implements Runnable {
                 } else {
                     draw.accept(RECHECK_DISPLAY);
                 }
-                long delay = 33;
+                long delay = 150;
                 if (waitingSpeechOnset) {
                     long left = speechStart - nowUs;
-                    delay = Math.max(1, Math.min(33, (left + 999) / 1000));
+                    long cap = left <= 250_000L ? 33 : 150;
+                    delay = Math.max(1, Math.min(cap, (left + 999) / 1000));
                 } else if (!reply.isNull("next_us")) {
                     long left = reply.optLong("next_us") - nowUs;
-                    delay = Math.max(1, Math.min(33, (left + 999) / 1000));
+                    long cap = left <= 250_000L ? 33 : 150;
+                    delay = Math.max(1, Math.min(cap, (left + 999) / 1000));
                 }
                 main.postDelayed(this, dirty ? 0 : delay);
             });

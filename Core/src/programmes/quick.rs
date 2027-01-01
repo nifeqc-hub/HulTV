@@ -158,7 +158,7 @@ impl Core {
                 return Err("invalidWindow");
             }
             let (window, pairs) =
-                guide.collect_window(&self.channels, cursor, stop, editorial, true)?;
+                guide.curated_window(&self.channels, cursor, stop, editorial)?;
             if window.version != versions.0
                 || window.refill_at.is_some()
                 || window.airings.len() > MAX_ROWS
@@ -200,38 +200,89 @@ impl Core {
         if self.catalog.programme_rules_state()? != "ready" {
             return Err("programmeRulesUnavailable");
         }
-        let (from, mut until) = guide_policy::bounds(reference, index)?;
-        let personal_horizon = filter.personal_picks && index == 0;
-        if personal_horizon {
-            until = reference.checked_add(HORIZON).ok_or("invalidWindow")?;
-            self.open_guide()?;
-            self.open_editorial()?;
-            let editorial = self.editorial.as_ref().unwrap();
-            if !editorial
-                .library
-                .items
-                .values()
-                .any(|preference| preference.followed)
-                && fixtures::names(&filter.fixture_terms).is_empty()
-            {
-                return self.publish_programmes(
-                    crate::programme_actions::ProjectedProgrammes {
-                        bounds: (from, until),
-                        guide_version: self.guide.as_ref().unwrap().version()?,
-                        refill_at: None,
-                        last_start: None,
-                        items: Vec::new(),
-                    },
-                    reference,
-                    filter,
-                    current.as_deref(),
-                );
+        if filter.personal_picks && filter.progressive_schedule {
+            let step = if filter.previous_schedule_window { -1 } else { 1 };
+            let mut window = index;
+            // Keep the visible page when paging reaches the end without a match.
+            let previous = ((index > 0 || step < 0)
+                && self.guide_page.as_ref().is_some_and(|page| {
+                    page.curated
+                        && page.bounds.0 >= reference
+                        && page.bounds.1 - page.bounds.0 == SPAN
+                        && page.catalog_version == self.catalog_version
+                        && page.matching_version == self.matching_version
+                        && page.programme_version == self.programme_version
+                }))
+            .then(|| self.guide_page.take())
+            .flatten();
+            loop {
+                let (from, until) = guide_policy::bounds(reference, window)?;
+                let mut reply = self.curated_programme_page(
+                    reference, from, until, filter.clone(), current.clone(), false,
+                )?;
+                let page = &reply["guide_page"];
+                let following = window + step;
+                if page["total"].as_u64() != Some(0)
+                    || page["truncated"].as_bool() == Some(true)
+                {
+                    reply["guide_page"]["schedule_window"] = json!(window);
+                    return Ok(reply);
+                }
+                if !(0..guide_policy::WINDOWS).contains(&following) {
+                    if let Some(previous) = previous
+                        && self.guide_page.as_ref().is_some_and(|p| p.guide_version == previous.guide_version)
+                    {
+                        let mut reply = previous.response(0)?;
+                        if step > 0
+                            && let (Some(total), Some(size)) = (
+                                reply["guide_page"]["total"].as_u64(),
+                                reply["guide_page"]["size"].as_u64(),
+                            )
+                            && total > size
+                            && size > 0
+                        {
+                            reply = previous.response(((total - 1) / size * size) as usize)?;
+                        }
+                        reply["guide_page"]["schedule_window"] =
+                            json!((previous.bounds.0 - reference) / SPAN);
+                        self.guide_page = Some(previous);
+                        return Ok(reply);
+                    }
+                    reply["guide_page"]["schedule_window"] = json!(window);
+                    return Ok(reply);
+                }
+                window = following;
             }
+        }
+        let (from, mut until) = guide_policy::bounds(reference, index)?;
+        let selection_horizon = filter.personal_picks && index == 0;
+        if selection_horizon {
+            until = reference.checked_add(HORIZON).ok_or("invalidWindow")?;
+        }
+        self.curated_programme_page(reference, from, until, filter, current, selection_horizon)
+    }
+
+    fn curated_programme_page(
+        &mut self,
+        reference: i64,
+        from: i64,
+        until: i64,
+        filter: discovery::Filter,
+        current: Option<String>,
+        selection_horizon: bool,
+    ) -> Result<Value, &'static str> {
+        if !fixtures::names(&filter.fixture_terms).is_empty() {
+            if selection_horizon {
+                self.open_guide()?;
+                self.open_editorial()?;
+                return self.project_selection_horizon(reference, until, filter, current.as_deref());
+            }
+            return self.guide_window(Some(reference), from, until, filter, current);
         }
         let (ready, reused) = self.ensure_curated(reference, from, until, false)?;
         if !ready {
-            if personal_horizon {
-                return self.project_personal_horizon(reference, until, filter, current.as_deref());
+            if selection_horizon {
+                return self.project_selection_horizon(reference, until, filter, current.as_deref());
             }
             return self.guide_window(Some(reference), from, until, filter, current);
         }
@@ -251,7 +302,7 @@ impl Core {
         Ok(response)
     }
 
-    fn project_personal_horizon(
+    fn project_selection_horizon(
         &mut self,
         from: i64,
         until: i64,
@@ -273,7 +324,7 @@ impl Core {
         while start < until {
             let end = start.saturating_add(SPAN).min(until);
             let (window, pairs) =
-                guide.collect_window(&self.channels, start, end, editorial, !terms.is_empty())?;
+                guide.collect_window(&self.channels, start, end, editorial, &terms)?;
             if window.version != versions.0 {
                 return Err("staleProgramme");
             }
@@ -285,10 +336,7 @@ impl Core {
             if !terms.is_empty() {
                 schedule.hints.apply(&mut items, from);
             }
-            items.retain(|item| {
-                item.recognition.as_ref().is_some_and(|rule| rule.followed)
-                    || (!terms.is_empty() && fixtures::selected(item, &terms))
-            });
+            items.retain(|item| item.recognition.is_some() || fixtures::selected(item, &terms));
             schedule.blocks.push(Block {
                 from: start,
                 until: end,

@@ -1,5 +1,5 @@
 enum LivePanel: Hashable {
-    case channels, raw, status, channelInfo, enginePicker, subtitlePicker, translationPicker, playbackTranslationSettings, playbackSources, statusGroups, settings, advanced, general, language, region, channelNames, visibility, captionStyle, translationSettings, backup, sources, sourceEditor, rules
+    case channels, raw, status, channelInfo, enginePicker, audioChannelPicker, subtitlePicker, translationPicker, playbackTranslationSettings, playbackSources, statusGroups, settings, advanced, general, language, region, channelNames, visibility, captionStyle, translationSettings, backup, sources, sourceEditor, rules
     case favorites, personal, followedProgrammes, about, search, guides, channelGuide, guideBinding, programmes
     case programmeLibrary, programmeRules, programmeCorrection
     case minimalSettings, channelNavigation, channelStyle, captionSettings, channelSettings, programmeSettings, displaySettings, networkSettings, captionDiagnostics

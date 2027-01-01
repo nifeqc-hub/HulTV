@@ -22,9 +22,10 @@ import org.json.JSONObject;
 
 final class RemoteAsrClient {
     enum Provider {
-        LLAMA_LAN("llama_lan", "", "default"),
+        LLAMA_LAN("llama_lan", "http://192.168.1.2:18946", "default"),
         OPENAI_WHISPER("openai_whisper", "https://api.openai.com/v1/audio/transcriptions", "whisper-1"),
-        DASHSCOPE_QWEN("dashscope_qwen", "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions", "qwen3-asr-flash");
+        DASHSCOPE_QWEN("dashscope_qwen", "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions", "qwen3-asr-flash"),
+        REALTIME_WS("realtime_ws", "wss://dashscope.aliyuncs.com/api-ws/v1/realtime?model=qwen-audio-4-asr-realtime", "qwen-audio-4-asr-realtime");
 
         final String id;
         final String defaultEndpoint;
@@ -55,6 +56,7 @@ final class RemoteAsrClient {
                 case LLAMA_LAN -> ctx.getString(R.string.speech_remote_provider_llama);
                 case OPENAI_WHISPER -> ctx.getString(R.string.speech_remote_provider_openai);
                 case DASHSCOPE_QWEN -> ctx.getString(R.string.speech_remote_provider_dashscope);
+                case REALTIME_WS -> "Realtime WebSocket (Qwen4 / OpenAI / Deepgram / LAN)";
             };
         }
     }
@@ -74,13 +76,45 @@ final class RemoteAsrClient {
             this.model = model == null ? "" : model.trim();
         }
 
+        static boolean isLanHost(String raw) {
+            if (raw == null || raw.isEmpty()) return false;
+            String h = raw.replace("[", "").replace("]", "").toLowerCase(Locale.ROOT);
+            if ("localhost".equals(h) || "::1".equals(h)
+                    || (h.endsWith(".local") && h.length() > 6 && !h.contains(".."))) {
+                return true;
+            }
+            String[] parts = h.split("\\.", -1);
+            if (parts.length == 4) {
+                try {
+                    int a = Integer.parseInt(parts[0]);
+                    int b = Integer.parseInt(parts[1]);
+                    int c = Integer.parseInt(parts[2]);
+                    int d = Integer.parseInt(parts[3]);
+                    if (a >= 0 && a <= 255 && b >= 0 && b <= 255 && c >= 0 && c <= 255 && d >= 0 && d <= 255) {
+                        if (a == 127 || a == 10) return true;
+                        if (a == 192 && b == 168) return true;
+                        if (a == 172 && b >= 16 && b <= 31) return true;
+                        if (a == 169 && b == 254) return true;
+                        if (a == 100 && b >= 64 && b <= 127) return true;
+                    }
+                } catch (NumberFormatException ignored) {}
+            }
+            return h.contains(":") && (h.startsWith("fc") || h.startsWith("fd") || h.startsWith("fe80:"));
+        }
+
         boolean isReady() {
             if (!enabled || endpoint.isEmpty()) return false;
             android.net.Uri uri = android.net.Uri.parse(endpoint);
-            if (uri.getHost() == null || uri.getHost().isEmpty() || uri.getUserInfo() != null) return false;
-            if (!"https".equals(uri.getScheme()) &&
-                    !(provider == Provider.LLAMA_LAN && apiKey.isEmpty() && "http".equals(uri.getScheme()))) return false;
-            if (provider != Provider.LLAMA_LAN && apiKey.isEmpty()) return false;
+            String host = uri.getHost();
+            if (host == null || host.isEmpty() || uri.getUserInfo() != null) return false;
+            boolean lan = isLanHost(host);
+            String scheme = uri.getScheme();
+            if (provider == Provider.REALTIME_WS) {
+                if (!"wss".equals(scheme) && !(lan && "ws".equals(scheme))) return false;
+            } else {
+                if (!"https".equals(scheme) && !(lan && "http".equals(scheme))) return false;
+            }
+            if (!lan && provider != Provider.LLAMA_LAN && apiKey.isEmpty()) return false;
             return true;
         }
 
@@ -88,11 +122,37 @@ final class RemoteAsrClient {
             return "speech.remote.credential." + provider.id + "." + endpoint;
         }
 
+        private static String endpointKey(Provider provider) {
+            return "speech.remote.endpoint." + provider.id;
+        }
+
+        private static String modelKey(Provider provider) {
+            return "speech.remote.model." + provider.id;
+        }
+
+        static String savedEndpoint(Context ctx, Provider provider) {
+            SharedPreferences prefs = ctx.getSharedPreferences("appearance", 0);
+            String perProvider = prefs.getString(endpointKey(provider), "");
+            if (!perProvider.isEmpty()) return perProvider;
+            Provider active = Provider.fromId(prefs.getString("speech.remote.provider", Provider.LLAMA_LAN.id));
+            return active == provider ? prefs.getString("speech.remote.endpoint", "") : "";
+        }
+
+        static String savedModel(Context ctx, Provider provider) {
+            SharedPreferences prefs = ctx.getSharedPreferences("appearance", 0);
+            String perProvider = prefs.getString(modelKey(provider), "");
+            if (!perProvider.isEmpty()) return perProvider;
+            Provider active = Provider.fromId(prefs.getString("speech.remote.provider", Provider.LLAMA_LAN.id));
+            return active == provider ? prefs.getString("speech.remote.model", "") : "";
+        }
+
         static synchronized Config load(Context ctx) {
             SharedPreferences prefs = ctx.getSharedPreferences("appearance", 0);
             Provider provider = Provider.fromId(prefs.getString("speech.remote.provider", Provider.LLAMA_LAN.id));
-            String endpoint = prefs.getString("speech.remote.endpoint", "");
-            String model = prefs.getString("speech.remote.model", "");
+            String endpoint = prefs.getString(endpointKey(provider), "");
+            if (endpoint.isEmpty()) endpoint = prefs.getString("speech.remote.endpoint", "");
+            String model = prefs.getString(modelKey(provider), "");
+            if (model.isEmpty()) model = prefs.getString("speech.remote.model", "");
             boolean enabled = prefs.getBoolean("speech.remote.enabled", false);
             String key = prefs.getString("speech.remote.api_key", "");
             Config legacy = new Config(enabled, provider, endpoint, key, model);
@@ -106,6 +166,9 @@ final class RemoteAsrClient {
                 if (!legacy.slot().equals(credential.getString("slot"))) throw new java.io.IOException();
                 return new Config(enabled, provider, endpoint, credential.getString("key"), model);
             } catch (Exception unavailable) {
+                if (provider == Provider.LLAMA_LAN) {
+                    return new Config(enabled, provider, endpoint, "", model);
+                }
                 return new Config(false, provider, endpoint, "", model);
             }
         }
@@ -118,11 +181,16 @@ final class RemoteAsrClient {
                 try {
                     String ref = apiKey.isEmpty() ? null : vault.insert(
                             new JSONObject().put("slot", slot()).put("key", apiKey));
-                    if (!prefs.edit().putString(slot(), ref).remove("speech.remote.api_key")
+                    SharedPreferences.Editor editor = prefs.edit()
+                            .putString(slot(), ref)
+                            .remove("speech.remote.api_key")
                             .putBoolean("speech.remote.enabled", enabled)
                             .putString("speech.remote.provider", provider.id)
                             .putString("speech.remote.endpoint", endpoint)
-                            .putString("speech.remote.model", model).commit()) return false;
+                            .putString("speech.remote.model", model);
+                    if (!endpoint.isEmpty()) editor.putString(endpointKey(provider), endpoint);
+                    if (!model.isEmpty()) editor.putString(modelKey(provider), model);
+                    if (!editor.commit()) return false;
                     if (old != null) vault.remove(old);
                     return true;
                 } catch (Exception unavailable) {
@@ -144,31 +212,62 @@ final class RemoteAsrClient {
         int pad = Math.round(20 * host.getResources().getDisplayMetrics().density);
         box.setPadding(pad, pad / 2, pad, pad / 2);
 
+        LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        rowLp.bottomMargin = host.dp(8);
+
         CheckBox enableBox = new CheckBox(host);
         enableBox.setText(R.string.speech_remote_enabled);
         enableBox.setChecked(cur.enabled);
-        box.addView(enableBox);
+        MenuDialogs.styleCompoundRow(host, enableBox);
+        box.addView(enableBox, new LinearLayout.LayoutParams(rowLp));
 
         final Provider[] selected = {cur.provider};
         Button providerBtn = new Button(host);
         providerBtn.setText(host.getString(R.string.speech_remote_provider) + ": " + selected[0].label(host));
-        box.addView(providerBtn);
+        MenuDialogs.styleButton(host, providerBtn, true);
+        android.graphics.drawable.StateListDrawable provBg = new android.graphics.drawable.StateListDrawable();
+        provBg.addState(new int[]{android.R.attr.state_focused}, MenuMaterial.selection(providerBtn, true));
+        provBg.addState(new int[]{android.R.attr.state_pressed}, MenuMaterial.selection(providerBtn, true));
+        provBg.addState(new int[0], MenuMaterial.rowSurface(providerBtn, 12));
+        providerBtn.setBackground(provBg);
+        box.addView(providerBtn, new LinearLayout.LayoutParams(rowLp));
+
+        java.util.EnumMap<Provider, String> draftEndpoints = new java.util.EnumMap<>(Provider.class);
+        java.util.EnumMap<Provider, String> draftModels = new java.util.EnumMap<>(Provider.class);
+        for (Provider p : Provider.values()) {
+            String savedEp = Config.savedEndpoint(host, p);
+            if (!savedEp.isEmpty()) draftEndpoints.put(p, savedEp);
+            String savedMd = Config.savedModel(host, p);
+            if (!savedMd.isEmpty()) draftModels.put(p, savedMd);
+        }
 
         EditText endpointInput = new EditText(host);
-        endpointInput.setHint(R.string.speech_remote_endpoint);
+        endpointInput.setHint(cur.provider == Provider.LLAMA_LAN
+                ? cur.provider.defaultEndpoint
+                : host.getString(R.string.speech_remote_endpoint));
         endpointInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        endpointInput.setText(cur.endpoint.isEmpty() ? cur.provider.defaultEndpoint : cur.endpoint);
-        box.addView(endpointInput);
+        String initialEndpoint = cur.endpoint.isEmpty()
+                ? (cur.provider == Provider.LLAMA_LAN ? "" : cur.provider.defaultEndpoint)
+                : cur.endpoint;
+        endpointInput.setText(initialEndpoint);
+        MenuDialogs.styleInput(host, endpointInput);
+        LinearLayout.LayoutParams inputLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        inputLp.topMargin = host.dp(8);
+        box.addView(endpointInput, inputLp);
 
         EditText keyInput = new EditText(host);
         keyInput.setHint(R.string.speech_remote_api_key);
         keyInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         keyInput.setText(cur.apiKey);
-        box.addView(keyInput);
+        MenuDialogs.styleInput(host, keyInput);
+        box.addView(keyInput, new LinearLayout.LayoutParams(inputLp));
+        final boolean[] fillingFromPhone = {false};
         endpointInput.addTextChangedListener(new android.text.TextWatcher() {
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             public void onTextChanged(CharSequence s, int start, int before, int count) {
-                keyInput.setText("");
+                if (!fillingFromPhone[0]) keyInput.setText("");
             }
             public void afterTextChanged(android.text.Editable s) {}
         });
@@ -177,31 +276,70 @@ final class RemoteAsrClient {
         modelInput.setHint(R.string.speech_remote_model);
         modelInput.setInputType(InputType.TYPE_CLASS_TEXT);
         modelInput.setText(cur.model.isEmpty() ? cur.provider.defaultModel : cur.model);
-        box.addView(modelInput);
+        MenuDialogs.styleInput(host, modelInput);
+        box.addView(modelInput, new LinearLayout.LayoutParams(inputLp));
 
         TextView note = new TextView(host);
         note.setText(R.string.speech_remote_api_note);
+        note.setTextColor(MenuMaterial.secondaryInk(host));
         note.setPadding(0, pad / 2, 0, 0);
         box.addView(note);
 
         providerBtn.setOnClickListener(v -> {
             Provider prev = selected[0];
+            String prevEp = endpointInput.getText().toString().trim();
+            String prevMd = modelInput.getText().toString().trim();
+            if (!prevEp.isEmpty()) draftEndpoints.put(prev, prevEp);
+            if (!prevMd.isEmpty()) draftModels.put(prev, prevMd);
             Provider next = prev.next();
             keyInput.setText("");
             selected[0] = next;
             providerBtn.setText(host.getString(R.string.speech_remote_provider) + ": " + next.label(host));
-            String ep = endpointInput.getText().toString().trim();
-            if (ep.isEmpty() || ep.equals(prev.defaultEndpoint)) endpointInput.setText(next.defaultEndpoint);
-            String md = modelInput.getText().toString().trim();
-            if (md.isEmpty() || md.equals(prev.defaultModel)) modelInput.setText(next.defaultModel);
+            endpointInput.setHint(next == Provider.LLAMA_LAN
+                    ? next.defaultEndpoint
+                    : host.getString(R.string.speech_remote_endpoint));
+            String nextEp = draftEndpoints.get(next);
+            if (nextEp != null && !nextEp.isEmpty()) {
+                endpointInput.setText(nextEp);
+            } else {
+                endpointInput.setText(next == Provider.LLAMA_LAN ? "" : next.defaultEndpoint);
+            }
+            String nextMd = draftModels.get(next);
+            modelInput.setText(nextMd != null && !nextMd.isEmpty() ? nextMd : next.defaultModel);
         });
 
+        final AlertDialog[] holder = new AlertDialog[1];
+        java.util.List<PhoneInputRelay.Field> relayFields = java.util.Arrays.asList(
+                new PhoneInputRelay.Field(host.getString(R.string.speech_remote_endpoint), endpointInput, false),
+                new PhoneInputRelay.Field(host.getString(R.string.speech_remote_api_key), keyInput, true),
+                new PhoneInputRelay.Field(host.getString(R.string.speech_remote_model), modelInput, false)
+        );
+        PhoneInputRelay.Session relay = PhoneInputRelay.start(host, host.getString(R.string.speech_remote_api),
+                relayFields, values -> {
+                    fillingFromPhone[0] = true;
+                    try {
+                        if (values.size() > 0 && !values.get(0).trim().isEmpty()) endpointInput.setText(values.get(0).trim());
+                        if (values.size() > 1 && !values.get(1).trim().isEmpty()) keyInput.setText(values.get(1).trim());
+                        if (values.size() > 2 && !values.get(2).trim().isEmpty()) modelInput.setText(values.get(2).trim());
+                    } finally {
+                        fillingFromPhone[0] = false;
+                    }
+                    AlertDialog active = holder[0];
+                    if (active != null && active.isShowing()) {
+                        active.getButton(AlertDialog.BUTTON_POSITIVE).requestFocus();
+                    }
+                });
+        android.view.View content = relay != null ? PhoneInputRelay.compose(host, box, relay) : box;
+        if (relay != null) box.setPadding(0, pad / 4, 0, pad / 4);
         AlertDialog dialog = MenuDialogs.builder(host)
                 .setTitle(R.string.speech_remote_api)
-                .setView(box)
+                .setView(content)
                 .setPositiveButton(android.R.string.ok, null)
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
+        holder[0] = dialog;
+        PhoneInputRelay.widenForQr(host, dialog, relay);
+        if (relay != null) relay.bindDismiss(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             Config config = new Config(enableBox.isChecked(), selected[0],
                     endpointInput.getText().toString(), keyInput.getText().toString(),
@@ -231,11 +369,49 @@ final class RemoteAsrClient {
         }
     }
 
+    enum ErrorKind { NONE, AUTH, QUOTA, ENDPOINT, DISCONNECTED }
+
+    private static final long LAN_COLD_IDLE_MS = 120_000L;
+    private static final int LAN_COLD_TIMEOUT_MS = 8_000;
+    private static final int WARM_TIMEOUT_MS = 5_000;
+    private static volatile long lastLanSuccessAtMs;
+    private static final java.util.concurrent.atomic.AtomicBoolean warmingLan =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
+
     private final Config config;
     private static final java.util.concurrent.ScheduledExecutorService DEADLINES =
             java.util.concurrent.Executors.newSingleThreadScheduledExecutor();
     private volatile boolean cancelled;
     private volatile HttpURLConnection activeConn;
+    volatile ErrorKind lastError = ErrorKind.NONE;
+
+    private static boolean isColdLan(Config cfg) {
+        if (!cfg.enabled || !cfg.isReady() || cfg.provider != Provider.LLAMA_LAN) return false;
+        String host = android.net.Uri.parse(cfg.endpoint).getHost();
+        if (!Config.isLanHost(host)) return false;
+        long last = lastLanSuccessAtMs;
+        return last == 0 || android.os.SystemClock.elapsedRealtime() - last >= LAN_COLD_IDLE_MS;
+    }
+
+    static void warmupIfColdLan(Context ctx) {
+        Config cfg = Config.load(ctx);
+        if (!isColdLan(cfg) || !warmingLan.compareAndSet(false, true)) return;
+        Core.ASYNC.execute(() -> {
+            long t0 = android.os.SystemClock.elapsedRealtime();
+            try {
+                float[] silence = new float[3200];
+                RemoteAsrClient probe = new RemoteAsrClient(cfg);
+                Result r = probe.transcribe(silence, silence.length, 16000, "auto");
+                if (r != null) {
+                    AppLogStore.record("SPEECH", "remote_asr_warmup_ok elapsedMS="
+                            + (android.os.SystemClock.elapsedRealtime() - t0));
+                }
+            } catch (Exception ignored) {
+            } finally {
+                warmingLan.set(false);
+            }
+        });
+    }
 
     RemoteAsrClient(Config config) {
         this.config = config;
@@ -391,13 +567,18 @@ final class RemoteAsrClient {
             }
             return raw;
         } catch (Exception e) {
+            if (!cancelled && lastError == ErrorKind.NONE) lastError = ErrorKind.DISCONNECTED;
             return null;
         }
     }
 
     Result transcribe(float[] samples, int count, int sampleRate, String languageHint) {
+        lastError = ErrorKind.NONE;
         String targetUrl = resolvedUrl();
-        if (targetUrl == null) return null;
+        if (targetUrl == null) {
+            lastError = ErrorKind.ENDPOINT;
+            return null;
+        }
         byte[] wav = encodeWav16k(samples, count, sampleRate);
         long startNs = System.nanoTime();
         HttpURLConnection conn = null;
@@ -407,11 +588,13 @@ final class RemoteAsrClient {
             activeConn = conn;
             if (cancelled) return null;
             HttpURLConnection current = conn;
-            timeout = DEADLINES.schedule(current::disconnect, 5, java.util.concurrent.TimeUnit.SECONDS);
+            boolean coldLan = isColdLan(config);
+            int timeoutMs = coldLan ? LAN_COLD_TIMEOUT_MS : WARM_TIMEOUT_MS;
+            timeout = DEADLINES.schedule(current::disconnect, timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS);
             conn.setInstanceFollowRedirects(false);
             conn.setRequestMethod("POST");
             conn.setConnectTimeout(4500);
-            conn.setReadTimeout(5000);
+            conn.setReadTimeout(timeoutMs);
             conn.setDoOutput(true);
             if (!config.apiKey.isEmpty()) {
                 conn.setRequestProperty("Authorization", "Bearer " + config.apiKey);
@@ -455,7 +638,13 @@ final class RemoteAsrClient {
                 try (OutputStream os = conn.getOutputStream()) { os.write(outBytes); }
             }
             int code = conn.getResponseCode();
-            if (code < 200 || code >= 300) return null;
+            if (code == 401 || code == 403) { lastError = ErrorKind.AUTH; return null; }
+            if (code == 429) { lastError = ErrorKind.QUOTA; return null; }
+            if (code == 400 || code == 404 || code == 405 || code == 415 || code == 422) {
+                lastError = ErrorKind.ENDPOINT;
+                return null;
+            }
+            if (code < 200 || code >= 300) { lastError = ErrorKind.DISCONNECTED; return null; }
             ByteArrayOutputStream respBuf = new ByteArrayOutputStream();
             try (InputStream is = conn.getInputStream()) {
                 byte[] buf = new byte[4096];
@@ -466,7 +655,10 @@ final class RemoteAsrClient {
                 }
             }
             long elapsedUs = (System.nanoTime() - startNs) / 1000L;
-            if (elapsedUs > 5_000_000L || cancelled) return null;
+            if (elapsedUs > timeoutMs * 1_000L || cancelled) return null;
+            if (config.provider == Provider.LLAMA_LAN) {
+                lastLanSuccessAtMs = android.os.SystemClock.elapsedRealtime();
+            }
             JSONObject json = new JSONObject(respBuf.toString(StandardCharsets.UTF_8.name()));
             String fallbackLang = "auto".equals(languageHint) ? "" : languageHint;
             if (config.provider == Provider.OPENAI_WHISPER) {
@@ -484,6 +676,7 @@ final class RemoteAsrClient {
             }
             return null;
         } catch (Exception e) {
+            if (!cancelled && lastError == ErrorKind.NONE) lastError = ErrorKind.DISCONNECTED;
             return null;
         } finally {
             if (timeout != null) timeout.cancel(false);
@@ -502,7 +695,9 @@ final class RemoteAsrClient {
 
     static final class Decoder {
         private final RemoteAsrClient client;
-        private final String languageHint;
+        private volatile String languageHint;
+        private int kanaMismatchStreak = 0;
+        private int hangulMismatchStreak = 0;
 
         private int consecutiveFailures = 0;
         private long cooldownUntilNs = 0;
@@ -512,8 +707,46 @@ final class RemoteAsrClient {
             this.languageHint = language == null ? "auto" : language;
         }
 
+        private void maybeCorrectLanguageHint(String text) {
+            if (text == null || text.isEmpty()) return;
+            String cur = languageHint;
+            int kana = 0, hangul = 0;
+            for (int i = 0; i < text.length(); i++) {
+                char c = text.charAt(i);
+                if (c >= '\u3040' && c <= '\u30ff') kana++;
+                else if (c >= '\uac00' && c <= '\ud7af') hangul++;
+            }
+            if (!"ja".equals(cur) && kana >= 3) {
+                if (++kanaMismatchStreak >= 2) {
+                    languageHint = "ja";
+                    kanaMismatchStreak = 0;
+                    AppLogStore.record("SPEECH", "remote_asr_lang_autocorrect from=" + cur + " to=ja");
+                }
+            } else {
+                kanaMismatchStreak = 0;
+            }
+            if (!"ko".equals(cur) && hangul >= 3) {
+                if (++hangulMismatchStreak >= 2) {
+                    languageHint = "ko";
+                    hangulMismatchStreak = 0;
+                    AppLogStore.record("SPEECH", "remote_asr_lang_autocorrect from=" + cur + " to=ko");
+                }
+            } else {
+                hangulMismatchStreak = 0;
+            }
+        }
+
         void cancel() {
             client.cancel();
+        }
+
+        ErrorKind lastError() {
+            return client.lastError;
+        }
+
+        boolean shouldFailSession() {
+            ErrorKind kind = client.lastError;
+            return kind == ErrorKind.AUTH || kind == ErrorKind.ENDPOINT || consecutiveFailures >= 5;
         }
 
         void transcribe(float[] audio, long[] span, RemoteAsrClient.Emitter emitter) {
@@ -534,6 +767,7 @@ final class RemoteAsrClient {
             }
             consecutiveFailures = 0;
             String cleaned = cleanTranscript(res.text);
+            maybeCorrectLanguageHint(cleaned);
             boolean usable = !cleaned.isEmpty();
             long boundedEndUs = Math.max(onsetUs + 20_000L, endUs - Math.min(pauseMs, 480L) * 1_000L);
             String lang = res.detectedLanguage.isEmpty()

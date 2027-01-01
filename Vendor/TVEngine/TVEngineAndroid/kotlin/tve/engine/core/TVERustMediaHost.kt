@@ -48,6 +48,7 @@ class TVERustMediaHost(
     recoveringPlayback: Boolean = false,
     speechPreviewRequested: Boolean = false,
     private val captionStartupMs: Int = 0,
+    private val requiresCaptionStartup: Boolean = false,
 ) {
     // A local PCM reserve protects the audio sink. Only explicit preroll
     // requests may extend the playback deadline or delay the Rust timeline.
@@ -136,13 +137,66 @@ class TVERustMediaHost(
     private var startup: MediaStartupReceipt? = null
     private val captionGate = java.util.concurrent.atomic.AtomicBoolean(false)
     @Volatile private var captionStartupCutoffNs: ULong? = null
-    fun releaseCaptionStartup() {
-        if (!captionGate.compareAndSet(true, false) || isCancelled) return
-        captionStartupCutoffNs = null
-        // This API can only shorten an unclaimed startup. It cannot seek or hold.
-        val status = TVERustMediaBuffer.api.tve_rust_translation_preroll(1, scopeHandle.toLong(), 0L)
-        tvePlaybackLog("caption-start release status=$status")
-        if (status == 0) wake()
+    @Volatile private var inPlaceHoldDeadlineNs: ULong? = null
+    val isInPlaceTranslationHeld: Boolean get() = inPlaceHoldDeadlineNs != null
+    @Volatile var canStartPlayback = !requiresCaptionStartup
+        private set
+
+    fun beginInPlaceTranslationHold(maxHoldMs: Long): Boolean {
+        if (isCancelled || control.isShutdown) return false
+        if (renderer.beginInPlaceTranslationHold() == null) return false
+        val deadlineNs = clockNowNs() + maxHoldMs.coerceIn(1_000L, 20_000L).toULong() * 1_000_000uL
+        inPlaceHoldDeadlineNs = deadlineNs
+        control.execute {
+            if (isCancelled) {
+                inPlaceHoldDeadlineNs = null
+                return@execute
+            }
+            val now = clockNowNs()
+            TVERustMediaBuffer.api.tve_rust_recognition_window(1, scopeHandle.toLong(), 8_000)
+            if (loaded) renderer.requestAudioPreview(this)
+            observe()
+            pump()
+            armWake(minOf(deadlineNs, now + 100_000_000uL))
+        }
+        return true
+    }
+
+    fun endInPlaceTranslationPreroll() {
+        if (control.isShutdown) return
+        control.execute {
+            if (inPlaceHoldDeadlineNs != null) {
+                inPlaceHoldDeadlineNs = null
+                renderer.releaseInPlaceTranslationHold()
+            }
+        }
+    }
+
+    fun releaseCaptionStartup(ready: Boolean) {
+        if (control.isShutdown) return
+        control.execute {
+            if (isCancelled) return@execute
+            if (inPlaceHoldDeadlineNs != null) {
+                inPlaceHoldDeadlineNs = null
+                renderer.releaseInPlaceTranslationHold()
+                return@execute
+            }
+            if (requiresCaptionStartup && !ready) return@execute
+            val held = captionGate.getAndSet(false)
+            if (!held && canStartPlayback) return@execute
+            captionStartupCutoffNs = null
+            if (held) {
+                val status = TVERustMediaBuffer.api.tve_rust_translation_preroll(1, scopeHandle.toLong(), 0L)
+                tvePlaybackLog("caption-start release status=$status")
+                if (status != 0) {
+                    beginStop(CoreException.InvalidState())
+                    return@execute
+                }
+            }
+            canStartPlayback = true
+            observe()
+            pump()
+        }
     }
 
     @Volatile var reachedEnd = false
@@ -557,6 +611,16 @@ class TVERustMediaHost(
                 if (loaded) renderer.requestAudioPreview(this)
                 observe()
                 pump()
+                val holdDeadline = inPlaceHoldDeadlineNs
+                if (holdDeadline != null) {
+                    val nowNs = clockNowNs()
+                    if (nowNs >= holdDeadline) {
+                        inPlaceHoldDeadlineNs = null
+                        renderer.releaseInPlaceTranslationHold()
+                    } else {
+                        armWake(minOf(holdDeadline, nowNs + 100_000_000uL))
+                    }
+                }
             } catch (error: Throwable) {
                 beginStop(error)
             }
@@ -651,9 +715,10 @@ class TVERustMediaHost(
     fun reserveInput(kind: MediaKind): Pair<MediaPacket, MediaRenderTiming>? {
         if (isCancelled) return null
         val activeScope = currentScope() ?: return null
-        val packet = activeScope.reserveMediaPacket(kind, clockNowNs()) ?: return null
+        val now = clockNowNs()
+        val packet = activeScope.reserveMediaPacket(kind, now) ?: return null
         try {
-            return packet to activeScope.mediaRenderTiming(key, packet.token, clockNowNs())
+            return packet to activeScope.mediaRenderTiming(key, packet.token, now)
         } catch (error: Throwable) {
             reject(packet)
             throw error

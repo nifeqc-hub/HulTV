@@ -520,15 +520,6 @@ extension LibraryModel {
         }
         if ProcessInfo.processInfo.arguments.contains("--verify-caption-delay-restart") {
             guard captions.translation.active else { record("FAIL translation configuration"); return }
-            let defaults = UserDefaults.standard
-            let automatic = defaults.object(forKey: SourceCaptions.automaticDelayKey)
-            let manual = defaults.object(forKey: SourceCaptions.manualDelayKey)
-            defer {
-                defaults.set(automatic, forKey: SourceCaptions.automaticDelayKey)
-                defaults.set(manual, forKey: SourceCaptions.manualDelayKey)
-            }
-            defaults.set(readyGate || gateTimeout, forKey: SourceCaptions.automaticDelayKey)
-            defaults.set(3_000, forKey: SourceCaptions.manualDelayKey)
             captions.setMode(0)
             captions.setLanguage("en", translating: false)
             if ProcessInfo.processInfo.arguments.contains("--verify-caption-track") {
@@ -541,31 +532,28 @@ extension LibraryModel {
                 record("FAIL live restart or preparation state")
                 return
             }
-            guard await wait("delay applied", {
-                guard captions.speechAttempt != before else { return false }
-                if readyGate || gateTimeout {
-                    if case .translation = media.enginePlayer.liveAudioDelay { return true }
-                    return false
-                }
-                return media.enginePlayer.liveAudioDelay == .fixed(milliseconds: 3_000)
+            guard await wait("automatic gate applied", {
+                captions.speechAttempt != before && media.enginePlayer.requiresCaptionStartup
             }) else { return }
+            if gateTimeout {
+                guard await wait("translation startup fails closed", attempts: 360, {
+                    if case .failed(let failure) = status { return failure.reason == "Translation unavailable" }
+                    return false
+                }) else { return }
+                record("PASS complete elapsed=\(started.duration(to: .now))")
+                return
+            }
             guard await wait("live resumed", attempts: 360, { status == .playing && activeEngine == .tvEngine }) else {
                 record(playbackTrace.joined(separator: "\n"))
                 return
             }
             let elapsed = started.duration(to: .now)
             let readyAt = captions.translation.prerollReadyAt
-            let accepted = readyAt.map { $0 >= started && $0 <= .now } == true &&
-                captions.translation.translatedPTS != nil
-            let expectedDelay = readyGate ? elapsed < .seconds(15) && accepted
-                : elapsed >= (gateTimeout ? .milliseconds(14_900) : .milliseconds(2_900))
-            guard expectedDelay, selection?.id == channel.id else {
-                record("FAIL playback delay or channel elapsed=\(elapsed) accepted=\(accepted)")
+            guard let readyAt, readyAt >= started, readyAt <= .now, selection?.id == channel.id else {
+                record("FAIL automatic playback gate or channel elapsed=\(elapsed)")
                 return
             }
-            if readyGate, let readyAt {
-                record("captionAcceptedToPlaying=\(readyAt.duration(to: .now))")
-            }
+            record("captionAcceptedToPlaying=\(readyAt.duration(to: .now))")
             if ProcessInfo.processInfo.arguments.contains("--verify-caption-timing-readout") {
                 var presentationError: Int64?
                 guard await wait("displayed subtitle timing sample", attempts: 360, {
@@ -711,17 +699,21 @@ extension LibraryModel {
         record("PASS measured wrap")
         let style = captions.style
         style.reset()
-        guard style.opacity == 0, style.value(.size) == 100 else { record("FAIL default style"); return }
+        guard style.opacity == 0, !style.showsBackground, style.value(.size) == 100 else { record("FAIL default style"); return }
         for option in CaptionStyle.Option.allCases { style.next(option) }
         let adjusted = style.font(48)
-        guard adjusted.pointSize > 48, style.opacity == 0.1, style.kern(adjusted) > 0,
+        guard adjusted.pointSize > 48, style.opacity == 0.5, style.kern(adjusted) > 0,
               style.gap(adjusted) > 4, CaptionStyle().value(.font) == 1,
               let split = captions.rows[0].wrap(width: 220, font: adjusted, kern: style.kern(adjusted)),
               split.joined() == captions.rows[0].body, !split.contains(where: { $0.hasPrefix("。") })
         else { record("FAIL style"); return }
         guard style.color == .black, style.plate == .white else { record("FAIL black on white"); return }
         style.next(.background)
-        guard style.color == .black, style.plate == .black, style.opacity == 0.1 else { record("FAIL independent colors"); return }
+        guard style.color == .black, style.plate == .black, style.opacity == 0.5 else { record("FAIL independent colors"); return }
+        style.next(.backgroundEnabled)
+        guard style.opacity == 0, style.value(.transparency) == 50 else { record("FAIL background off"); return }
+        style.next(.backgroundEnabled)
+        guard style.opacity == 0.5 else { record("FAIL background restored"); return }
         style.reset()
         record("PASS style")
         guard await wait("clear", { captions.rows.isEmpty }) else { return }

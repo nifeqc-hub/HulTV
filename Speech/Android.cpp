@@ -211,19 +211,23 @@ extern "C" JNIEXPORT jbyteArray JNICALL Java_local_beck_iptv_SpeechCaptions_popR
 extern "C" JNIEXPORT jbyteArray JNICALL Java_local_beck_iptv_SpeechCaptions_push(
         JNIEnv *env, jclass, jlong handle, jbyteArray pcm, jint frames, jint rate, jint channels,
         jboolean floating, jlong pts, jlong backlog, jlongArray span, jobjectArray decision) {
-    if (!handle || frames < 1 || frames > 48000 || channels < 1 || channels > 8 ||
+    if (!handle || !pcm || !span || frames < 1 || frames > 48000 || channels < 1 || channels > 8 ||
         pts < 0 || pts > INT64_MAX/2 || env->GetArrayLength(span) < 5 ||
         env->GetArrayLength(pcm) != frames * channels * (floating ? 4 : 2)) return nullptr;
-    // No Java array stays pinned while the acoustic model runs.
-    thread_local std::vector<jbyte> block;
-    block.resize(env->GetArrayLength(pcm));
-    env->GetByteArrayRegion(pcm, 0, block.size(), block.data());
-    if (env->ExceptionCheck()) return nullptr;
-    int64_t result[4]{};
-    auto speech = reinterpret_cast<TVSpeech *>(handle);
-    auto text = pushAudio(env, decision, speech, block.data(), frames,
-                               rate, channels, floating, pts, backlog, result);
-    return cueBytes(env, speech, span, text, result);
+    try {
+        // No Java array stays pinned while the acoustic model runs.
+        thread_local std::vector<jbyte> block;
+        block.resize(static_cast<size_t>(env->GetArrayLength(pcm)));
+        env->GetByteArrayRegion(pcm, 0, static_cast<jsize>(block.size()), block.data());
+        if (env->ExceptionCheck()) return nullptr;
+        int64_t result[4]{};
+        auto speech = reinterpret_cast<TVSpeech *>(handle);
+        auto text = pushAudio(env, decision, speech, block.data(), frames,
+                                   rate, channels, floating, pts, backlog, result);
+        return cueBytes(env, speech, span, text, result);
+    } catch (...) {
+        return nullptr;
+    }
 }
 
 extern "C" JNIEXPORT jboolean JNICALL Java_local_beck_iptv_GgufAsrClient_nativeAvailable(
@@ -246,14 +250,20 @@ extern "C" JNIEXPORT jstring JNICALL Java_local_beck_iptv_GgufAsrClient_nativeTr
         JNIEnv *env, jclass, jlong handle, jfloatArray pcm16k, jint nSamples,
         jstring languageHint, jint timeoutMs) {
     if (!handle || !pcm16k || nSamples <= 0) return nullptr;
-    std::vector<float> buf(static_cast<size_t>(nSamples));
-    env->GetFloatArrayRegion(pcm16k, 0, nSamples, buf.data());
-    if (env->ExceptionCheck()) return nullptr;
-    const char *lang = languageHint ? env->GetStringUTFChars(languageHint, nullptr) : nullptr;
-    const char *res = tv_gguf_asr_transcribe(
-            reinterpret_cast<TVGgufAsr *>(handle), buf.data(), nSamples, lang, timeoutMs);
-    if (lang) env->ReleaseStringUTFChars(languageHint, lang);
-    return res ? env->NewStringUTF(res) : nullptr;
+    const jsize arrLen = env->GetArrayLength(pcm16k);
+    if (nSamples > arrLen) return nullptr;
+    try {
+        std::vector<float> buf(static_cast<size_t>(nSamples));
+        env->GetFloatArrayRegion(pcm16k, 0, nSamples, buf.data());
+        if (env->ExceptionCheck()) return nullptr;
+        const char *lang = languageHint ? env->GetStringUTFChars(languageHint, nullptr) : nullptr;
+        const char *res = tv_gguf_asr_transcribe(
+                reinterpret_cast<TVGgufAsr *>(handle), buf.data(), nSamples, lang, timeoutMs);
+        if (lang) env->ReleaseStringUTFChars(languageHint, lang);
+        return res ? env->NewStringUTF(res) : nullptr;
+    } catch (...) {
+        return nullptr;
+    }
 }
 
 extern "C" JNIEXPORT void JNICALL Java_local_beck_iptv_GgufAsrClient_nativeCancel(

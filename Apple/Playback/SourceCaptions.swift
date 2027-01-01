@@ -47,6 +47,7 @@ final class SourceCaptions {
     private var measuredCue: PresentationCue?
     private var presentationErrorUs: Int64?
     @ObservationIgnored private let presentationProbe = CaptionDisplayProbe()
+    @ObservationIgnored private var firstTranslatedFrameBinding: [String: UInt64]?
 
     var displayedCaptionErrorUs: Int64? {
         guard presentationCue != nil, presentationCue == measuredCue else { return nil }
@@ -66,8 +67,16 @@ final class SourceCaptions {
                   binding["source_revision"] == clock.sourceRevision else { return }
             let sampledAt = Double(clock.hostUptimeNs) / 1_000_000_000
             let atFrame = clock.seconds - (sampledAt - frameTime) * Double(clock.rate)
-            self.presentationErrorUs = Int64((atFrame * 1_000_000).rounded()) - cue.pts
+            let clockErrorUs = Int64((atFrame * 1_000_000).rounded()) - cue.pts
+            self.presentationErrorUs = clockErrorUs
             self.measuredCue = cue
+            if let ticket = cue.translation, self.firstTranslatedFrameBinding != binding {
+                self.firstTranslatedFrameBinding = binding
+                let monoMs = (frameTime * 1_000).rounded()
+                TVEFlightRecorder.shared.record(
+                    "CAPTION", "first_translation_frame attempt=\(binding["attempt"] ?? 0) gen=\(binding["session"] ?? 0)" +
+                    " rev=\(clock.sourceRevision) tid=\(ticket) monoMs=\(monoMs) expectedUs=\(cue.pts) clockErrorUs=\(clockErrorUs)")
+            }
             CaptionDiagnostics.shared.record("subtitle_presented", [
                 "expected_us": String(cue.pts),
                 "clock_error_us": String(self.presentationErrorUs ?? 0),
@@ -142,9 +151,13 @@ final class SourceCaptions {
                         fields["start_by_us"] = limit.map(String.init)
                         CaptionDiagnostics.shared.record("missed_display_window", fields)
                     }
-                    updated.removeLast()
-                    if let original = result?.translation_original, updated.isEmpty {
-                        updated.append(original)
+                    if translation.active && result?.speech_start_us != nil {
+                        updated.removeAll()
+                    } else {
+                        updated.removeLast()
+                        if let original = result?.translation_original, updated.isEmpty {
+                            updated.append(original)
+                        }
                     }
                 }
             }
@@ -250,6 +263,11 @@ final class SourceCaptions {
     #endif
     var speechLanguage: String?
     var speechFailed = false
+    @ObservationIgnored var onRuntimeNotice: ((String) -> Void)? {
+        didSet {
+            translation.onServiceNotice = onRuntimeNotice
+        }
+    }
     var speechModelDownloading = false
     var speechModelDownloadFailed = false
     @ObservationIgnored var speechModelTask: Task<Void, Never>?
@@ -300,7 +318,7 @@ final class SourceCaptions {
     }
     var needsSetup = false
     var channelID = ""
-    private var trackLanguages: [String] = []
+    var trackLanguages: [String] = []
     private var audioLanguage: String?
     private var planPending = false
     var pinnedTrack: String?
@@ -313,9 +331,16 @@ final class SourceCaptions {
     var pendingRestoreEnabled = false
     var pendingRestoreTranslate = false
 
+    func suspendForBackground() {
+        let restoreTranslate = translationFeatureEnabled && (translation.active || pendingRestoreTranslate)
+        let restoreStandalone = subtitlesFeatureEnabled && (standaloneRequested || pendingRestoreEnabled)
+        _ = turnOff(restoreLive: false)
+        pendingRestoreTranslate = restoreTranslate
+        pendingRestoreEnabled = restoreStandalone
+    }
+
     @discardableResult
     func turnOff(restoreLive: Bool = false) -> Bool {
-        clearInPlaceTranslationHold()
         if enabled || translation.active {
             TVEFlightRecorder.shared.record("CAPTION", "turn_off restoreLive=\(restoreLive) translating=\(translation.active) mode=\(mode) tve=\(engine != nil)")
         }
@@ -323,6 +348,7 @@ final class SourceCaptions {
         lastLoggedTranslationID = nil
         cancelSpeechModelDownload()
         let player = engine
+        let wasGated = player?.requiresCaptionStartup == true
         let shouldRestoreLive = restoreLive && isLivePlayback() && (player.map { $0.liveAudioDelay != .off } ?? false)
         pendingRestoreEnabled = false
         pendingRestoreTranslate = false
@@ -347,7 +373,11 @@ final class SourceCaptions {
         else { choose(nil, custom: false) }
         let restarting = shouldRestoreLive && restartWithoutCaptionDelay?(attempt) == true
         if !restarting {
-            player?.releaseTranslationPreroll()
+            if restoreLive && wasGated {
+                player?.captionStartupReady()
+            } else {
+                player?.releaseTranslationPreroll()
+            }
         }
         return restarting
     }
@@ -358,18 +388,9 @@ final class SourceCaptions {
     var measuredRecognition: ((UInt32) -> Void)?
 
     @ObservationIgnored var translationStartupDeadline: UInt64?
-    private(set) var inPlaceTranslationHolding = false
-    @ObservationIgnored private var inPlaceHoldTask: Task<Void, Never>?
-
-    func clearInPlaceTranslationHold() {
-        inPlaceHoldTask?.cancel()
-        inPlaceHoldTask = nil
-        if inPlaceTranslationHolding { inPlaceTranslationHolding = false }
-    }
-
     func takeTranslationStartupDeadline() -> UInt64 {
         defer { translationStartupDeadline = nil }
-        let cap = clockNowNs() + (translation.active ? 5_000_000_000 : 750_000_000)
+        let cap = clockNowNs() + (translation.active ? 10_000_000_000 : 750_000_000)
         return min(cap, translationStartupDeadline ?? cap)
     }
 
@@ -448,6 +469,10 @@ final class SourceCaptions {
         return translation.active ? true : enable()
     }
 
+    func markPrearmedEnabled() {
+        enabled = true
+    }
+
     @discardableResult
     func enable() -> Bool {
         guard translation.active ? translationFeatureEnabled : subtitlesFeatureEnabled else { return false }
@@ -497,36 +522,14 @@ final class SourceCaptions {
             }
             let tag = language == "zh" ? "zh-Hans" : language
             let recognition = SpeechCaptions.languages.contains(tag) ? tag : "auto"
-            if translation.active && needsSpeechDelay() {
-                // Automatic delay always prepares a new preview timeline. Only
-                // a short, explicit manual delay may hold the current player.
-                if !automaticSpeechDelay, manualSpeechDelay < 8_000,
-                   let engine, engine.state == .playing {
-                    let waitNs = UInt64(manualSpeechDelay) * 1_000_000
-                    let deadline = clockNowNs() + waitNs
-                    if engine.beginInPlaceTranslationHold(deadlineNs: deadline, minHoldNs: 0) {
-                        TVEFlightRecorder.shared.record("TRANSLATION", "sync_hold_start lang=\(recognition) wait_ms=\(waitNs / 1_000_000) min_ms=0")
-                        // Installing the new reader retires the old output and
-                        // clears its hold. Arm the current hold only afterwards.
-                        detected = recognition == "auto" ? "" : recognition
-                        recognize(recognition)
-                        inPlaceHoldTask?.cancel()
-                        inPlaceTranslationHolding = true
-                        inPlaceHoldTask = Task { [weak self] in
-                            do { try await Task.sleep(for: .nanoseconds(waitNs)) } catch { return }
-                            guard let self, !Task.isCancelled else { return }
-                            self.clearInPlaceTranslationHold()
-                        }
-                        return true
-                    }
-                }
+            if mode == 0 && pinned == nil {
+                markSpeechPreferred(true)
+            }
+            if translation.active, isLivePlayback(), engine?.state == .playing {
                 let previous = pendingLanguage
                 pendingLanguage = recognition
-                if automaticSpeechDelay {
-                    translationStartupDeadline = clockNowNs() + 5_000_000_000
-                }
                 if restartForCaptionDelay?(attempt) == true {
-                    TVEFlightRecorder.shared.record("TRANSLATION", "sync_restart lang=\(recognition) auto=\(automaticSpeechDelay)")
+                    TVEFlightRecorder.shared.record("TRANSLATION", "sync_restart lang=\(recognition)")
                     return true
                 }
                 pendingLanguage = previous
@@ -624,7 +627,7 @@ final class SourceCaptions {
             reader.trackUnusable = { [weak self] reason in
                 guard let self, self.binding == key else { return }
                 TVEFlightRecorder.shared.record("CAPTION", "track_unusable index=\(index) reason=\(reason) mode=\(self.mode) pinned=\(self.pinnedTrack != nil)")
-                self.unusableEngineTracks.insert(index)
+                self.persistUnusableTrack(index)
                 self.stopOutput()
                 self.selected = nil
                 if self.mode == 0 && self.pinnedTrack == nil && self.enabled && self.captionWorkAllowed {
@@ -716,6 +719,7 @@ final class SourceCaptions {
         shownSpeechStart = nil
         presentationCue = nil
         measuredCue = nil
+        firstTranslatedFrameBinding = nil
         presentationProbe.cancel()
         translation.unbind()
         reservesTranslation = false
@@ -750,9 +754,8 @@ final class SourceCaptions {
     }
 
     func detach(recovering: Bool = false) {
-        clearInPlaceTranslationHold()
         let language = recovering ? pendingLanguage ?? speechLanguage : nil
-        if !recovering { unusableEngineTracks.removeAll() }
+        if !recovering { loadPersistedUnusableTracks() }
         planPending = false
         trackLanguages = []
         audioLanguage = nil

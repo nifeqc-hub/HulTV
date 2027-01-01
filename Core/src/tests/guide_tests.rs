@@ -437,6 +437,172 @@ fn edit(core: &mut Core, menu: &Value, edit: ProgrammeCorrection) -> Result<Valu
 }
 
 #[test]
+fn right_key_schedule_uses_rule_visibility_without_requiring_follow() {
+    let mut core = fixture_core();
+    let fixture = Fixture::new("right-key-rule-selection", GUIDE_XML, false);
+    core.guide
+        .as_mut()
+        .unwrap()
+        .import(fixture.update(1, "same-guide", 0))
+        .unwrap();
+    let pack = "right-key-selection";
+    let target = "programme:right-key-selection/cup";
+    install_programme_pack(
+        &mut core,
+        programme_pack(pack, vec![rule("cup", "Cup", &["Match & Cup"], "title")]),
+    );
+    let reference = epoch("16:20");
+    let matching_airings = |core: &mut Core, followed| {
+        let reply = core
+            .request(Request::ProgrammeWindow {
+                reference,
+                index: 0,
+                current: None,
+                filter: discovery::Filter {
+                    curated: true,
+                    personal_picks: true,
+                    followed,
+                    ..Default::default()
+                },
+            })
+            .unwrap();
+        let page = &reply["guide_page"];
+        assert_eq!(page["until"], reference + crate::guide_policy::HORIZON);
+        page["programmes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|item| item["recognition"]["target"]["id"] == target)
+            .count()
+    };
+
+    let selection = core
+        .pack_programme_selection(Some(pack.into()), reference)
+        .unwrap();
+    assert_eq!(selection["visible_count"], 1);
+    assert!(matching_airings(&mut core, false) > 0);
+    assert_eq!(matching_airings(&mut core, true), 0);
+
+    for visible in [false, true] {
+        core.request(Request::SetPackProgrammeVisibility {
+            pack_id: pack.into(),
+            rule_ids: vec!["cup".into()],
+            visible,
+        })
+        .unwrap();
+        assert_eq!(matching_airings(&mut core, false) > 0, visible);
+    }
+}
+
+#[test]
+fn right_key_station_probes_keep_ongoing_and_future_airings() {
+    let mut core = fixture_core();
+    let xml = r#"<tv>
+      <channel id="a"><display-name>Guide A</display-name></channel>
+      <channel id="b"><display-name>Guide B</display-name></channel>
+      <programme start="20261215010000 +0000" stop="20261216163000 +0000" channel="a"><title>Ongoing Match</title></programme>
+      <programme start="20261216150000 +0000" stop="20261216162000 +0000" channel="b"><title>Expired Match</title></programme>
+      <programme start="20261216170000 +0000" stop="20261216180000 +0000" channel="b"><title>Future Match</title></programme>
+    </tv>"#;
+    let fixture = Fixture::new("station-window-probes", xml, false);
+    core.guide
+        .as_mut()
+        .unwrap()
+        .import(fixture.update(1, "same-guide", 0))
+        .unwrap();
+    install_programme_pack(
+        &mut core,
+        programme_pack(
+            "station-window-probes",
+            vec![
+                rule("ongoing", "Ongoing Match", &["Ongoing Match"], "title"),
+                rule("expired", "Expired Match", &["Expired Match"], "title"),
+                rule("future", "Future Match", &["Future Match"], "title"),
+            ],
+        ),
+    );
+    let reply = core
+        .request(Request::ProgrammeWindow {
+            reference: epoch("16:20"),
+            index: 0,
+            current: None,
+            filter: discovery::Filter {
+                curated: true,
+                personal_picks: true,
+                progressive_schedule: true,
+                ..Default::default()
+            },
+        })
+        .unwrap();
+    let titles: Vec<_> = reply["guide_page"]["programmes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|item| item["title"].as_str().unwrap())
+        .collect();
+    assert_eq!(titles, ["Ongoing Match", "Future Match"]);
+}
+
+#[test]
+fn right_key_opens_cached_window_and_loads_later_windows_only_when_browsed() {
+    let mut core = fixture_core();
+    let xml = r#"<tv>
+      <channel id="a"><display-name>Guide A</display-name></channel>
+      <programme start="20261216170000 +0000" stop="20261216180000 +0000" channel="a"><title>Early Cup</title></programme>
+      <programme start="20261217090000 +0000" stop="20261217100000 +0000" channel="a"><title>Late Cup</title></programme>
+    </tv>"#;
+    let fixture = Fixture::new("quick-programme-windows", xml, false);
+    core.guide
+        .as_mut()
+        .unwrap()
+        .import(fixture.update(1, "same-guide", 0))
+        .unwrap();
+    install_programme_pack(
+        &mut core,
+        programme_pack(
+            "quick-programme-windows",
+            vec![
+                rule("early", "Early Cup", &["Early Cup"], "title"),
+                rule("late", "Late Cup", &["Late Cup"], "title"),
+            ],
+        ),
+    );
+    let reference = epoch("16:20");
+    core.request(Request::PrepareCurated { now: reference }).unwrap();
+    let mut open = |index, previous| {
+        core.request(Request::ProgrammeWindow {
+            reference,
+            index,
+            current: None,
+            filter: discovery::Filter {
+                curated: true,
+                personal_picks: true,
+                progressive_schedule: true,
+                previous_schedule_window: previous,
+                ..Default::default()
+            },
+        })
+        .unwrap()
+    };
+    let first = open(0, false);
+    assert_eq!(first["curated_reused"], true);
+    assert_eq!(first["guide_page"]["schedule_window"], 0);
+    assert_eq!(first["guide_page"]["until"], reference + crate::guide_policy::SPAN);
+    assert_eq!(first["guide_page"]["total"], 1);
+    assert_eq!(first["guide_page"]["programmes"][0]["title"], "Early Cup");
+
+    let later = open(1, false);
+    assert_eq!(later["guide_page"]["schedule_window"], 2);
+    assert_eq!(later["guide_page"]["programmes"][0]["title"], "Late Cup");
+    let end = open(3, false);
+    assert_eq!(end["guide_page"]["schedule_window"], 2);
+    assert_eq!(end["guide_page"]["token"], later["guide_page"]["token"]);
+    let previous = open(1, true);
+    assert_eq!(previous["guide_page"]["schedule_window"], 0);
+    assert_eq!(previous["guide_page"]["programmes"][0]["title"], "Early Cup");
+}
+
+#[test]
 fn programme_packs_preview_priority_replace_remove_and_display_real_airings() {
     let mut core = fixture_core();
     let fixture = Fixture::new("rule-pack", GUIDE_XML, false);

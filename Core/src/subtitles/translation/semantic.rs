@@ -172,6 +172,15 @@ pub(super) fn assess_text(
     if text.is_empty() {
         return Verdict::Complete;
     }
+    let lang_cap = infer_language(language, text);
+    let too_long_to_hold = if matches!(lang_cap.as_str(), "zh" | "ja") {
+        text.chars().count() >= 32
+    } else {
+        text.len() >= 90
+    };
+    if too_long_to_hold {
+        return Verdict::Complete;
+    }
     if pause_ms >= 800 && !continues {
         return Verdict::Complete;
     }
@@ -213,8 +222,15 @@ pub(super) fn assess_text(
             return Verdict::Complete;
         }
     }
-    if continues && pause_ms < 400 && !strong_stop {
-        return Verdict::Continue("forced_cut_open");
+    if continues && pause_ms < 250 && !strong_stop {
+        let short_forced_cut = if matches!(lang.as_str(), "zh" | "ja") {
+            text.chars().count() < 18
+        } else {
+            text.len() < 48
+        };
+        if short_forced_cut {
+            return Verdict::Continue("forced_cut_open");
+        }
     }
     Verdict::Complete
 }
@@ -272,13 +288,13 @@ pub(super) fn merge_held_pair(a: &Frame, b: &Frame, pause_ms: u32) -> Option<Str
         return None;
     }
     if matches!(lang.as_str(), "zh" | "ja") {
-        if x.chars().count() + y.chars().count() > 80 {
+        if x.chars().count() + y.chars().count() > 52 {
             return None;
         }
         let left = super::super::text::without_forced_stop(x);
         return Some(format!("{left}{y}"));
     }
-    if x.len() + y.len() > 220 {
+    if x.len() + y.len() > 135 {
         return None;
     }
     let left = x.strip_suffix('.').unwrap_or(x);
@@ -288,8 +304,8 @@ pub(super) fn merge_held_pair(a: &Frame, b: &Frame, pause_ms: u32) -> Option<Str
 /// Latest media-clock timestamp by which a held cue must be dispatched so
 /// translation finishes before its audio onset.
 pub(super) fn dispatch_deadline_us(onset_us: i64, est_service_us: i64, in_flight: usize) -> i64 {
-    let queue_us = (in_flight as i64).saturating_mul(150_000);
-    let render_margin_us = 250_000;
+    let queue_us = (in_flight as i64).saturating_mul(200_000);
+    let render_margin_us = 800_000;
     onset_us.saturating_sub(
         est_service_us
             .saturating_add(queue_us)

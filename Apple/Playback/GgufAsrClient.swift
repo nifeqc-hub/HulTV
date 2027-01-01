@@ -116,20 +116,32 @@ private final class GgufDownloadDelegate: NSObject, URLSessionDownloadDelegate, 
     private let onProgress: @Sendable (Int64, Int64) -> Void
     private let lock = NSLock()
     private var continuation: CheckedContinuation<URL, Error>?
+    private var pendingResult: Result<URL, Error>?
 
     init(onProgress: @escaping @Sendable (Int64, Int64) -> Void) {
         self.onProgress = onProgress
     }
 
     func attach(_ continuation: CheckedContinuation<URL, Error>) {
-        lock.withLock { self.continuation = continuation }
+        let early: Result<URL, Error>? = lock.withLock {
+            if let result = pendingResult {
+                pendingResult = nil
+                return result
+            }
+            self.continuation = continuation
+            return nil
+        }
+        if let early { continuation.resume(with: early) }
     }
 
     private func finish(_ result: Result<URL, Error>) {
         let cont = lock.withLock { () -> CheckedContinuation<URL, Error>? in
-            let current = continuation
-            continuation = nil
-            return current
+            if let current = continuation {
+                continuation = nil
+                return current
+            }
+            if pendingResult == nil { pendingResult = result }
+            return nil
         }
         cont?.resume(with: result)
     }
@@ -369,11 +381,17 @@ final class GgufAsrDecoder: @unchecked Sendable {
     }
 
     func close() {
+        cancel()
+        let modelName = pack.rawValue
         let previous = handleLock.withLock {
             defer { handle = nil }
             return handle
         }
-        if let previous { tv_gguf_asr_close(previous) }
+        if let previous {
+            AIMetalGate.run("asr_close", model: modelName) {
+                tv_gguf_asr_close(previous)
+            }
+        }
     }
 
     func prepare() -> Bool {
@@ -387,7 +405,7 @@ final class GgufAsrDecoder: @unchecked Sendable {
     func transcribe(_ pcm16k: [Float]) -> RemoteAsrResult? {
         let t0 = DispatchTime.now().uptimeNanoseconds
         let rawText: String? = AIMetalGate.run("asr_infer", model: pack.rawValue) {
-            guard let h = handle else { return nil }
+            guard let h = handleLock.withLock({ handle }) else { return nil }
             let hint = languageHint.hasPrefix("zh-") ? "zh" : languageHint
             return pcm16k.withUnsafeBufferPointer { ptr -> String? in
                 guard let base = ptr.baseAddress,

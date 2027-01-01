@@ -61,7 +61,12 @@ fn one(boxes: &[BoxRange], kind: &[u8; 4]) -> Result<BoxRange, CoreError> {
 fn forbidden(boxes: &[BoxRange]) -> bool {
     boxes.iter().any(|b| [*b"senc", *b"saiz", *b"saio", *b"sgpd", *b"sbgp", *b"sinf"].contains(&b.kind))
 }
-fn asc(r: &Reader<'_>, start: usize, end: usize, depth: usize) -> Result<Option<Vec<u8>>, CoreError> {
+enum EsdsConfig {
+    Aac(Vec<u8>),
+    MpegAudio,
+}
+
+fn asc(r: &Reader<'_>, start: usize, end: usize, depth: usize) -> Result<Option<EsdsConfig>, CoreError> {
     if depth >= 8 { return Err(CoreError::Budget); }
     let mut at = start;
     while at < end {
@@ -80,7 +85,7 @@ fn asc(r: &Reader<'_>, start: usize, end: usize, depth: usize) -> Result<Option<
         let finish = at + length;
         if tag == 5 {
             if !(2..=64).contains(&length) { return Err(CoreError::Unsupported); }
-            return Ok(Some(r.bytes[at..finish].to_vec()));
+            return Ok(Some(EsdsConfig::Aac(r.bytes[at..finish].to_vec())));
         }
         let child = match tag {
             3 => {
@@ -93,7 +98,11 @@ fn asc(r: &Reader<'_>, start: usize, end: usize, depth: usize) -> Result<Option<
             }
             4 => {
                 r.check(at, 13, finish)?;
-                if r.u(at, 1, finish)? != 0x40 { return Err(CoreError::Unsupported); }
+                let oti = r.u(at, 1, finish)?;
+                if matches!(oti, 0x69 | 0x6b) {
+                    return Ok(Some(EsdsConfig::MpegAudio));
+                }
+                if oti != 0x40 { return Err(CoreError::Unsupported); }
                 Some(at + 13)
             }
             _ => None,
@@ -423,6 +432,58 @@ fn parse_track(r: &Reader<'_>, movie: &[BoxRange], entry: BoxRange, edit: Option
                 out.channels = channels;
                 out.sample_rate = 48000;
                 out.configuration = data.to_vec();
+            } else if entry.kind == *b"fLaC" {
+                let dfla = one(&ext, b"dfLa")?;
+                let data = &bytes[dfla.payload..dfla.end];
+                // dfLa fullbox: 4-byte version/flags + METADATA_BLOCK_HEADER(4) + STREAMINFO(34)
+                if data.len() < 42 || data[0] != 0 { return Err(CoreError::Unsupported); }
+                let si = &data[8..42];
+                let sr = (u32::from(si[10]) << 12) | (u32::from(si[11]) << 4) | (u32::from(si[12]) >> 4);
+                let channels = ((u32::from(si[12]) >> 1) & 0x07) + 1;
+                if sr == 0 || !(1..=8).contains(&channels) { return Err(CoreError::Unsupported); }
+                let mut cfg = Vec::with_capacity(42);
+                cfg.extend_from_slice(b"fLaC");
+                cfg.extend_from_slice(&[0x80, 0x00, 0x00, 0x22]);
+                cfg.extend_from_slice(si);
+                out.codec = MediaCodec::Flac;
+                out.channels = channels;
+                out.sample_rate = sr;
+                out.configuration = cfg;
+            } else if matches!(&entry.kind, b"dtsc" | b"dtsh" | b"dtse" | b"dtsl" | b"dtsx") {
+                let ch = r.u(entry.payload + 16, 2, entry.end)? as u32;
+                let sr = (r.u(entry.payload + 24, 4, entry.end)? >> 16) as u32;
+                if sr == 0 || !(1..=8).contains(&ch) { return Err(CoreError::Unsupported); }
+                out.codec = MediaCodec::Dts;
+                out.channels = ch;
+                out.sample_rate = sr;
+                out.configuration = entry.kind.to_vec();
+            } else if matches!(&entry.kind, b"lpcm" | b"sowt" | b"twos" | b"ipcm" | b"fpcm" | b"raw ") {
+                let ch = r.u(entry.payload + 16, 2, entry.end)? as u32;
+                let sample_size = r.u(entry.payload + 18, 2, entry.end)? as u32;
+                let sr = (r.u(entry.payload + 24, 4, entry.end)? >> 16) as u32;
+                if sr == 0 || !(1..=8).contains(&ch) { return Err(CoreError::Unsupported); }
+                let (bits, big_endian, is_float, is_signed): (u8, u8, u8, u8) = match &entry.kind {
+                    b"sowt" => (16, 0, 0, 1),
+                    b"twos" => (16, 1, 0, 1),
+                    b"raw " => (8, 0, 0, 0),
+                    b"fpcm" => (if sample_size == 64 { 64 } else { 32 }, 0, 1, 1),
+                    b"ipcm" => {
+                        let (mut b, mut be) = (sample_size.clamp(8, 32) as u8, 1u8);
+                        if let Some(pcmc) = ext.iter().find(|x| x.kind == *b"pcmC") {
+                            let d = &bytes[pcmc.payload..pcmc.end];
+                            if d.len() >= 6 {
+                                be = u8::from((d[4] & 1) == 0);
+                                if d[5] >= 8 { b = d[5]; }
+                            }
+                        }
+                        (b, be, 0, 1)
+                    }
+                    _ => (if sample_size >= 8 { sample_size.min(32) as u8 } else { 16 }, 0, 0, 1),
+                };
+                out.codec = MediaCodec::Pcm;
+                out.channels = ch;
+                out.sample_rate = sr;
+                out.configuration = vec![bits, big_endian, is_float, is_signed];
             } else if entry.kind == *b".mp3" {
                 let ch = r.u(entry.payload + 16, 2, entry.end)? as u32;
                 let sr = (r.u(entry.payload + 24, 4, entry.end)? >> 16) as u32;
@@ -435,7 +496,21 @@ fn parse_track(r: &Reader<'_>, movie: &[BoxRange], entry: BoxRange, edit: Option
                 if entry.kind != *b"mp4a" { return Err(CoreError::Unsupported); }
                 let esds = one(&ext, b"esds")?;
                 r.version(esds, &[0])?;
-                out.configuration = asc(&r, esds.payload + 4, esds.end, 0)?.ok_or(CoreError::Unsupported)?;
+                let cfg = match asc(&r, esds.payload + 4, esds.end, 0)?.ok_or(CoreError::Unsupported)? {
+                    EsdsConfig::MpegAudio => {
+                        let ch = r.u(entry.payload + 16, 2, entry.end)? as u32;
+                        let sr = (r.u(entry.payload + 24, 4, entry.end)? >> 16) as u32;
+                        if sr == 0 || !(1..=2).contains(&ch) { return Err(CoreError::Unsupported); }
+                        out.codec = MediaCodec::Mp3;
+                        out.channels = ch;
+                        out.sample_rate = sr;
+                        out.configuration = Vec::new();
+                        None
+                    }
+                    EsdsConfig::Aac(cfg) => Some(cfg),
+                };
+                if let Some(cfg) = cfg {
+                out.configuration = cfg;
                 let mut bits = Bits { data: &out.configuration, at: 0 };
                 let aot = bits.take(5)?;
                 if !matches!(aot, 2 | 5 | 29) { return Err(CoreError::Unsupported); }
@@ -475,6 +550,7 @@ fn parse_track(r: &Reader<'_>, movie: &[BoxRange], entry: BoxRange, edit: Option
                         }
                         while bits.at < bits.data.len() * 8 { if bits.take(1)? != 0 { return Err(CoreError::Unsupported); } }
                     }
+                }
                 }
             }
         }
@@ -523,6 +599,79 @@ pub(crate) fn split_unit(bytes: &[u8], origin: u64, init: &MediaInitialization, 
 
 // One parse and one network body. Compact each sample into its own track
 // once so retiring video cannot invalidate pending audio, or vice versa.
+fn reconcile_fmp4_audio_init(init: &mut MediaInitialization, payload: &[u8], samples: &[ParsedSample]) {
+    if init.kind != MediaKind::Audio || samples.is_empty() {
+        return;
+    }
+    if init.codec == MediaCodec::Mp3 {
+        if let Some(first) = samples.first() {
+            let start = first.offset as usize;
+            let len = first.length as usize;
+            if len >= 2 && start + 2 <= payload.len() && payload[start] == 0xff && (payload[start + 1] & 0xe0) == 0xe0 {
+                let layer = (payload[start + 1] >> 1) & 0x03;
+                if layer == 2 {
+                    init.codec = MediaCodec::Mp2;
+                }
+            }
+        }
+        return;
+    }
+    if init.codec != MediaCodec::Aac || init.configuration.len() < 2 {
+        return;
+    }
+    let aot = init.configuration[0] >> 3;
+    let freq_idx = ((init.configuration[0] & 0x07) << 1) | (init.configuration[1] >> 7);
+    if aot != 2 || freq_idx >= 13 {
+        return;
+    }
+    let cfg_ch = (init.configuration[1] >> 3) & 0x0f;
+    let mut sampled = 0usize;
+    let mut all_sce_tag0 = true;
+    let mut all_cpe = true;
+    let mut sizes = [0usize; 8];
+    for s in samples.iter().take(8) {
+        let start = s.offset as usize;
+        let len = s.length as usize;
+        if len == 0 || start + len > payload.len() {
+            continue;
+        }
+        let b0 = payload[start];
+        if (b0 & 0xfe) != 0x00 {
+            all_sce_tag0 = false;
+        }
+        if (b0 >> 5) != 1 {
+            all_cpe = false;
+        }
+        sizes[sampled] = len;
+        sampled += 1;
+    }
+    if sampled < 2 {
+        return;
+    }
+    sizes[..sampled].sort_unstable();
+    let median_size = sizes[sampled / 2];
+    let target_ch: Option<u8> = if init.channels == 2 && cfg_ch == 2 && all_sce_tag0 && init.sample_rate >= 44_100 && median_size >= 360 {
+        // Broadcast AAC-LC streams (e.g. ISDB-T NHK) can switch to 5.1 surround
+        // (leading ID_SCE tag=0 + 2*CPE + LFE) while leaving init.mp4 esds at 2ch.
+        Some(6)
+    } else if init.channels == 6 && cfg_ch == 6 && all_cpe {
+        // Conversely, a 5.1 init.mp4 carrying 2.0 stereo frames (leading ID_CPE).
+        Some(2)
+    } else {
+        None
+    };
+    if let Some(new_ch) = target_ch {
+        init.channels = u32::from(new_ch);
+        init.configuration[1] = (init.configuration[1] & 0x87) | (new_ch << 3);
+        let cfg_digest = Sha256::digest(&init.configuration).to_vec();
+        let mut init_hash = Sha256::new();
+        init_hash.update(&init.digest);
+        init_hash.update(&cfg_digest);
+        init.configuration_digest = cfg_digest;
+        init.digest = init_hash.finalize().to_vec();
+    }
+}
+
 pub(crate) fn paired_unit(bytes: &[u8], origin: u64, pair: &[MediaInitialization; 2], cancelled: &dyn Fn() -> bool)
     -> Result<crate::ts::DemuxedTs, CoreError> {
     let parsed = parse_units(bytes, origin, pair, None, cancelled)?;
@@ -533,7 +682,9 @@ pub(crate) fn paired_unit(bytes: &[u8], origin: u64, pair: &[MediaInitialization
             s.offset = payload.len() as u64;
             payload.extend_from_slice(&bytes[start..start + s.length as usize]);
         }
-        crate::ts::DemuxedTrack { init: init.clone(), payload: payload.into_boxed_slice(),
+        let mut track_init = init.clone();
+        reconcile_fmp4_audio_init(&mut track_init, &payload, &unit.samples);
+        crate::ts::DemuxedTrack { init: track_init, payload: payload.into_boxed_slice(),
             samples: unit.samples, anchor: unit.anchor }
     });
     Ok(crate::ts::DemuxedTs { video: tracks.next(), audio: tracks.next() })
@@ -1385,13 +1536,18 @@ fn parse_units(bytes: &[u8], origin: u64, tracks: &[MediaInitialization], split_
                             if !vcl { return Err(CoreError::Unsupported); }
                             idr
                         }
+                    } else if matches!(init.codec, MediaCodec::Flac | MediaCodec::Pcm) {
+                        if duration == 0 { return Err(CoreError::Unsupported); }
+                        true
                     } else {
                         let frames: &[u64] = match init.codec {
                             MediaCodec::Aac => &[1024, 2048],
                             MediaCodec::Ac3 => &[1536],
                             MediaCodec::Eac3 => &[256,512,768,1536],
                             MediaCodec::Opus => &[120,240,480,960,1920,2880],
+                            MediaCodec::Mp2 => &[1152],
                             MediaCodec::Mp3 => &[576, 1152],
+                            MediaCodec::Dts => &[256, 512, 1024, 2048, 4096],
                             _ => return Err(CoreError::Unsupported),
                         };
                         let observed = u64::from(duration) * u64::from(init.sample_rate);

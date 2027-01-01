@@ -796,7 +796,7 @@ pub(crate) fn parse_init(id: u64, buffer: u64, c: HttpCompletion, now: u64) -> R
         if let Some(idx) = m.inits.iter().position(|v| v.kind == value.kind) {
             let prior = &m.inits[idx];
             if m.recovery.is_none() || prior.digest != value.digest || prior.configuration_digest != value.configuration_digest {
-                if recovery::allows_init_replacement(m, value.kind) {
+                if recovery::allows_init_replacement(m, prior, &value) {
                     m.inits[idx] = value.clone();
                 } else {
                     return Err(CoreError::InvalidIdentity);
@@ -1466,7 +1466,24 @@ fn publish_muxed_demuxed(
         };
         if is_boundary {
             trim_to_first_idr(&mut demuxed);
-            if !recovery::abr::discontinuity_usable(state(g, i)?, &demuxed) {
+            let m = state(g, i)?;
+            if !recovery::abr::discontinuity_usable(m, &demuxed) {
+                let format_compatible = demuxed.video.as_ref().is_none_or(|v| {
+                    m.inits.iter().any(|old| old.kind == MediaKind::Video && old.codec == v.init.codec)
+                }) && demuxed.audio.as_ref().is_none_or(|a| {
+                    m.inits.iter().any(|old| old.kind == MediaKind::Audio && old.codec == a.init.codec
+                        && old.sample_rate == a.init.sample_rate && old.channels == a.init.channels)
+                });
+                let can_skip = !row.end_list
+                    && !m.units.is_empty()
+                    && format_compatible
+                    && m.recovery.as_ref().is_some_and(|r| !r.skipped_ts);
+                if can_skip {
+                    if let Some(source) = state_mut(g, i)?.recovery.as_mut() {
+                        source.skipped_ts = true;
+                    }
+                    return Ok(row.programme_date_time);
+                }
                 return Err(CoreError::InvalidTime);
             }
         }

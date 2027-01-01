@@ -50,6 +50,9 @@ final class CaptionSpeechController {
     boolean hasPendingLanguage() { return pendingLanguage != null; }
     boolean speechFailed() { return speechFailed; }
     void setSpeechFailed(boolean failed) { speechFailed = failed; }
+    RemoteAsrClient.ErrorKind remoteErrorKind() {
+        return speech != null ? speech.remoteErrorKind : RemoteAsrClient.ErrorKind.NONE;
+    }
     String speechMetrics() { return speech == null ? "off" : speech.metrics(); }
 
     String speechLanguage(TVEnginePlayer engine) {
@@ -182,16 +185,8 @@ final class CaptionSpeechController {
         return service == null ? language : language + "." + translation.target() + "." + service.backend.id();
     }
 
-    int speechPrerollMs(boolean translationFeatureEnabled, CaptionTranslation translation, int delayPref) {
-        Context ctx = stage.getContext();
-        return translationFeatureEnabled && pendingLanguage != null && translation.active()
-                && (!route(pendingLanguage, translation).isEmpty() || SpeechModelStore.active(ctx).installed(ctx))
-                ? (delayPref < 0 ? SpeechCaptions.prerollMs(prefs, delayProfile(pendingLanguage, translation)) : delayPref)
-                : 0;
-    }
-
     SourceCaptions.Timing translationTiming(TVEnginePlayer engine, JSONObject binding, CaptionTranslation translation) {
-        if (!translation.active() || engine == null || engine.getAudioPrerollMs() <= 0
+        if (!translation.active() || engine == null || !engine.getRequiresCaptionStartup()
                 || binding == null || speech == null) return null;
         tve.engine.android.TVERenderClockSnapshot clock = engine.currentRenderClock();
         if (binding.optLong("session") != engine.getSessionGeneration()
@@ -199,11 +194,10 @@ final class CaptionSpeechController {
                 || binding.optLong("source_revision") != clock.getSourceRevision()) return null;
         long[] audio = speech.audioRange();
         boolean hasAudio = audio[0] != Long.MIN_VALUE;
-        boolean delayReady = hasAudio && audio[1] - audio[0] >= engine.getAudioPrerollMs() * 1_000L;
-        return new SourceCaptions.Timing(hasAudio, translation.translatedPts != Long.MIN_VALUE, delayReady);
+        return new SourceCaptions.Timing(hasAudio, translation.isStartupConfirmed());
     }
 
-    void startRecognition(TVEnginePlayer engine, JSONObject key, String language, boolean automatic,
+    void startRecognition(TVEnginePlayer engine, JSONObject key, String language,
                           Supplier<JSONObject> currentBinding,
                           Consumer<JSONObject> onOutput,
                           Consumer<String> onDetected,
@@ -211,7 +205,7 @@ final class CaptionSpeechController {
                           Consumer<JSONObject> onOffer,
                           CaptionTranslation translation) {
         delaySamples.clear();
-        speech = new SpeechCaptions(core, engine, worker, key, language, automatic, stage.getContext(), route(language, translation),
+        speech = new SpeechCaptions(core, engine, worker, key, language, stage.getContext(), route(language, translation),
                 output -> {
                     if (currentBinding.get() != key) return;
                     if (speech != null && !speech.detectedLanguage.isEmpty()) {
@@ -231,9 +225,9 @@ final class CaptionSpeechController {
     }
 
     void onMeasuredSpeech(long onset, long completed, TVEnginePlayer engine,
-                          int delayPref, CaptionTranslation translation) {
+                          CaptionTranslation translation) {
         SpeechCaptions active = speech;
-        if (delayPref >= 0 || active == null || engine == null
+        if (active == null || engine == null
                 || (engine.getAudioPrerollMs() <= 0 && engine.getCaptionStartupMs() <= 0)) return;
         active.captionReady(onset);
         if (!engine.canPreviewAudio()) return;

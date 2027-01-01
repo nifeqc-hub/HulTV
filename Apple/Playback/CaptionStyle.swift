@@ -1,9 +1,10 @@
 import SwiftUI
+import UIKit
 import Observation
 
 @Observable final class CaptionStyle {
     enum Option: String, CaseIterable {
-        case size, font, spacing, lines, ink, background, transparency
+        case size, font, spacing, lines, ink, backgroundEnabled, background, transparency
 
         var title: LocalizedStringKey {
             switch self {
@@ -12,6 +13,7 @@ import Observation
             case .spacing: "Letter spacing"
             case .lines: "Line spacing"
             case .ink: "Text color"
+            case .backgroundEnabled: "caption.background_enabled"
             case .background: "Background color"
             case .transparency: "Background transparency"
             }
@@ -21,10 +23,10 @@ import Observation
             case .size: [100, 110, 125, 150, 75, 90]
             case .spacing: [0, 3, 6, 10]
             case .lines: [8, 15, 25, 35, 0]
-            case .transparency: [100, 90, 75, 50, 25, 0]
+            case .transparency: [25, 50, 75, 90, 0]
             case .font: [0, 1, 2, 3]
             case .ink: [0, 4, 1, 2, 3]
-            case .background: [0, 1]
+            case .backgroundEnabled, .background: [0, 1]
             }
         }
     }
@@ -33,9 +35,16 @@ import Observation
         didSet { UserDefaults.standard.set(choices, forKey: "captionStyle") }
     }
     func value(_ option: Option) -> Int {
-        let stored = choices[option.rawValue] ?? option.values[0]
+        let stored = choices[option.rawValue] ?? defaultValue(option)
         return option.values.contains(stored) ? stored : option.values[0]
     }
+    private func defaultValue(_ option: Option) -> Int {
+        if option == .backgroundEnabled, let transparency = choices[Option.transparency.rawValue] {
+            return Option.transparency.values.contains(transparency) ? 1 : 0
+        }
+        return option.values[0]
+    }
+
     func next(_ option: Option) {
         let values = option.values
         let current = values.firstIndex(of: value(option)) ?? 0
@@ -48,6 +57,7 @@ import Observation
         switch option {
         case .font: labels = ["Sans serif", "Serif", "Bold", "Monospace"]
         case .ink: labels = ["White", "Pale yellow", "Light blue", "Light green", "Black"]
+        case .backgroundEnabled: labels = ["Off", "On"]
         case .background: labels = ["Black", "White"]
         default: return "\(value(option))%"
         }
@@ -71,7 +81,8 @@ import Observation
     }
     var plate: Color { value(.background) == 0 ? .black : .white }
     var shadow: Color { value(.ink) == 4 ? .white : .black }
-    var opacity: Double { Double(100 - value(.transparency)) / 100 }
+    var showsBackground: Bool { value(.backgroundEnabled) == 1 }
+    var opacity: Double { showsBackground ? Double(100 - value(.transparency)) / 100 : 0 }
     func kern(_ font: UIFont) -> CGFloat { font.pointSize * CGFloat(value(.spacing)) / 100 }
     func gap(_ font: UIFont) -> CGFloat { font.pointSize * CGFloat(value(.lines)) / 100 }
 }
@@ -342,6 +353,10 @@ struct CaptionPreferences: View {
         }
         guard downloadingTier == nil, downloadingCoreMlPack == nil, downloadingGgufPack == nil else { return }
         if !remoteAsrConfig.isReady && selectedCoreMlPack == pack && pack.installed {
+            if SpeechModelWarmupState.shared.isFailed(pack.rawValue) {
+                CoreMlAsrModelStore.warmupSelectedIfInstalled(priority: .userInitiated)
+                return
+            }
             CoreMlAsrModelStore.selected = nil
             selectedCoreMlPack = nil
             captions.turnOff()
@@ -366,6 +381,7 @@ struct CaptionPreferences: View {
                 selectedGgufPack = nil
                 captions.turnOff()
                 selectedCoreMlPack = CoreMlAsrModelStore.selected
+                CoreMlAsrModelStore.warmupSelectedIfInstalled(priority: .userInitiated)
             } catch {
                 downloadFailed = !Task.isCancelled
             }
@@ -498,7 +514,9 @@ struct CaptionPreferences: View {
                 TVMenuRowLabel(title: "Translation layout", value: String(localized: orderLabels[captions.order], bundle: InterfaceLanguage.bundle))
             }
             .buttonStyle(TVMenuRowButtonStyle())
-            ForEach(CaptionStyle.Option.allCases, id: \.self) { option in
+            ForEach(CaptionStyle.Option.allCases.filter {
+                style.showsBackground || ($0 != .background && $0 != .transparency)
+            }, id: \.self) { option in
                 Button { style.next(option) } label: {
                     TVMenuRowLabel(title: option.title, value: style.label(option))
                 }
@@ -546,6 +564,12 @@ struct CaptionPreferences: View {
                     let status: String = {
                         if downloadingCoreMlPack == pack {
                             return (Double(coreMlDownloadPercent) / 100).formatted(.percent)
+                        }
+                        if SpeechModelWarmupState.shared.isLoading(pack.rawValue) {
+                            return String(localized: "speech.pack_warming", bundle: InterfaceLanguage.bundle)
+                        }
+                        if isSelected && SpeechModelWarmupState.shared.isFailed(pack.rawValue) {
+                            return String(localized: "speech.pack_load_failed", bundle: InterfaceLanguage.bundle)
                         }
                         if isSelected { return String(localized: "speech.pack_active", bundle: InterfaceLanguage.bundle) }
                         if pack.installed { return String(localized: "speech.pack_installed", bundle: InterfaceLanguage.bundle) }

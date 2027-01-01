@@ -337,14 +337,14 @@ mod tests {
             "latest_build": 74,
             "notes": "Delta update test",
             "full": {
-                "url": "http://10.0.2.2:8787/arm64-v8a/HulTV-1.0.9.apk",
+                "url": "http://192.168.1.20:8787/arm64-v8a/HulTV-1.0.9.apk",
                 "sha256": full_sha,
                 "size": 50_000_000u64,
             },
             "patches": {
                 "73": {
                     "base_sha256": base_sha,
-                    "url": "http://10.0.2.2:8787/arm64-v8a/73-to-74.hvd1",
+                    "url": "http://192.168.1.20:8787/arm64-v8a/73-to-74.hvd1",
                     "sha256": patch_sha,
                     "size": 1_500_000u64,
                 }
@@ -376,7 +376,7 @@ mod tests {
     #[test]
     fn url_validation_allows_https_and_lan_http_only() {
         assert!(allowed_update_url("https://updates.example.com/app.apk"));
-        assert!(allowed_update_url("http://10.0.2.2:8787/a.hvd1"));
+        assert!(allowed_update_url("http://192.168.1.20:8787/a.hvd1"));
         assert!(allowed_update_url("http://10.0.0.5:8080/a.hvd1"));
         assert!(allowed_update_url("http://127.0.0.1:8787/a.hvd1"));
         assert!(allowed_update_url("http://macbook.local:8787/a.hvd1"));

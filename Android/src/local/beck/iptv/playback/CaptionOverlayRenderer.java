@@ -44,6 +44,7 @@ final class CaptionOverlayRenderer {
     private long lastLoggedTranslationId = -1;
     private TVEnginePlayer activeEngine;
     private JSONObject activeBinding;
+    private JSONObject firstTranslatedFrameBinding;
     private ViewTreeObserver presentationObserver;
     private final ViewTreeObserver.OnPreDrawListener presentationDraw = () -> {
         cancelPresentationDraw();
@@ -115,6 +116,7 @@ final class CaptionOverlayRenderer {
         nativeCueStartedAtMs = 0;
         activeEngine = null;
         activeBinding = null;
+        firstTranslatedFrameBinding = null;
         clearView();
         overlay.removeAllViews();
         java.util.Arrays.fill(blocks, null);
@@ -132,6 +134,7 @@ final class CaptionOverlayRenderer {
                 || !overlay.isHardwareAccelerated() || !overlay.isShown()) return;
         long sequence = presentationSequence;
         long expected = presentationPtsUs;
+        long ticket = presentationTranslation;
         TVEnginePlayer player = activeEngine;
         JSONObject key = activeBinding;
         overlay.getViewTreeObserver().registerFrameCommitCallback(() -> {
@@ -144,7 +147,16 @@ final class CaptionOverlayRenderer {
                         && key.optLong("source_revision") == clock.getSourceRevision()) {
                     long sinceCommitUs = Math.round((clock.getHostUptimeNs() - committedNs)
                             * (double) clock.getRate() / 1_000);
-                    setDisplayedCaptionErrorUs(clock.getRenderTimeUs() - sinceCommitUs - expected);
+                    long clockErrorUs = clock.getRenderTimeUs() - sinceCommitUs - expected;
+                    setDisplayedCaptionErrorUs(clockErrorUs);
+                    if (ticket > 0 && firstTranslatedFrameBinding != key) {
+                        firstTranslatedFrameBinding = key;
+                        logInfo("first_translation_frame attempt=" + key.optLong("attempt")
+                                + " gen=" + key.optLong("session")
+                                + " rev=" + clock.getSourceRevision() + " tid=" + ticket
+                                + " monoMs=" + committedNs / 1_000_000L
+                                + " expectedUs=" + expected + " clockErrorUs=" + clockErrorUs);
+                    }
                 }
             });
         });
@@ -201,10 +213,12 @@ final class CaptionOverlayRenderer {
                 missed = android.os.SystemClock.elapsedRealtime() - nativeCueStartedAtMs > 800;
             }
             if (missed) {
-                lines.remove(lines.length() - 1);
-                JSONObject original = output.optJSONObject("translation_original");
-                if (lines.length() == 0 && original != null) {
-                    lines.put(original);
+                if (output.has("speech_start_us")) {
+                    lines = new JSONArray();
+                } else {
+                    lines.remove(lines.length() - 1);
+                    JSONObject original = output.optJSONObject("translation_original");
+                    if (lines.length() == 0 && original != null) lines.put(original);
                 }
                 if (lines.length() == 0) {
                     if (!mayKeepSpeech()) clearView();
@@ -310,7 +324,7 @@ final class CaptionOverlayRenderer {
 
     private TextView block(int i) {
         if (blocks[i] == null) {
-            blocks[i] = new TextView(stage.getContext());
+            blocks[i] = style.createLine(stage.getContext());
             blocks[i].setHorizontallyScrolling(true);
         }
         return blocks[i];

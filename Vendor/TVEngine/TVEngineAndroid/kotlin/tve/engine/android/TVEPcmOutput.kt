@@ -27,9 +27,18 @@ internal class TVEPcmOutput private constructor(
     private var scratch = ByteBuffer.allocate(0)
 
     // One outstanding buffer at a time. The renderer keeps it until the last short write.
-    fun copy(input: ByteBuffer): ByteBuffer {
+    // channelMode: 0 = auto, 1 = stereo, 2 = left only (L->L+R), 3 = right only (R->L+R).
+    fun copy(input: ByteBuffer, channelMode: Int = 0): ByteBuffer {
         val frames = input.remaining() / inputFrameBytes
-        if (frames * inputFrameBytes != input.remaining()) throw TVERustMediaFailure.Platform("unaligned-pcm")
+        if (frames <= 0) {
+            scratch.clear()
+            scratch.flip()
+            return scratch
+        }
+        val usableBytes = frames * inputFrameBytes
+        if (usableBytes < input.remaining()) {
+            input.limit(input.position() + usableBytes)
+        }
         val size = Math.multiplyExact(frames, outputFrameBytes)
         if (scratch.capacity() < size) scratch = ByteBuffer.allocateDirect(size).order(ByteOrder.nativeOrder())
         scratch.clear()
@@ -52,6 +61,28 @@ internal class TVEPcmOutput private constructor(
             }
         }
         scratch.flip()
+        if ((channelMode == 2 || channelMode == 3) && outputMask == AudioFormat.CHANNEL_OUT_STEREO) {
+            scratch.order(ByteOrder.nativeOrder())
+            if (outputEncoding == AudioFormat.ENCODING_PCM_16BIT) {
+                for (i in 0 until frames) {
+                    val off = i * 4
+                    if (channelMode == 2) {
+                        scratch.putShort(off + 2, scratch.getShort(off))
+                    } else {
+                        scratch.putShort(off, scratch.getShort(off + 2))
+                    }
+                }
+            } else if (outputEncoding == AudioFormat.ENCODING_PCM_FLOAT) {
+                for (i in 0 until frames) {
+                    val off = i * 8
+                    if (channelMode == 2) {
+                        scratch.putFloat(off + 4, scratch.getFloat(off))
+                    } else {
+                        scratch.putFloat(off, scratch.getFloat(off + 4))
+                    }
+                }
+            }
+        }
         return scratch
     }
 
@@ -132,20 +163,23 @@ internal class TVEPcmOutput private constructor(
             return null
         }
 
-        fun open(rate: Int, mask: Int, encoding: Int): TVEPcmOutput {
+        fun open(rate: Int, mask: Int, encoding: Int, forceStereo: Boolean = false): TVEPcmOutput {
             val frame = Integer.bitCount(mask) * if (encoding == AudioFormat.ENCODING_PCM_FLOAT) 4 else 2
-            val native = try {
-                create(rate, mask, encoding, frame)
-            } catch (_: IllegalArgumentException) { null }
-              catch (_: UnsupportedOperationException) { null }
-              catch (_: IllegalStateException) { null }
+            val allowNative = !forceStereo || mask == AudioFormat.CHANNEL_OUT_STEREO
+            val native = if (allowNative) {
+                try {
+                    create(rate, mask, encoding, frame)
+                } catch (_: IllegalArgumentException) { null }
+                  catch (_: UnsupportedOperationException) { null }
+                  catch (_: IllegalStateException) { null }
+            } else null
             if (native != null) return TVEPcmOutput(native, mask, encoding, frame, null)
             if (mask == AudioFormat.CHANNEL_OUT_STEREO && encoding == AudioFormat.ENCODING_PCM_16BIT)
                 throw TVERustMediaFailure.Platform("unsupported-pcm-layout")
             val matrix = stereoMatrix(mask)
             val stereo = create(rate, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_16BIT, 4)
                 ?: throw TVERustMediaFailure.Platform("unsupported-pcm-stereo")
-            Log.i("TVEngine", "PCM stereo fallback channels=${Integer.bitCount(mask)} rate=$rate")
+            Log.i("TVEngine", "PCM stereo fallback channels=${Integer.bitCount(mask)} rate=$rate forceStereo=$forceStereo")
             return TVEPcmOutput(stereo, mask, encoding, 4, matrix)
         }
     }

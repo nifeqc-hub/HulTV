@@ -221,7 +221,7 @@ final class OfflineTranslator {
         return tier == Tier.HYMT_Q4 || tier == Tier.HYMT_7B_Q4 || tier.family() == NmtTranslator.Family.OPUS;
     }
     private long ptr;
-    private boolean busy, retired;
+    private boolean busy, retired, preparing;
     OfflineTranslator(Context context) {
         if (!local.beck.iptv.BuildFlags.LOCAL_AI) throw new IllegalStateException("missingModel");
         tier = activeTier(context);
@@ -238,6 +238,7 @@ final class OfflineTranslator {
         }
     }
     private static native long create();
+    private static native void prepareNative(long ptr, byte[] path);
     private static native void stop(long ptr);
     private static native void retireNative(long ptr);
     private static native void destroy(long ptr);
@@ -246,7 +247,29 @@ final class OfflineTranslator {
     static byte[] runNative(long ptr, byte[] path, byte[] instruction, byte[] text) { return run(ptr, path, instruction, text); }
     static void retireNativeHandle(long ptr) { retireNative(ptr); }
     static void destroyNative(long ptr) { destroy(ptr); }
-    void prepare() throws IOException { if (nmt != null) nmt.prepare(); }
+    void prepare() throws IOException {
+        if (nmt != null) {
+            nmt.prepare();
+            return;
+        }
+        synchronized (this) {
+            if (retired || busy || ptr != 0) return;
+            ptr = create();
+            if (ptr == 0) throw new IOException("gguf-create-failed");
+            busy = true;
+            preparing = true;
+        }
+        try {
+            prepareNative(ptr, path);
+        } finally {
+            synchronized (this) {
+                preparing = false;
+                busy = false;
+                notifyAll();
+                if (retired) retire();
+            }
+        }
+    }
     synchronized void cancel() { if (ptr!=0) stop(ptr); }
     synchronized void retire() {
         retired=true;
@@ -276,6 +299,7 @@ final class OfflineTranslator {
         String line = prepared.optString("service_body", text);
         long startedAt = SystemClock.elapsedRealtime();
         synchronized (this) {
+            while (preparing && !retired) wait();
             if (busy || retired || Thread.currentThread().isInterrupted()) throw new InterruptedException();
             if (ptr==0) {
                 ptr=create();

@@ -1,4 +1,4 @@
-# Build TVEngine 0.1.31
+# Build the bundled TVEngine 0.1.34
 
 The SDK contains a Swift package for tvOS 18 or newer, a Kotlin Android
 library for API 21 or newer, and the shared Rust playback core. The native

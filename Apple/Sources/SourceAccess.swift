@@ -422,7 +422,8 @@ enum MediaServerLive {
         request.setValue(token, forHTTPHeaderField: "X-Emby-Token")
         request.setValue(SourceCredential.resolvedUserAgent(credential.playbackUserAgent), forHTTPHeaderField: "User-Agent")
         request.httpBody = Data("{}".utf8)
-        if let (data, response) = try? await URLSession.shared.data(for: request),
+        let apiSession = Self.apiSession
+        if let (data, response) = try? await apiSession.data(for: request),
            let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
            let info = try? JSONDecoder().decode(PlaybackInfo.self, from: data),
            let source = info.MediaSources?.first,
@@ -435,6 +436,13 @@ enum MediaServerLive {
             URLQueryItem(name: "MediaSourceId", value: id)
         ])
     }
+
+    private static let apiSession: URLSession = {
+        let cfg = URLSessionConfiguration.ephemeral
+        cfg.timeoutIntervalForRequest = 10
+        cfg.timeoutIntervalForResource = 25
+        return URLSession(configuration: cfg)
+    }()
 
     private static func server(_ credential: SourceCredential) throws -> URL {
         let base = try credential.base
@@ -524,7 +532,7 @@ enum PlexLive {
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue(token, forHTTPHeaderField: "X-Plex-Token")
         request.setValue(SourceCredential.resolvedUserAgent(credential.playbackUserAgent), forHTTPHeaderField: "User-Agent")
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await Self.apiSession.data(for: request)
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let container = json["MediaContainer"] as? [String: Any],
@@ -544,13 +552,20 @@ enum PlexLive {
         return streamParts.url ?? resolved
     }
 
+    private static let apiSession: URLSession = {
+        let cfg = URLSessionConfiguration.ephemeral
+        cfg.timeoutIntervalForRequest = 10
+        cfg.timeoutIntervalForResource = 25
+        return URLSession(configuration: cfg)
+    }()
+
     private static func fetchJSON(_ url: URL, credential: SourceCredential) async throws -> [String: Any] {
         var request = URLRequest(url: url)
         request.timeoutInterval = 10
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue(credential.password.trimmingCharacters(in: .whitespacesAndNewlines), forHTTPHeaderField: "X-Plex-Token")
         request.setValue(SourceCredential.resolvedUserAgent(credential.playbackUserAgent), forHTTPHeaderField: "User-Agent")
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await Self.apiSession.data(for: request)
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             throw IPTVError.core("invalidPlaylist")
@@ -806,6 +821,13 @@ enum Tvheadend {
         let profile = line.queryItems?.first(where: { $0.name == "profile" })
         return stream.appending(queryItems: [tickets[0]] + (profile.map { [$0] } ?? []))
     }
+
+    private static let apiSession: URLSession = {
+        let cfg = URLSessionConfiguration.ephemeral
+        cfg.timeoutIntervalForRequest = 10
+        cfg.timeoutIntervalForResource = 25
+        return URLSession(configuration: cfg)
+    }()
 
     private static func server(_ credential: SourceCredential) throws -> URL {
         guard let base = try? credential.base,

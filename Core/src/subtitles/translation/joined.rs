@@ -87,7 +87,8 @@ fn combine(a: &Frame, b: &Frame, pause_ms: u32) -> Option<String> {
         || a.speaker != b.speaker
         || a.language != b.language
         || !(-50_000..=1_100_000).contains(&gap_us)
-        || b.end_us.saturating_sub(a.start_us) > 8_000_000
+        || b.end_us.saturating_sub(a.start_us) > 5_500_000
+        || b.start_us.saturating_sub(a.start_us) > 2_500_000
         || a.end_us.saturating_sub(a.start_us) < 150_000
         || b.end_us.saturating_sub(b.start_us) < 150_000
     {
@@ -156,13 +157,13 @@ fn combine(a: &Frame, b: &Frame, pause_ms: u32) -> Option<String> {
             let x_len = x.chars().count();
             let y_len = y.chars().count();
             let short_tail_ok = forced_short_tail && x_len >= 4 && (1..=6).contains(&y_len);
-            if x_len + y_len > 64 || x.chars().last() == y.chars().next() {
+            if x_len + y_len > 36 || x.chars().last() == y.chars().next() {
                 return None;
             }
             if !short_tail_ok
                 && (x_len < 5
                     || y_len < 4
-                    || x_len + y_len > 60
+                    || x_len + y_len > 34
                     || !p
                         .join_ja_suffixes
                         .iter()

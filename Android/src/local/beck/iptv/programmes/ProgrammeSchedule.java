@@ -130,14 +130,36 @@ final class ProgrammeSchedule {
         field.setSingleLine();
         field.setInputType(start ? InputType.TYPE_CLASS_DATETIME | InputType.TYPE_DATETIME_VARIATION_TIME
                 : InputType.TYPE_CLASS_NUMBER);
-        field.setHint(start ? ui.getString(R.string.hh_mm_or_hhmm) : "1–1440 " + ui.getString(R.string.min));
+        String hint = start ? ui.getString(R.string.hh_mm_or_hhmm) : "1–1440 " + ui.getString(R.string.min);
+        field.setHint(hint);
         field.setText(start ? time() : duration == null ? "" : duration.toString());
         field.setSelectAllOnFocus(true);
-        AlertDialog dialog = MenuDialogs.builder(ui).setTitle(start ? ui.getString(R.string.start_time) + "  ·  " + zone : ui.getString(R.string.duration_min))
-                .setView(field).setNegativeButton(ui.getString(R.string.cancel), null).setNeutralButton(ui.getString(R.string.any), (d, w) -> {
+        MenuDialogs.styleInput(ui, field);
+        String title = start ? ui.getString(R.string.start_time) + "  ·  " + zone : ui.getString(R.string.duration_min);
+        android.widget.FrameLayout box = new android.widget.FrameLayout(ui);
+        box.setPaddingRelative(ui.dp(4), ui.dp(8), ui.dp(4), 0);
+        box.addView(field);
+        final AlertDialog[] holder = new AlertDialog[1];
+        PhoneInputRelay.Session relay = PhoneInputRelay.start(ui, title,
+                java.util.Collections.singletonList(new PhoneInputRelay.Field(hint, field, false)),
+                values -> {
+                    if (values.isEmpty()) return;
+                    field.setText(values.get(0));
+                    AlertDialog active = holder[0];
+                    if (active != null && active.isShowing()) {
+                        active.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+                    }
+                });
+        android.view.View content = relay != null ? PhoneInputRelay.compose(ui, box, relay) : box;
+        if (relay == null) box.setPaddingRelative(ui.dp(20), ui.dp(8), ui.dp(20), 0);
+        AlertDialog dialog = MenuDialogs.builder(ui).setTitle(title)
+                .setView(content).setNegativeButton(ui.getString(R.string.cancel), null).setNeutralButton(ui.getString(R.string.any), (d, w) -> {
                     if (start) minute = null; else duration = null;
                     open(start ? 3 : 4);
                 }).setPositiveButton(ui.getString(R.string.ok), null).show();
+        holder[0] = dialog;
+        PhoneInputRelay.widenForQr(ui, dialog, relay);
+        if (relay != null) relay.bindDismiss(dialog);
         MenuDialogs.connectButtons(dialog, field);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String value = field.getText().toString().trim();

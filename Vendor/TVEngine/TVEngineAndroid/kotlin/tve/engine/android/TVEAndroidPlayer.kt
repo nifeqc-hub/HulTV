@@ -25,6 +25,8 @@ data class TVERenderClockSnapshot(
     val rate: Float,
     val isPlaying: Boolean,
     val hostUptimeNs: Long,
+    val bufferedVideoEndUs: Long? = null,
+    val expectsVideo: Boolean? = null,
 )
 
 /** Owned, interleaved native-endian PCM after channel conversion, before AudioTrack presentation.
@@ -98,15 +100,31 @@ class TVEnginePlayer(context: Context) {
             (controller.renderer as? TVEAndroidPlaybackRenderer)?.setPreviewAudioPcmTap(value)
         }
 
+    /** Audio channel routing: 0 = auto, 1 = stereo, 2 = left only (L->L+R), 3 = right only (R->L+R). */
+    @Volatile var audioChannelMode: Int = 0
+        set(value) {
+            val clamped = value.coerceIn(0, 3)
+            field = clamped
+            (controller.renderer as? TVEAndroidPlaybackRenderer)?.setAudioChannelMode(clamped)
+        }
+
     var speechPreviewRequested: Boolean
         get() = controller.speechPreviewRequested
         set(value) { controller.speechPreviewRequested = value }
 
     var captionStartupMs: Int
         get() = controller.captionStartupMs
-        set(value) { controller.captionStartupMs = value.coerceIn(0, 3500) }
+        set(value) { controller.captionStartupMs = value.coerceIn(0, 10_000) }
 
-    fun releaseCaptionStartup(session: Long) = controller.releaseCaptionStartup(session)
+    var requiresCaptionStartup: Boolean
+        get() = controller.requiresCaptionStartup
+        set(value) { controller.requiresCaptionStartup = value }
+
+    fun releaseCaptionStartup(session: Long) = controller.releaseCaptionStartup(session, ready = false)
+    fun captionStartupReady(session: Long) = controller.releaseCaptionStartup(session, ready = true)
+    fun beginInPlaceTranslationHold(maxHoldMs: Int): Boolean = controller.beginInPlaceTranslationHold(maxHoldMs)
+    fun endInPlaceTranslationPreroll() = controller.endInPlaceTranslationPreroll()
+    val isInPlaceTranslationHeld: Boolean get() = controller.isInPlaceTranslationHeld
 
     var audioPrerollMs: Int
         get() = controller.audioPrerollMs
@@ -216,6 +234,7 @@ class TVEnginePlayer(context: Context) {
                     r.videoHandoffCover = videoHandoffCover
                     currentSurface?.let { r.setSurface(it) }
                     r.setAudioPcmTap(onAudioPcmFrame)
+                    r.setAudioChannelMode(audioChannelMode)
                     r.setPreviewAudioPcmTap(onPreviewAudioPcmFrame)
                 }
             },
@@ -262,6 +281,7 @@ class TVEnginePlayer(context: Context) {
                 (newRenderer as? TVEAndroidPlaybackRenderer)?.apply {
                     setSurface(currentSurface)
                     setAudioPcmTap(onAudioPcmFrame)
+                    setAudioChannelMode(audioChannelMode)
                     setPreviewAudioPcmTap(onPreviewAudioPcmFrame)
                 }
             },

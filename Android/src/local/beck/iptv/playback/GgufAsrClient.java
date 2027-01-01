@@ -31,6 +31,16 @@ final class GgufAsrClient {
     private static native void nativeCancel(long handle);
     private static native void nativeClose(long handle);
 
+    static long openHandle(Context context, Pack pack) {
+        int threads = Math.max(2, Math.min(4, Runtime.getRuntime().availableProcessors()));
+        return nativeOpen(pack.modelFile(context).getAbsolutePath(),
+                pack.mmprojFile(context).getAbsolutePath(), threads);
+    }
+
+    static void closeHandle(long handle) {
+        if (handle != 0) nativeClose(handle);
+    }
+
     static final class Visibility {
         private static final String PREF_HIDDEN = "speech.hidden_models";
         private static final String PREF_SHOWN = "speech.shown_models";
@@ -243,24 +253,49 @@ final class GgufAsrClient {
         int pad = Math.round(20 * host.getResources().getDisplayMetrics().density);
         box.setPadding(pad, pad / 2, pad, pad / 2);
 
+        LinearLayout.LayoutParams inputLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        inputLp.bottomMargin = host.dp(8);
+
         EditText nameInput = new EditText(host);
         nameInput.setHint(R.string.speech_custom_name);
         nameInput.setInputType(InputType.TYPE_CLASS_TEXT);
-        box.addView(nameInput);
+        MenuDialogs.styleInput(host, nameInput);
+        box.addView(nameInput, new LinearLayout.LayoutParams(inputLp));
 
         EditText modelInput = new EditText(host);
         modelInput.setHint(R.string.speech_custom_model_url);
         modelInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        box.addView(modelInput);
+        MenuDialogs.styleInput(host, modelInput);
+        box.addView(modelInput, new LinearLayout.LayoutParams(inputLp));
 
         EditText mmprojInput = new EditText(host);
         mmprojInput.setHint(R.string.speech_custom_mmproj_url);
         mmprojInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        box.addView(mmprojInput);
+        MenuDialogs.styleInput(host, mmprojInput);
+        box.addView(mmprojInput, new LinearLayout.LayoutParams(inputLp));
 
-        MenuDialogs.builder(host)
+        final android.app.AlertDialog[] holder = new android.app.AlertDialog[1];
+        java.util.List<PhoneInputRelay.Field> relayFields = java.util.Arrays.asList(
+                new PhoneInputRelay.Field(host.getString(R.string.speech_custom_name), nameInput, false),
+                new PhoneInputRelay.Field(host.getString(R.string.speech_custom_model_url), modelInput, false),
+                new PhoneInputRelay.Field(host.getString(R.string.speech_custom_mmproj_url), mmprojInput, false)
+        );
+        PhoneInputRelay.Session relay = PhoneInputRelay.start(host, host.getString(R.string.speech_add_custom_gguf),
+                relayFields, values -> {
+                    if (values.size() > 0) nameInput.setText(values.get(0).trim());
+                    if (values.size() > 1) modelInput.setText(values.get(1).trim());
+                    if (values.size() > 2) mmprojInput.setText(values.get(2).trim());
+                    android.app.AlertDialog active = holder[0];
+                    if (active != null && active.isShowing()) {
+                        active.getButton(android.app.AlertDialog.BUTTON_POSITIVE).requestFocus();
+                    }
+                });
+        android.view.View content = relay != null ? PhoneInputRelay.compose(host, box, relay) : box;
+        if (relay != null) box.setPadding(0, pad / 4, 0, pad / 4);
+        android.app.AlertDialog dialog = MenuDialogs.builder(host)
                 .setTitle(R.string.speech_add_custom_gguf)
-                .setView(box)
+                .setView(content)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     if (addCustom(host, nameInput.getText().toString(),
                             modelInput.getText().toString(),
@@ -270,6 +305,9 @@ final class GgufAsrClient {
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
+        holder[0] = dialog;
+        PhoneInputRelay.widenForQr(host, dialog, relay);
+        if (relay != null) relay.bindDismiss(dialog);
     }
 
     static Pack findById(Context ctx, String raw) {
@@ -411,6 +449,7 @@ final class GgufAsrClient {
         private final Context context;
         private final Pack pack;
         private final String languageHint;
+        private final Object inferLock = new Object();
         private volatile long handle = 0;
 
         Decoder(Context context, Pack pack, String language) {
@@ -419,22 +458,32 @@ final class GgufAsrClient {
             this.languageHint = language == null ? "auto" : language;
         }
 
-        synchronized void cancel() {
+        void cancel() {
             long h = handle;
             if (h != 0) nativeCancel(h);
         }
 
-        synchronized void close() {
-            long h = handle;
-            handle = 0;
-            if (h != 0) nativeClose(h);
+        void close() {
+            cancel();
+            synchronized (inferLock) {
+                long h = handle;
+                handle = 0;
+                if (h != 0 && !SpeechModelWarmup.returnGguf(pack.id, h)) {
+                    nativeClose(h);
+                }
+            }
         }
 
         void prepare() throws java.io.IOException {
-            int threads = Math.max(2, Math.min(4, Runtime.getRuntime().availableProcessors()));
-            handle = nativeOpen(pack.modelFile(context).getAbsolutePath(),
-                    pack.mmprojFile(context).getAbsolutePath(), threads);
-            if (handle == 0) throw new java.io.IOException("gguf_open");
+            synchronized (inferLock) {
+                long warm = SpeechModelWarmup.borrowGguf(pack.id);
+                if (warm != 0) {
+                    handle = warm;
+                    return;
+                }
+                handle = openHandle(context, pack);
+                if (handle == 0) throw new java.io.IOException("gguf_open");
+            }
         }
 
         void transcribe(float[] audio, long[] span, RemoteAsrClient.Emitter emitter) {
@@ -445,12 +494,16 @@ final class GgufAsrClient {
             String reason = span[8] == 2 ? "window_short_pause" : span[8] == 1 ? "window_limit" : "end_pause";
             long t0 = System.nanoTime();
             try {
-                if (handle == 0) {
-                    emitter.emit("", startUs, endUs, pauseMs, languageHint, 0, "gguf_error");
-                    return;
+                String raw;
+                synchronized (inferLock) {
+                    long h = handle;
+                    if (h == 0) {
+                        emitter.emit("", startUs, endUs, pauseMs, languageHint, 0, "gguf_error");
+                        return;
+                    }
+                    String hint = languageHint.startsWith("zh") ? "zh" : languageHint;
+                    raw = nativeTranscribe(h, audio, audio.length, hint, 5000);
                 }
-                String hint = languageHint.startsWith("zh") ? "zh" : languageHint;
-                String raw = nativeTranscribe(handle, audio, audio.length, hint, 5000);
                 long elapsedUs = (System.nanoTime() - t0) / 1000L;
                 if (raw == null) {
                     emitter.emit("", startUs, endUs, pauseMs, languageHint, elapsedUs, "gguf_error");

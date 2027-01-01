@@ -20,7 +20,11 @@ const STREAM_TYPE_AAC_LATM: u8 = 0x11;
 const STREAM_TYPE_MPEG1_AUDIO: u8 = 0x03;
 const STREAM_TYPE_MPEG2_AUDIO: u8 = 0x04;
 const STREAM_TYPE_PRIVATE_DATA: u8 = 0x06;
+const STREAM_TYPE_HDMV_LPCM: u8 = 0x80;
 const STREAM_TYPE_AC3: u8 = 0x81;
+const STREAM_TYPE_DTS: u8 = 0x82;
+const STREAM_TYPE_DTS_HD: u8 = 0x85;
+const STREAM_TYPE_DTS_HD_MA: u8 = 0x86;
 const STREAM_TYPE_EAC3: u8 = 0x87;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -31,6 +35,8 @@ enum TsAudioFormat {
     Ac3,
     Eac3,
     Opus,
+    Pcm,
+    Dts,
 }
 
 const ADTS_SAMPLE_RATES: [u32; 13] = [
@@ -635,7 +641,7 @@ fn build_video_track(
                     if (16..=21).contains(&kind) { is_idr = true; }
                     if matches!(kind, 35 | 36 | 37 | 38) { continue; } // Omit HEVC AUD/EOS/EOB/Filler
                 }
-                MediaCodec::Mpeg2 | MediaCodec::Aac | MediaCodec::Mp2 | MediaCodec::Mp3 | MediaCodec::Ac3 | MediaCodec::Eac3 | MediaCodec::Opus | MediaCodec::Av1 | MediaCodec::Vp9 => {
+                MediaCodec::Mpeg2 | MediaCodec::Aac | MediaCodec::Mp2 | MediaCodec::Mp3 | MediaCodec::Ac3 | MediaCodec::Eac3 | MediaCodec::Opus | MediaCodec::Flac | MediaCodec::Pcm | MediaCodec::Dts | MediaCodec::Av1 | MediaCodec::Vp9 => {
                     return Err(CoreError::Unsupported);
                 }
             }
@@ -678,7 +684,7 @@ fn build_video_track(
                 return Err(CoreError::Unsupported);
             }
         }
-        MediaCodec::Mpeg2 | MediaCodec::Aac | MediaCodec::Mp2 | MediaCodec::Mp3 | MediaCodec::Ac3 | MediaCodec::Eac3 | MediaCodec::Opus | MediaCodec::Av1 | MediaCodec::Vp9 => {
+        MediaCodec::Mpeg2 | MediaCodec::Aac | MediaCodec::Mp2 | MediaCodec::Mp3 | MediaCodec::Ac3 | MediaCodec::Eac3 | MediaCodec::Opus | MediaCodec::Flac | MediaCodec::Pcm | MediaCodec::Dts | MediaCodec::Av1 | MediaCodec::Vp9 => {
             return Err(CoreError::Unsupported);
         }
     };
@@ -945,7 +951,210 @@ fn build_audio_track(track_id: u32, format: TsAudioFormat, packets: &[PesPacket]
         TsAudioFormat::Ac3 => build_ac3_audio_track(track_id, packets),
         TsAudioFormat::Eac3 => build_eac3_audio_track(track_id, packets),
         TsAudioFormat::Opus => build_opus_audio_track(track_id, packets),
+        TsAudioFormat::Pcm => build_hdmv_lpcm_audio_track(track_id, packets),
+        TsAudioFormat::Dts => build_dts_audio_track(track_id, packets),
     }
+}
+
+/// MPEG-TS HDMV/Blu-ray LPCM (stream_type 0x80) demuxer.
+/// Each PES payload starts with a 4-byte HDMV LPCM header followed by big-endian signed PCM.
+fn build_hdmv_lpcm_audio_track(track_id: u32, packets: &[PesPacket]) -> Result<DemuxedTrack, CoreError> {
+    let mut payload = Vec::new();
+    let mut samples = Vec::new();
+    let mut sample_rate: u32 = 0;
+    let mut channels: u32 = 0;
+    let mut bits_per_sample: u8 = 16;
+
+    for pes in packets {
+        let data = &pes.data;
+        if data.len() <= 4 { continue; }
+        let pcm_len = usize::from(u16::from_be_bytes([data[0], data[1]]));
+        let ch_cfg = data[2] >> 4;
+        let sr_cfg = data[2] & 0x0f;
+        let bits_cfg = data[3] >> 6;
+        let ch: u32 = match ch_cfg {
+            1 => 1, 3 => 2, 4 | 5 => 3, 6 | 7 => 4, 8 => 5, 9 => 6, 10 => 7, 11 => 8,
+            _ => continue,
+        };
+        let sr: u32 = match sr_cfg {
+            1 => 48_000, 4 => 96_000, 5 => 192_000,
+            _ => continue,
+        };
+        let bits: u8 = match bits_cfg {
+            1 => 16, 2 => 20, 3 => 24,
+            _ => continue,
+        };
+        let raw_end = (4 + pcm_len).min(data.len());
+        if raw_end <= 4 { continue; }
+        let raw = &data[4..raw_end];
+        let bytes_per_sample = if bits == 16 { 2usize } else { 3usize };
+        let frame_bytes = bytes_per_sample * ch as usize;
+        if frame_bytes == 0 || raw.len() < frame_bytes { continue; }
+        let usable = (raw.len() / frame_bytes) * frame_bytes;
+        let raw = &raw[..usable];
+        let frame_count = (usable / frame_bytes) as i64;
+        if sample_rate == 0 {
+            sample_rate = sr;
+            channels = ch;
+            bits_per_sample = if bits == 20 { 24 } else { bits };
+        }
+        let dur_90k = (frame_count * i64::from(TS_TIMESCALE) + i64::from(sr) / 2) / i64::from(sr);
+        let off = payload.len() as u64;
+        payload.extend_from_slice(raw);
+        samples.push(ParsedSample {
+            ordinal: samples.len() as u32,
+            fragment: 0,
+            run: 1,
+            offset: off,
+            length: raw.len() as u64,
+            dts: pes.pts,
+            pts: pes.pts,
+            duration: dur_90k.max(1),
+            flags: 0,
+            independent: true,
+            digest: Sha256::digest(raw).to_vec(),
+        });
+    }
+    if samples.is_empty() || sample_rate == 0 || channels == 0 { return Err(CoreError::Unsupported); }
+    let config = vec![bits_per_sample, 1, 0, 1];
+    let config_digest = Sha256::digest(&config).to_vec();
+    let earliest_pts = samples[0].pts;
+    let init = MediaInitialization {
+        track_id,
+        kind: MediaKind::Audio,
+        codec: MediaCodec::Pcm,
+        timescale: TS_TIMESCALE,
+        digest: config_digest.clone(),
+        configuration_digest: config_digest,
+        configuration: config,
+        width: 0,
+        height: 0,
+        sample_rate,
+        channels,
+        nal_length_bytes: 0,
+        default_duration: samples[0].duration as u32,
+        default_size: 0,
+        default_flags: 0,
+        color_info: None,
+    };
+    Ok(DemuxedTrack {
+        init,
+        payload: payload.into_boxed_slice(),
+        samples,
+        anchor: RationalTime { ticks: earliest_pts, scale: TS_TIMESCALE, epoch: 0 },
+    })
+}
+
+/// Parses a 16-bit big-endian DTS core frame header (syncword 0x7FFE8001).
+/// Returns `(sample_rate, channels, frame_bytes, samples_per_frame)`.
+pub(crate) fn parse_dts_frame_header(data: &[u8]) -> Option<(u32, u32, usize, i64)> {
+    if data.len() < 12 { return None; }
+    if data[0] != 0x7f || data[1] != 0xfe || data[2] != 0x80 || data[3] != 0x01 { return None; }
+    // Bit layout after 32-bit syncword (ETSI TS 102 114):
+    // [32] FTYPE(1), [33..37] SHORT(5), [38] CPF(1), [39..45] NBLKS(7),
+    // [46..59] FSIZE(14), [60..65] AMODE(6), [66..69] SFREQ(4), [70..74] RATE(5),
+    // ..., [85..86] LFF(2)
+    let nblks = (((u32::from(data[4]) & 0x01) << 6) | (u32::from(data[5]) >> 2)) + 1;
+    let fsize = (((u32::from(data[5]) & 0x03) << 12)
+        | (u32::from(data[6]) << 4)
+        | (u32::from(data[7]) >> 4)) as usize + 1;
+    let amode = ((u32::from(data[7]) & 0x0f) << 2) | (u32::from(data[8]) >> 6);
+    let sfreq_idx = (u32::from(data[8]) >> 2) & 0x0f;
+    let lff = (data[10] >> 1) & 0x03;
+    const DTS_RATES: [u32; 16] = [
+        0, 8000, 16000, 32000, 0, 0, 11025, 22050, 44100, 0, 0, 12000, 24000, 48000, 0, 0,
+    ];
+    let sr = *DTS_RATES.get(sfreq_idx as usize)?;
+    if sr == 0 || fsize < 96 || fsize > 16384 || nblks < 6 { return None; }
+    let base_ch: u32 = match amode {
+        0 => 1,
+        1..=4 => 2,
+        5 | 6 => 3,
+        7 | 8 => 4,
+        9 => 5,
+        10..=12 => 6,
+        13 => 7,
+        14 | 15 => 8,
+        _ => 2,
+    };
+    let channels = (base_ch + u32::from(lff == 1 || lff == 2)).min(8);
+    let spf = i64::from(nblks) * 32;
+    Some((sr, channels, fsize, spf))
+}
+
+/// MPEG-TS DTS / DTS-HD core demuxer.
+fn build_dts_audio_track(track_id: u32, packets: &[PesPacket]) -> Result<DemuxedTrack, CoreError> {
+    let mut payload = Vec::new();
+    let mut samples = Vec::new();
+    let mut sample_rate: u32 = 0;
+    let mut channels: u32 = 0;
+
+    for pes in packets {
+        let data = &pes.data;
+        let mut pos = 0usize;
+        let mut pts = pes.pts;
+        while pos + 12 <= data.len() {
+            if let Some((sr, ch, fsize, spf)) = parse_dts_frame_header(&data[pos..]) {
+                if pos + fsize <= data.len() {
+                    if sample_rate == 0 {
+                        sample_rate = sr;
+                        channels = ch;
+                    }
+                    let frame = &data[pos..pos + fsize];
+                    let dur_90k = (spf * i64::from(TS_TIMESCALE) + i64::from(sr) / 2) / i64::from(sr);
+                    let off = payload.len() as u64;
+                    payload.extend_from_slice(frame);
+                    samples.push(ParsedSample {
+                        ordinal: samples.len() as u32,
+                        fragment: 0,
+                        run: 1,
+                        offset: off,
+                        length: frame.len() as u64,
+                        dts: pts,
+                        pts,
+                        duration: dur_90k,
+                        flags: 0,
+                        independent: true,
+                        digest: Sha256::digest(frame).to_vec(),
+                    });
+                    pts = pts.saturating_add(dur_90k);
+                    pos += fsize;
+                    continue;
+                }
+            }
+            pos += 1;
+        }
+    }
+    if samples.is_empty() || sample_rate == 0 || channels == 0 { return Err(CoreError::Unsupported); }
+    let mut config = b"dtsc".to_vec();
+    config.extend_from_slice(&sample_rate.to_be_bytes());
+    config.extend_from_slice(&channels.to_be_bytes());
+    let config_digest = Sha256::digest(&config).to_vec();
+    let earliest_pts = samples[0].pts;
+    let init = MediaInitialization {
+        track_id,
+        kind: MediaKind::Audio,
+        codec: MediaCodec::Dts,
+        timescale: TS_TIMESCALE,
+        digest: config_digest.clone(),
+        configuration_digest: config_digest,
+        configuration: config,
+        width: 0,
+        height: 0,
+        sample_rate,
+        channels,
+        nal_length_bytes: 0,
+        default_duration: samples[0].duration as u32,
+        default_size: 0,
+        default_flags: 0,
+        color_info: None,
+    };
+    Ok(DemuxedTrack {
+        init,
+        payload: payload.into_boxed_slice(),
+        samples,
+        anchor: RationalTime { ticks: earliest_pts, scale: TS_TIMESCALE, epoch: 0 },
+    })
 }
 
 fn opus_packet_samples_48k(packet: &[u8]) -> Option<i64> {

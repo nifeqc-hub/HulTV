@@ -2,14 +2,12 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) | **Español**
 
-**HulTV** (`v1.0.62`) es un reproductor IPTV limpio y sin anuncios diseñado para **Apple TV (tvOS)** y **Android TV**. Ambas plataformas se publican juntas en este repositorio (no se publica una versión de 32 bits por separado).
+**HulTV** (`v1.1.0`) es un reproductor IPTV limpio y sin anuncios diseñado para **Apple TV (tvOS)** y **Android TV**. Ambas plataformas se publican juntas en este repositorio (no se publica una versión de 32 bits por separado).
 
-> **Licencia y aviso legal**  
-> - **Aplicación HulTV**: Distribuida bajo la **[Licencia PolyForm Noncommercial 1.0.0](LICENSE)** — gratuita para uso personal, aprendizaje y distribución no comercial. **El uso comercial está estrictamente prohibido.**  
-> - **TVEngine (motor de reproducción)**: Publicado por separado bajo la **[Licencia MIT](Vendor/TVEngine/README.es.md)**, que **permite el uso comercial**.  
+> **Licencia y aviso legal**
+> - **Aplicación HulTV**: Distribuida bajo la **[Licencia PolyForm Noncommercial 1.0.0](LICENSE)** — gratuita para uso personal, aprendizaje y distribución no comercial. **El uso comercial está estrictamente prohibido.**
+> - **TVEngine (motor de reproducción)**: Publicado por separado bajo la **[Licencia MIT](Vendor/TVEngine/LICENSE)**, que **permite el uso comercial**.
 > - **Descargo de responsabilidad**: HulTV es estrictamente un reproductor multimedia local y una herramienta de subtítulos. **No** proporciona, incluye, aloja ni respalda canales de televisión en directo, listas de reproducción ni contenido audiovisual.
-
-[Compilar desde el código fuente](BUILD.md)
 
 ---
 
@@ -66,5 +64,5 @@ Tanto **Apple TV** como **Android TV** se publican juntos en este repositorio (n
 ## Licencia
 
 - **Aplicación HulTV**: [Licencia PolyForm Noncommercial 1.0.0](LICENSE) (**Solo uso no comercial**).
-- **Motor de reproducción TVEngine**: [Licencia MIT](Vendor/TVEngine/LICENSE) (**Uso comercial permitido**).
+- **Motor de reproducción TVEngine**: [Licencia MIT](Vendor/TVEngine-OpenSource/LICENSE) (**Uso comercial permitido**).
 - **Avisos de terceros**: [Licenses/THIRD-PARTY-NOTICES.txt](Licenses/THIRD-PARTY-NOTICES.txt).

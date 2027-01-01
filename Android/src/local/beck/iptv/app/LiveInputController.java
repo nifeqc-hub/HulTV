@@ -71,6 +71,14 @@ final class LiveInputController {
         if (event.getAction() == KeyEvent.ACTION_DOWN && key != KeyEvent.KEYCODE_BACK) {
             lastExitBackMs = 0;
         }
+        if (event.getAction() == KeyEvent.ACTION_DOWN && host.playback != null
+                && host.playback.isWaitingForSpeechModel()
+                && !host.panel.isShown() && !host.playbackMenus.playbackStatusVisible()) {
+            if (key == KeyEvent.KEYCODE_BACK || key == KeyEvent.KEYCODE_DPAD_CENTER || key == KeyEvent.KEYCODE_ENTER) {
+                host.playback.skipSpeechModelWait();
+                return true;
+            }
+        }
         if (event.getAction() == KeyEvent.ACTION_DOWN && key == KeyEvent.KEYCODE_BACK
                 && host.playback != null && host.playback.captions().hasSnapshotBubbles()) {
             host.playback.captions().dismissSnapshotBubbles();

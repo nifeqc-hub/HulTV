@@ -6420,7 +6420,10 @@ enum class MediaCodec {
     MP3,
     AC3,
     EAC3,
-    OPUS;
+    OPUS,
+    FLAC,
+    PCM,
+    DTS;
 
     
 

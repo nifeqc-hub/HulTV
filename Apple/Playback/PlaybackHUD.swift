@@ -30,6 +30,7 @@ enum HUDLaunchMode: Equatable {
 
 enum HUDLoadStage: Equatable {
     case preparingCatalog
+    case preparingSpeechModel
     case connecting
     case decoding
     case buffering
@@ -39,6 +40,7 @@ enum HUDLoadStage: Equatable {
     case waitingForPicture
 
     func stepIndex(for mode: HUDLaunchMode) -> Int {
+        if self == .preparingSpeechModel { return 1 }
         if mode.isTranslation {
             return mode.completedChannelSteps + (self == .preparingCache ? 1 : 2)
         }
@@ -56,6 +58,7 @@ enum HUDLoadStage: Equatable {
         let key: String
         switch self {
         case .preparingCatalog: key = "Loading"
+        case .preparingSpeechModel: key = "playback.preparing_speech_model"
         case .connecting:       key = PlaybackSession.Activity.opening.rawValue
         case .decoding:         key = PlaybackSession.Activity.decoding.rawValue
         case .buffering:        key = PlaybackSession.Activity.buffering.rawValue
@@ -100,6 +103,12 @@ final class PlaybackHUDViewModel {
     private(set) var phase: HUDPhase = .hidden
 
     private let antiFlickerMs: UInt64 = 180
+    private let translationGraceMs: UInt64 = 10_000
+
+    var isShowingLoading: Bool {
+        if case .loading = phase { return true }
+        return false
+    }
     private let slowThresholdMs: UInt64 = 2_800
     private let programStay: Duration = .seconds(3)
     private var programDeadline: ContinuousClock.Instant?
@@ -179,6 +188,25 @@ final class PlaybackHUDViewModel {
         }
     }
 
+    func enterSpeechModelWait(modelName: String?, engineName: String) {
+        let label = (modelName?.isEmpty == false) ? modelName! : engineName
+        let alreadyWaiting = sessionActive && stage == .preparingSpeechModel
+        self.engineName = label
+        if !alreadyWaiting {
+            cancelAllTasks()
+            programDeadline = nil
+            mode = .translation
+            stage = .preparingSpeechModel
+            retryHint = nil
+            isSlow = false
+            sessionActive = true
+            isProgressVisible = true
+            startTime = ProcessInfo.processInfo.systemUptime
+            startElapsedLoop()
+        }
+        publishLoading()
+    }
+
     func enterTranslationMode(captions: SourceCaptions, engineName: String, followsChannelLoad: Bool) {
         let cold = mode == .coldStart || mode == .coldStartThenTranslation
         let nextMode: HUDLaunchMode = followsChannelLoad
@@ -196,13 +224,28 @@ final class PlaybackHUDViewModel {
             isSlow = false
             if !sessionActive && !continuesChannelLoad { startTime = ProcessInfo.processInfo.systemUptime }
             sessionActive = true
-            if !isProgressVisible {
-                showDelayTask?.cancel(); showDelayTask = nil
-                isProgressVisible = true
-                startElapsedLoop()
+            if !followsChannelLoad && !isProgressVisible {
+                // Current-channel translation: keep the frozen blurred frame without a loading screen
+                // for up to 10 seconds so fast local/LAN speech translation appears seamlessly.
+                showDelayTask?.cancel()
+                phase = .hidden
+                showDelayTask = Task { [weak self] in
+                    try? await Task.sleep(nanoseconds: (self?.translationGraceMs ?? 10_000) * 1_000_000)
+                    guard !Task.isCancelled, let self, self.sessionActive else { return }
+                    self.isProgressVisible = true
+                    self.publishLoading()
+                    self.startElapsedLoop()
+                    self.restartSlowTimer()
+                }
+            } else {
+                if !isProgressVisible {
+                    showDelayTask?.cancel(); showDelayTask = nil
+                    isProgressVisible = true
+                    startElapsedLoop()
+                }
+                restartSlowTimer()
+                publishLoading()
             }
-            restartSlowTimer()
-            publishLoading()
         }
         if translationPollTask == nil { startTranslationPolling(captions: captions) }
     }
@@ -304,14 +347,12 @@ final class PlaybackHUDViewModel {
                             .preparingCache
                         } else if !timing.subtitlesReady {
                             .waitingForSubtitles
-                        } else if !timing.delayReady {
-                            .preparingDelay
                         } else {
                             .waitingForPicture
                         }
                         if nextStage != self.stage {
                             self.stage = nextStage
-                            self.publishLoading()
+                            if self.isProgressVisible { self.publishLoading() }
                         }
                     }
                 } else {
@@ -413,12 +454,21 @@ struct TopRightChannelBadge: View {
 
 struct BottomLeftHUDView: View {
     let viewModel: PlaybackHUDViewModel
+    var alignRight: Bool = false
+    var onSkipSpeechModelWait: (() -> Void)? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private let barTotalWidth: CGFloat = 640
     private let barHeight: CGFloat = 8
     private let segmentGap: CGFloat = 8
     private let amberColor = Color(red: 251 / 255, green: 191 / 255, blue: 36 / 255)
+
+    private var isWaitingForSpeechModel: Bool {
+        if case let .loading(_, stage, _, _, _, _, _, _) = viewModel.phase {
+            return stage == .preparingSpeechModel
+        }
+        return false
+    }
 
     private var phaseKey: Int {
         switch viewModel.phase {
@@ -434,14 +484,16 @@ struct BottomLeftHUDView: View {
         VStack {
             Spacer()
             HStack {
+                if alignRight { Spacer() }
                 content
-                    .frame(width: barTotalWidth, alignment: .leading)
+                    .frame(width: barTotalWidth, alignment: alignRight ? .trailing : .leading)
                     .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: phaseKey)
-                Spacer()
+                if !alignRight { Spacer() }
             }
         }
-        .allowsHitTesting(false)
-        .accessibilityElement(children: .combine)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: alignRight)
+        .allowsHitTesting(isWaitingForSpeechModel && onSkipSpeechModelWait != nil)
+        .accessibilityElement(children: isWaitingForSpeechModel ? .contain : .combine)
         .accessibilityIdentifier("playback.signal")
     }
 
@@ -454,10 +506,15 @@ struct BottomLeftHUDView: View {
         case let .loading(mode, stage, elapsed, engineName, retryHint, isSlow, offline, program):
             let currentStep = stage.stepIndex(for: mode)
             let totalSteps = mode.totalSteps
-            let primaryTitle = retryHint ?? program?.title ?? stage.localizedTitle
+            let primaryTitle = stage == .preparingSpeechModel
+                ? stage.localizedTitle
+                : (retryHint ?? program?.title ?? stage.localizedTitle)
             let elapsedStr = String(format: "%.1fs", locale: InterfaceLanguage.presentationLocale, elapsed)
             let progress = "\(currentStep)/\(totalSteps) · \(elapsedStr)"
             let secondary: String = {
+                if stage == .preparingSpeechModel {
+                    return "\(engineName) \u{00B7} \(elapsedStr)"
+                }
                 if offline {
                     return NSLocalizedString("The device is offline", bundle: InterfaceLanguage.bundle, comment: "") + " · \(elapsedStr)"
                 }
@@ -471,10 +528,11 @@ struct BottomLeftHUDView: View {
                 return "\(engineName) · \(progress)"
             }()
 
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: alignRight ? .trailing : .leading, spacing: 12) {
                 Text(verbatim: primaryTitle)
                     .font(.system(size: 52, weight: .bold))
                     .foregroundStyle(.white)
+                    .multilineTextAlignment(alignRight ? .trailing : .leading)
                     .lineLimit(retryHint == nil ? 1 : 2)
                     .minimumScaleFactor(retryHint == nil ? 1 : 0.74)
                     .truncationMode(.tail)
@@ -502,6 +560,26 @@ struct BottomLeftHUDView: View {
                     height: barHeight
                 )
                 .padding(.top, 4)
+
+                if stage == .preparingSpeechModel, let onSkip = onSkipSpeechModelWait {
+                    Text(verbatim: NSLocalizedString("playback.skip_model_wait_hint",
+                                                     bundle: InterfaceLanguage.bundle, comment: ""))
+                        .font(.system(size: 24, weight: .regular))
+                        .foregroundStyle(.white.opacity(0.82))
+                        .lineLimit(2)
+                        .dualSoftShadow()
+                        .padding(.top, 6)
+
+                    Button(action: onSkip) {
+                        Text(verbatim: NSLocalizedString("playback.skip_model_wait",
+                                                         bundle: InterfaceLanguage.bundle, comment: ""))
+                            .font(.system(size: 28, weight: .semibold))
+                            .padding(.horizontal, 26)
+                            .padding(.vertical, 14)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .padding(.top, 6)
+                }
             }
             .transition(.opacity)
 
@@ -525,10 +603,11 @@ struct BottomLeftHUDView: View {
 
         case let .failed(mode, stage, title, detail):
             let currentStep = stage.stepIndex(for: mode)
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: alignRight ? .trailing : .leading, spacing: 12) {
                 Text(verbatim: title)
                     .font(.system(size: 52, weight: .bold))
                     .foregroundStyle(.white)
+                    .multilineTextAlignment(alignRight ? .trailing : .leading)
                     .lineLimit(2)
                     .minimumScaleFactor(0.7)
                     .truncationMode(.tail)
@@ -537,6 +616,7 @@ struct BottomLeftHUDView: View {
                 Text(verbatim: detail)
                     .font(.system(size: 34, weight: .medium))
                     .foregroundStyle(amberColor)
+                    .multilineTextAlignment(alignRight ? .trailing : .leading)
                     .lineLimit(2)
                     .minimumScaleFactor(0.75)
                     .truncationMode(.tail)

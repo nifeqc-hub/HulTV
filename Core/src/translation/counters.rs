@@ -94,8 +94,7 @@ struct CounterRules {
     lane: LaneRules,
     abstract_article: AbstractArticleRules,
     new_year: NewYearRules,
-    ordinal_ja_suffix: String,
-    ordinal_zh_template: String,
+    ordinal_groups: Vec<(Vec<String>, Vec<String>)>,
     fraction_ja: String,
     fraction_zh_template: String,
     counter_groups: Vec<(Vec<String>, Vec<String>)>,
@@ -283,9 +282,16 @@ pub(super) fn equivalent(source: &str, output: &str, numbers: &[String]) -> bool
     match numbers {
         [n] => {
             let Some(han) = digit(n) else { return false };
-            if standalone(&source, &format!("{n}{}", r.ordinal_ja_suffix)) {
-                let target = r.ordinal_zh_template.replace("{han}", &han.to_string());
-                return no_other_numerals(&target);
+            if let Some(zh_templates) = r.ordinal_groups.iter().find_map(|(ja_suffixes, zh)| {
+                ja_suffixes
+                    .iter()
+                    .any(|s| standalone(&source, &format!("{n}{s}")))
+                    .then_some(zh.as_slice())
+            }) {
+                let han_str = han.to_string();
+                return zh_templates
+                    .iter()
+                    .any(|tpl| no_other_numerals(&tpl.replace("{han}", &han_str)));
             }
             let units: Option<&[String]> = r
                 .counter_groups

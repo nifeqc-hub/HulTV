@@ -215,6 +215,7 @@ struct LiveMinimalSettingsView: View {
     @AppStorage("showHudGuideCard") private var showHudGuideCard = true
     @AppStorage("manualEngineSelection") private var manualEngineSelection = false
     @AppStorage("manualSourceSelection") private var manualSourceSelection = false
+    @AppStorage("manualAudioChannelSelection") private var manualAudioChannelSelection = false
     @AppStorage("startupSound") private var startupSound = StartupCue.enabledByDefault
     @FocusState private var choiceFocus: String?
 
@@ -277,6 +278,7 @@ struct LiveMinimalSettingsView: View {
             defaults.set(captions.translationFeatureEnabled, forKey: "minimal.prev.translation")
             defaults.set(manualEngineSelection, forKey: "minimal.prev.manualEngine")
             defaults.set(manualSourceSelection, forKey: "minimal.prev.manualSource")
+            defaults.set(manualAudioChannelSelection, forKey: "minimal.prev.manualAudioChannel")
             defaults.set(startupSound, forKey: "minimal.prev.startupSound")
         }
         minimalMode = next
@@ -292,6 +294,7 @@ struct LiveMinimalSettingsView: View {
             captions.setFeatureEnabled(defaults.object(forKey: "minimal.prev.translation") as? Bool ?? true, translating: true)
             manualEngineSelection = defaults.object(forKey: "minimal.prev.manualEngine") as? Bool ?? false
             manualSourceSelection = defaults.object(forKey: "minimal.prev.manualSource") as? Bool ?? false
+            manualAudioChannelSelection = defaults.object(forKey: "minimal.prev.manualAudioChannel") as? Bool ?? false
             startupSound = defaults.object(forKey: "minimal.prev.startupSound") as? Bool ?? true
         } else {
             let wantSingle = next == "single"
@@ -309,6 +312,7 @@ struct LiveMinimalSettingsView: View {
             captions.setFeatureEnabled(false, translating: true)
             manualEngineSelection = false
             manualSourceSelection = false
+            manualAudioChannelSelection = false
             startupSound = false
         }
     }

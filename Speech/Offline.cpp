@@ -78,8 +78,12 @@ struct TVOffline {
     }
     const char *run(const char *path, const char *instruction, const char *text) {
         cancelled.store(false);
+        if (!ctx) {
+            deadline = Clock::now() + std::chrono::milliseconds(15000);
+            if (stop(this) || !load(path) || stop(this)) return nullptr;
+        }
         deadline = Clock::now() + std::chrono::milliseconds(4500);
-        if (stop(this) || !load(path) || stop(this)) return nullptr;
+        if (stop(this)) return nullptr;
         auto *vocab = llama_model_get_vocab(model);
         auto *mem = llama_get_memory(ctx);
         if (!sampler) sampler = llama_sampler_init_greedy();
@@ -135,25 +139,37 @@ struct TVOffline {
         if (!prefixIds.empty() && cachedPrefixKey == prefixKey && cachedPrefixTokens == prefixIds) {
             reusedPrefix = llama_memory_seq_rm(mem, 0, static_cast<llama_pos>(prefixIds.size()), -1);
         }
-        auto decodeTokens = [&](const llama_token *tokens, size_t count) -> bool {
+        auto decodeTokens = [&](const llama_token *tokens, size_t count, llama_pos startPos, bool needLogits) -> bool {
+            if (count == 0) return true;
             llama_batch_ext *b = llama_batch_ext_init(ctx);
             if (!b) return false;
             for (size_t k = 0; k < count; ++k) {
-                llama_batch_ext_add_token(b, 0, tokens[k]);
+                const int32_t idx = llama_batch_ext_add_token(b, 0, tokens[k]);
+                const llama_pos pos = startPos + static_cast<llama_pos>(k);
+                if (idx < 0 || !llama_batch_ext_set_pos(b, idx, &pos)) {
+                    llama_batch_ext_free(b);
+                    return false;
+                }
+            }
+            if (needLogits && !llama_batch_ext_set_output_logits(b, static_cast<int32_t>(count) - 1, true)) {
+                llama_batch_ext_free(b);
+                return false;
             }
             const int32_t rc = llama_process(ctx, LLAMA_PROCESS_TYPE_DECODE, b);
             llama_batch_ext_free(b);
             return rc == 0;
         };
+        llama_pos curPos = reusedPrefix ? static_cast<llama_pos>(prefixIds.size()) : 0;
         if (!reusedPrefix) {
             cachedPrefixKey.clear();
             cachedPrefixTokens.clear();
             llama_memory_clear(mem, true);
             if (!prefixIds.empty()) {
-                if (stop(this) || !decodeTokens(prefixIds.data(), prefixIds.size()) || stop(this)) {
+                if (stop(this) || !decodeTokens(prefixIds.data(), prefixIds.size(), 0, false) || stop(this)) {
                     llama_memory_clear(mem, true);
                     return nullptr;
                 }
+                curPos = static_cast<llama_pos>(prefixIds.size());
                 cachedPrefixKey = prefixKey;
                 cachedPrefixTokens = prefixIds;
             }
@@ -163,9 +179,10 @@ struct TVOffline {
         const int outputLimit = std::min(maxOutput, static_cast<int>(llama_n_ctx(ctx)) - n);
         for (int i = 0; i < outputLimit; ++i) {
             const bool ok = (i == 0)
-                ? decodeTokens(suffixIds.data(), suffixIds.size())
-                : decodeTokens(&token, 1);
+                ? decodeTokens(suffixIds.data(), suffixIds.size(), curPos, true)
+                : decodeTokens(&token, 1, curPos, true);
             if (stop(this) || !ok || stop(this)) return nullptr;
+            curPos += (i == 0) ? static_cast<llama_pos>(suffixIds.size()) : 1;
             token = llama_sampler_sample(sampler, ctx, -1);
             if (llama_vocab_is_eog(vocab, token)) return result.empty() ? nullptr : result.c_str();
             char piece[512];
@@ -205,7 +222,7 @@ void tv_offline_prepare(TVOffline *t, const char *path) {
     if (!t || !path) return;
     try {
         t->cancelled.store(false);
-        t->deadline = Clock::now() + std::chrono::milliseconds(10000);
+        t->deadline = Clock::now() + std::chrono::milliseconds(20000);
         if (!TVOffline::stop(t)) t->load(path);
     } catch (...) {}
 }
@@ -222,6 +239,16 @@ const char *tv_offline_run(TVOffline *t, const char *path, const char *instructi
 extern "C" JNIEXPORT jlong JNICALL Java_local_beck_iptv_OfflineTranslator_create(JNIEnv *, jclass) {
     return reinterpret_cast<jlong>(tv_offline_new());
 }
+extern "C" JNIEXPORT void JNICALL Java_local_beck_iptv_OfflineTranslator_prepareNative(
+        JNIEnv *env, jclass, jlong ptr, jbyteArray path) {
+    if (!ptr || !path) return;
+    try {
+        const jsize length = env->GetArrayLength(path);
+        std::vector<char> file(static_cast<size_t>(length) + 1, 0);
+        env->GetByteArrayRegion(path, 0, length, reinterpret_cast<jbyte *>(file.data()));
+        if (!env->ExceptionCheck()) tv_offline_prepare(reinterpret_cast<TVOffline *>(ptr), file.data());
+    } catch (...) {}
+}
 extern "C" JNIEXPORT void JNICALL Java_local_beck_iptv_OfflineTranslator_stop(JNIEnv *, jclass, jlong ptr) {
     tv_offline_cancel(reinterpret_cast<TVOffline *>(ptr));
 }
@@ -233,17 +260,24 @@ extern "C" JNIEXPORT void JNICALL Java_local_beck_iptv_OfflineTranslator_destroy
 }
 extern "C" JNIEXPORT jbyteArray JNICALL Java_local_beck_iptv_OfflineTranslator_run(
         JNIEnv *env, jclass, jlong ptr, jbyteArray path, jbyteArray instruction, jbyteArray text) {
-    auto read = [&](jbyteArray v) {
-        std::vector<char> bytes(env->GetArrayLength(v) + 1, 0);
-        env->GetByteArrayRegion(v, 0, bytes.size()-1, reinterpret_cast<jbyte *>(bytes.data()));
-        return bytes;
-    };
-    auto file = read(path), prompt = read(instruction), line = read(text);
-    auto *out = tv_offline_run(reinterpret_cast<TVOffline *>(ptr), file.data(), prompt.data(), line.data());
-    if (!out) return nullptr;
-    auto len = (jsize)std::strlen(out);
-    jbyteArray data = env->NewByteArray(len);
-    if (data) env->SetByteArrayRegion(data, 0, len, reinterpret_cast<const jbyte *>(out));
-    return data;
+    if (!ptr || !path || !instruction || !text) return nullptr;
+    try {
+        auto read = [&](jbyteArray v) {
+            const jsize n = env->GetArrayLength(v);
+            std::vector<char> bytes(static_cast<size_t>(n > 0 ? n : 0) + 1, 0);
+            if (n > 0) env->GetByteArrayRegion(v, 0, n, reinterpret_cast<jbyte *>(bytes.data()));
+            return bytes;
+        };
+        auto file = read(path), prompt = read(instruction), line = read(text);
+        if (env->ExceptionCheck()) return nullptr;
+        auto *out = tv_offline_run(reinterpret_cast<TVOffline *>(ptr), file.data(), prompt.data(), line.data());
+        if (!out) return nullptr;
+        auto len = (jsize)std::strlen(out);
+        jbyteArray data = env->NewByteArray(len);
+        if (data) env->SetByteArrayRegion(data, 0, len, reinterpret_cast<const jbyte *>(out));
+        return data;
+    } catch (...) {
+        return nullptr;
+    }
 }
 #endif

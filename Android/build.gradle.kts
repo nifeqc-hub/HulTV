@@ -12,8 +12,8 @@ android {
         applicationId = "local.beck.iptv"
         minSdk = 21
         targetSdk = 35
-        versionCode = 127
-        versionName = "1.0.62"
+        versionCode = 167
+        versionName = "1.1.0"
     }
 
     splits {

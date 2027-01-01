@@ -169,32 +169,29 @@ impl Index {
             }
         }
         let mut available = HashSet::new();
-        if candidates.len() == 1 {
-            let min_start = from.saturating_sub(super::max_airing_duration(db)?);
-            let mut query = db
-                .prepare_cached(
-                    "SELECT EXISTS(SELECT 1 FROM airings WHERE feed=?1 AND station=?2
-                     AND start>=?3 AND start<?4 AND (start>=?5 OR stop>?5))",
-                )
-                .map_err(database_error)?;
-            for key in keys {
-                if !self.disabled.contains(&key.feed)
-                    && query
-                        .query_row(
-                            rusqlite::params![key.feed, key.station, min_start, until, from],
-                            |row| row.get(0),
-                        )
-                        .map_err(database_error)?
-                {
-                    available.insert(key.clone());
-                }
-            }
-        } else {
-            let active = super::window_stations(db, from, until)?;
-            for key in keys {
-                if !self.disabled.contains(&key.feed) && active.contains(key) {
-                    available.insert(key.clone());
-                }
+        let min_start = from.saturating_sub(super::max_airing_duration(db)?);
+        // Probe the station/time index only for reachable stations. Check
+        // starts inside the window first so most probes need no lookback.
+        let mut query = db
+            .prepare_cached(
+                "SELECT CASE WHEN EXISTS(
+                     SELECT 1 FROM airings WHERE feed=?1 AND station=?2 AND start>=?3 AND start<?4
+                 ) THEN 1 ELSE EXISTS(
+                     SELECT 1 FROM airings WHERE feed=?1 AND station=?2
+                     AND start>=?5 AND start<?3 AND stop>?3
+                 ) END",
+            )
+            .map_err(database_error)?;
+        for key in keys {
+            if !self.disabled.contains(&key.feed)
+                && query
+                    .query_row(
+                        rusqlite::params![key.feed, key.station, from, until, min_start],
+                        |row| row.get(0),
+                    )
+                    .map_err(database_error)?
+            {
+                available.insert(key.clone());
             }
         }
         self.available = Some(available);

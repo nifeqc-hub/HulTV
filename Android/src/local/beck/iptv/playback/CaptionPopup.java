@@ -20,6 +20,11 @@ final class CaptionPopup extends LinearLayout {
     private boolean languages;
     boolean translating;
     private TextView statusLine;
+    private View readinessDot;
+    private TextView readinessLabel;
+    private View toggleRow;
+    private SourceCaptions.Readiness readiness;
+    private int readinessProbeGen;
     private android.widget.FrameLayout toggleRail;
     private View toggleKnob;
     private boolean toggleActive;
@@ -47,7 +52,7 @@ final class CaptionPopup extends LinearLayout {
 
         TimingRow(LinearLayout parent, int title) {
             LinearLayout line = new LinearLayout(ui);
-            TextView name = label(ui.getString(title), true);
+            TextView name = label(ui.getString(title), false);
             name.setLines(1);
             name.setPaddingRelative(0, 0, ui.dp(8), 0);
             value.setLines(1);
@@ -97,6 +102,7 @@ final class CaptionPopup extends LinearLayout {
     void open(boolean translation) {
         if (!(translation ? captions.translationFeatureEnabled() : captions.subtitlesFeatureEnabled())) return;
         translating = translation;
+        readiness = null;
         animate().cancel();
         setVisibility(VISIBLE);
         if (android.animation.ValueAnimator.areAnimatorsEnabled()) {
@@ -130,13 +136,15 @@ final class CaptionPopup extends LinearLayout {
 
     boolean returnFromSetup() {
         if (!isShown()) return false;
+        readiness = null;
         controls(canConfigure() ? -1 : 0);
         return true;
     }
 
     private boolean canConfigure() {
+        boolean setupFromReadiness = translating && readiness != null && readiness.needsTranslationSetup;
         return translating && !captions.missingSource && !captions.speechFailed()
-                && (captions.needsSetup || captions.translation.unavailable);
+                && (captions.needsSetup || captions.translation.unavailable || setupFromReadiness);
     }
 
     private GradientDrawable fill(int color, int radius) {
@@ -180,6 +188,10 @@ final class CaptionPopup extends LinearLayout {
 
     private void clearTiming() {
         statusLine = null;
+        readinessDot = null;
+        readinessLabel = null;
+        toggleRow = null;
+        readinessProbeGen++;
         toggleRail = null;
         toggleKnob = null;
         removeCallbacks(sampleTiming);
@@ -190,6 +202,11 @@ final class CaptionPopup extends LinearLayout {
     }
 
     private void addTiming(LinearLayout body) {
+        View divider = new View(ui);
+        divider.setBackgroundColor(MenuMaterial.dividerColor(body));
+        LayoutParams divLp = new LayoutParams(-1, Math.max(1, ui.dp(1)));
+        divLp.setMargins(ui.dp(6), ui.dp(4), ui.dp(6), ui.dp(6));
+        body.addView(divider, divLp);
         LinearLayout timingRows = new LinearLayout(ui);
         timingRows.setOrientation(VERTICAL);
         timingRows.setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(4));
@@ -207,7 +224,8 @@ final class CaptionPopup extends LinearLayout {
         item.setOrientation(HORIZONTAL);
         item.setGravity(Gravity.CENTER_VERTICAL);
         item.setMinimumHeight(ui.dp(44));
-        item.setPadding(ui.dp(10),ui.dp(4),ui.dp(10),ui.dp(4));
+        item.setPadding(ui.dp(12), ui.dp(4), ui.dp(12), ui.dp(4));
+        item.setBackground(MenuMaterial.rowSurface(item, 10));
         item.setFocusable(true);
         item.setFocusableInTouchMode(true);
         item.setOnClickListener(v -> action.run());
@@ -232,12 +250,14 @@ final class CaptionPopup extends LinearLayout {
             item.setContentDescription(title + " " + ui.getString(toggle ? R.string.enabled : R.string.disabled));
         } else item.addView(detail);
         item.setOnFocusChangeListener((v,focus) -> {
-            v.setBackground(focus ? MenuMaterial.highlight(v, 10) : null);
+            v.setBackground(focus ? MenuMaterial.highlight(v, 10) : MenuMaterial.rowSurface(v, 10));
             name.setTextColor(focus ? MenuMaterial.focusedInk(ui) : MenuMaterial.primaryInk(ui));
             detail.setTextColor(focus ? MenuMaterial.focusedSecondaryInk(ui) : MenuMaterial.secondaryInk(ui));
         });
         rows.add(item);
-        parent.addView(item,new LayoutParams(-1,-2));
+        LayoutParams rowLp = new LayoutParams(-1, -2);
+        rowLp.bottomMargin = ui.dp(6);
+        parent.addView(item, rowLp);
     }
 
     private void focus(int index) {
@@ -259,12 +279,66 @@ final class CaptionPopup extends LinearLayout {
         return Locale.forLanguageTag(tag).getDisplayName(ui.interfaceLocale());
     }
 
+    private void addReadinessRow(LinearLayout parent) {
+        LinearLayout bar = new LinearLayout(ui);
+        bar.setOrientation(HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(ui.dp(10), ui.dp(2), ui.dp(10), ui.dp(8));
+        View dot = readinessDot = new View(ui);
+        dot.setBackground(fill(0xfff5a623, 5));
+        LayoutParams dotLp = new LayoutParams(ui.dp(9), ui.dp(9));
+        dotLp.setMarginEnd(ui.dp(8));
+        bar.addView(dot, dotLp);
+        TextView text = readinessLabel = label("", false);
+        text.setTextSize(13);
+        bar.addView(text, new LayoutParams(0, -2, 1));
+        parent.addView(bar, new LayoutParams(-1, -2));
+    }
+
+    private void startReadinessCheck() {
+        readiness = captions.evaluateReadiness(translating);
+        if (readiness.state != SourceCaptions.Readiness.State.CHECKING) return;
+        final String asrUrl = readiness.lanAsrEndpoint;
+        final String trUrl = readiness.lanTranslationEndpoint;
+        if (asrUrl == null && trUrl == null) return;
+        final int gen = ++readinessProbeGen;
+        final boolean forTranslation = translating;
+        Core.ASYNC.execute(() -> {
+            SourceCaptions.Readiness resolved;
+            int asrErr = asrUrl != null ? SourceCaptions.probeLanAsr(asrUrl, 1200) : 0;
+            if (asrErr != 0) {
+                resolved = new SourceCaptions.Readiness(
+                        SourceCaptions.Readiness.State.NOT_READY,
+                        asrErr, false, null, null);
+            } else if (trUrl != null && !SourceCaptions.probeLanTranslation(trUrl, 1200)) {
+                resolved = new SourceCaptions.Readiness(
+                        SourceCaptions.Readiness.State.NOT_READY,
+                        R.string.caption_readiness_translation_unreachable, true, null, null);
+            } else {
+                resolved = new SourceCaptions.Readiness(
+                        SourceCaptions.Readiness.State.READY,
+                        forTranslation ? R.string.caption_readiness_translation_ready : R.string.caption_readiness_ready,
+                        false, null, null);
+            }
+            post(() -> {
+                if (gen != readinessProbeGen || !isShown() || languages || translating != forTranslation) return;
+                readiness = resolved;
+                refreshState();
+            });
+        });
+    }
+
     private void controls(int index) {
         languages = false;
         header(translating ? R.string.caption_translate : R.string.subtitles);
         LinearLayout body = scrollBody();
+        addReadinessRow(body);
+        if (readiness == null) startReadinessCheck();
         boolean active = translating ? captions.translation.active() : captions.standaloneActive();
         row(body,ui.getString(translating ? R.string.caption_enable : R.string.caption_show),"",active,() -> {
+            if (!toggleActive && (readiness == null || readiness.state != SourceCaptions.Readiness.State.READY)) {
+                return;
+            }
             if (toggleActive) {
                 captions.stopChannelFeature(translating);
             } else if (translating && captions.startTranslation()) {
@@ -283,6 +357,7 @@ final class CaptionPopup extends LinearLayout {
             }
             if (isShown()) controls(0);
         });
+        toggleRow = rows.get(0);
         boolean showEngineHint = translating && captions.systemPlayerLacksSpeechTranslation();
         if (showEngineHint) {
             addNote(body, ui.getString(R.string.caption_tvengine_prompt));
@@ -297,6 +372,31 @@ final class CaptionPopup extends LinearLayout {
         if ("auto".equals(tag) && !resolved.isEmpty() && !"auto".equals(resolved) && !"und".equals(resolved))
             detail += " · " + name(resolved);
         row(body,ui.getString(languageTitle()),detail+"  ›",null,this::languages);
+        if (!translating) {
+            final int bgIndex = rows.size();
+            row(body, ui.getString(R.string.caption_background_enabled),
+                    captions.style.valueText(ui, CaptionStyle.BACKGROUND_ENABLED), null, () -> {
+                        captions.style.next(CaptionStyle.BACKGROUND_ENABLED);
+                        captions.refreshStyle();
+                        if (isShown()) controls(bgIndex);
+                    });
+            if (captions.style.showsBackground()) {
+                final int colorIndex = rows.size();
+                row(body, ui.getString(R.string.caption_background),
+                        captions.style.valueText(ui, CaptionStyle.BACKGROUND_COLOR), null, () -> {
+                            captions.style.next(CaptionStyle.BACKGROUND_COLOR);
+                            captions.refreshStyle();
+                            if (isShown()) controls(colorIndex);
+                        });
+                final int alphaIndex = rows.size();
+                row(body, ui.getString(R.string.caption_alpha),
+                        captions.style.valueText(ui, CaptionStyle.TRANSPARENCY), null, () -> {
+                            captions.style.next(CaptionStyle.TRANSPARENCY);
+                            captions.refreshStyle();
+                            if (isShown()) controls(alphaIndex);
+                        });
+            }
+        }
         if (translating && BuildFlags.LOCAL_AI) {
             row(body, ui.getString(R.string.caption_translate_screen), "", null, () -> {
                 captions.translateCurrentScreen();
@@ -314,19 +414,46 @@ final class CaptionPopup extends LinearLayout {
         statusLine.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         statusLine.setPaddingRelative(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(4));
         statusLine.setOnFocusChangeListener((v, focused) -> {
-            v.setBackground(focused ? MenuMaterial.highlight(v, 10) : null);
-            ((TextView) v).setTextColor(focused ? MenuMaterial.focusedInk(ui) : MenuMaterial.secondaryInk(ui));
+            boolean actionable = v.isFocusable();
+            v.setBackground(focused ? MenuMaterial.highlight(v, 10)
+                    : (actionable ? MenuMaterial.rowSurface(v, 10) : null));
+            ((TextView) v).setTextColor(focused ? MenuMaterial.focusedInk(ui)
+                    : (actionable ? MenuMaterial.primaryInk(ui) : MenuMaterial.secondaryInk(ui)));
         });
         statusLine.setOnClickListener(v -> setup.run());
         body.addView(statusLine, new LayoutParams(-1, -2));
         refreshState();
         if (index < 0 && statusLine.isFocusable()) statusLine.requestFocus();
-        else focus(Math.max(0, index));
+        else if (index == 0 && toggleRow != null && !toggleRow.isFocusable()) {
+            if (statusLine.isFocusable()) statusLine.requestFocus();
+            else if (rows.size() > 1) focus(1);
+        } else focus(Math.max(0, index));
     }
 
     void refreshState() {
         if (languages || statusLine == null) return;
         boolean active = translating ? captions.translation.active() : captions.standaloneActive();
+        if (readiness != null && readinessDot != null && readinessLabel != null) {
+            int dotColor = switch (readiness.state) {
+                case READY -> 0xff30b85a;
+                case CHECKING -> 0xfff5a623;
+                case NOT_READY -> 0xffe5484d;
+            };
+            readinessDot.setBackground(fill(dotColor, 5));
+            String rText = ui.getString(readiness.labelRes);
+            if (!TextUtils.equals(readinessLabel.getText(), rText)) readinessLabel.setText(rText);
+        }
+        if (toggleRow != null) {
+            boolean canToggle = active || (readiness != null && readiness.state == SourceCaptions.Readiness.State.READY);
+            toggleRow.setEnabled(canToggle);
+            toggleRow.setClickable(canToggle);
+            toggleRow.setFocusable(canToggle);
+            toggleRow.setFocusableInTouchMode(canToggle);
+            toggleRow.setAlpha(canToggle ? 1f : 0.45f);
+            if (!canToggle && toggleRow.hasFocus()) {
+                if (rows.size() > 1) focus(1);
+            }
+        }
         if (toggleActive != active) {
             toggleActive = active;
             toggleRail.setBackground(fill(active ? 0xff30b85a : 0xff85858a, 12));
@@ -349,7 +476,10 @@ final class CaptionPopup extends LinearLayout {
         else if (captions.missingSource && !(translating && captions.systemPlayerLacksSpeechTranslation()))
             status = ui.getString(R.string.caption_unavailable);
         else if (canConfigure()) {
-            status = ui.getString(captions.needsSetup ? R.string.tr_setup : R.string.translation_failed) + "  ›";
+            int reasonRes = captions.needsSetup ? R.string.tr_setup
+                    : (captions.translation.unavailableReasonRes() != 0
+                            ? captions.translation.unavailableReasonRes() : R.string.translation_failed);
+            status = ui.getString(reasonRes) + "  ›";
             action = true;
         }
         if (!action && statusLine.hasFocus()) focus(rows.size() - 1);
@@ -357,6 +487,10 @@ final class CaptionPopup extends LinearLayout {
         statusLine.setClickable(action);
         statusLine.setFocusableInTouchMode(action);
         statusLine.setFocusable(action);
+        statusLine.setBackground(statusLine.hasFocus() ? MenuMaterial.highlight(statusLine, 10)
+                : (action ? MenuMaterial.rowSurface(statusLine, 10) : null));
+        statusLine.setTextColor(statusLine.hasFocus() ? MenuMaterial.focusedInk(ui)
+                : (action ? MenuMaterial.primaryInk(ui) : MenuMaterial.secondaryInk(ui)));
         statusLine.setVisibility(status.isEmpty() ? INVISIBLE : VISIBLE);
     }
 

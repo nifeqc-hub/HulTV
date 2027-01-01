@@ -45,6 +45,10 @@ final class PlaybackFailure {
             case "playback_fail_player" -> R.string.playback_fail_player;
             case "playback_fail_output" -> R.string.playback_fail_output;
             case "playback_fail_startup" -> R.string.playback_fail_startup;
+            case "translation_failed" -> R.string.translation_failed;
+            case "playback_fail_stream_progress" -> R.string.playback_fail_stream_progress;
+            case "playback_fail_caption_progress" -> R.string.playback_fail_caption_progress;
+            case "speech_failed" -> R.string.speech_failed;
             case "playback_fail_stall" -> R.string.playback_fail_stall;
             case "playback_fail_reconnect" -> R.string.playback_fail_reconnect;
             case "playback_fail_ended" -> R.string.playback_fail_ended;

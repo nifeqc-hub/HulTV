@@ -117,6 +117,93 @@ mod engine_tests {
         assert!(p.event(1, Event::Tick, 32_000).is_some());
     }
 
+    #[test]
+    fn source_start_excludes_model_preparation_without_extending_the_budget_twice() {
+        for (delayed, budget) in [(false, 12_000), (true, 32_000)] {
+            let mut p = Playback::default();
+            p.next_engine = Engine::TvEngine;
+            p.remaining.push(line(1));
+            let _ = p.start(0);
+            let source_start = 62_000;
+            if delayed {
+                p.event(1, Event::DelayedStartup, source_start);
+            }
+            assert!(p.event(1, Event::SourceStarted, source_start).is_none());
+            assert!(p.event(1, Event::Tick, source_start + 500).is_none());
+            assert!(
+                p.event(1, Event::SourceStarted, source_start + budget - 2)
+                    .is_none()
+            );
+            assert!(p.event(1, Event::Tick, source_start + budget - 1).is_none());
+            assert!(p.event(1, Event::Tick, source_start + budget).is_some());
+        }
+    }
+
+    #[test]
+    fn caption_startup_preserves_route_failover_on_media_errors() {
+        let mut p = Playback::default();
+        p.next_engine = Engine::TvEngine;
+        p.remaining.push(line(2));
+        p.remaining.push(line(1));
+        assert!(matches!(p.start(0), Command::Start { source_slot: 1, .. }));
+        assert!(p.event(1, Event::CaptionStartup, 10).is_none());
+        assert!(p.event(1, Event::SourceStarted, 20).is_none());
+        assert!(p
+            .handle_event(1, Event::Failure, Some("caption-start-media|http-404"), 1_000)
+            .is_some());
+        assert!(matches!(
+            p.event(1, Event::Released, 1_010),
+            Some(Command::Start { source_slot: 2, .. })
+        ));
+    }
+
+    #[test]
+    fn caption_startup_stops_failover_on_recognition_or_translation_failure() {
+        let mut p = Playback::default();
+        p.next_engine = Engine::TvEngine;
+        p.remaining.push(line(2));
+        p.remaining.push(line(1));
+        assert!(matches!(p.start(0), Command::Start { source_slot: 1, .. }));
+        assert!(p.event(1, Event::CaptionStartup, 10).is_none());
+        assert!(p
+            .handle_event(1, Event::Failure, Some("caption-start-recognition"), 1_000)
+            .is_some());
+        assert!(matches!(
+            p.event(1, Event::Released, 1_010),
+            Some(Command::End {
+                reason: "caption-start-unavailable",
+                ..
+            })
+        ));
+    }
+
+    #[test]
+    fn caption_startup_does_not_demote_tve_to_system_player() {
+        let mut p = Playback::default();
+        p.next_engine = Engine::TvEngine;
+        p.remaining.push(line(1));
+        assert!(matches!(
+            p.start(0),
+            Command::Start {
+                engine: Engine::TvEngine,
+                source_slot: 1,
+                ..
+            }
+        ));
+        assert!(p.event(1, Event::CaptionStartup, 10).is_none());
+        assert!(p.event(1, Event::SourceStarted, 20).is_none());
+        assert!(p
+            .handle_event(1, Event::Failure, Some("caption-start-media"), 8_500)
+            .is_some());
+        assert!(matches!(
+            p.event(1, Event::Released, 8_510),
+            Some(Command::End {
+                reason: "exhausted",
+                ..
+            })
+        ));
+    }
+
     fn switched(backup: bool) -> Playback {
         let mut p = Playback::default();
         let mut lines = vec![line(2)];
@@ -404,6 +491,43 @@ mod engine_tests {
                 "code={code} should skip system fallback and try backup on TvEngine"
             );
         }
+    }
+
+    #[test]
+    fn tvengine_reopens_a_rejected_live_binding_once() {
+        let mut p = switched(true);
+        p.event(2, Event::CaptionStartup, 9);
+        assert!(matches!(
+            p.event(2, Event::Output, 10),
+            Some(Command::Playing { .. })
+        ));
+        assert!(matches!(
+            p.handle_event(2, Event::Failure, Some("InvalidIdentity"), 500),
+            Some(Command::Release { attempt: 2, .. })
+        ));
+        assert!(matches!(
+            p.event(2, Event::Released, 510),
+            Some(Command::Start {
+                attempt: 3,
+                engine: Engine::TvEngine,
+                source_slot: 2,
+                ..
+            })
+        ));
+        p.event(3, Event::CaptionStartup, 520);
+        p.event(3, Event::Output, 530);
+        assert!(matches!(
+            p.handle_event(3, Event::Failure, Some("InvalidIdentity"), 550),
+            Some(Command::Release { attempt: 3, .. })
+        ));
+        assert!(!matches!(
+            p.event(3, Event::Released, 560),
+            Some(Command::Start {
+                engine: Engine::TvEngine,
+                source_slot: 2,
+                ..
+            })
+        ));
     }
 
     #[test]

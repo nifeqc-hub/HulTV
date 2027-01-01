@@ -1,7 +1,6 @@
 package local.beck.iptv;
 
 import android.animation.ValueAnimator;
-import android.graphics.BlurMaskFilter;
 import android.graphics.RenderEffect;
 import android.graphics.Shader;
 import android.graphics.drawable.GradientDrawable;
@@ -102,7 +101,7 @@ final class ChannelMenu extends LinearLayout {
         edge.setMargins(0, ui.dp(24), 0, ui.dp(20));
         page.addView(leftEdge, edge);
         LayoutParams tabBar = new LayoutParams(-1, -2);
-        tabBar.bottomMargin = ui.dp(10);
+        tabBar.bottomMargin = ui.dp(7);
         addView(tabs, tabBar);
 
         moveBanner = new TextView(ui);
@@ -206,7 +205,7 @@ final class ChannelMenu extends LinearLayout {
 
     private void applyMoveSelector(ListView target, boolean active) {
         if (!active) {
-            target.setSelector(MenuMaterial.selection(target, target.hasFocus()));
+            target.setSelector(MenuMaterial.selection(target, target.hasFocus(), 10));
             return;
         }
         GradientDrawable gapLine = new GradientDrawable();
@@ -217,7 +216,7 @@ final class ChannelMenu extends LinearLayout {
         body.setCornerRadius(ui.dp(10));
         android.graphics.drawable.LayerDrawable selector = new android.graphics.drawable.LayerDrawable(
                 new android.graphics.drawable.Drawable[]{body, gapLine});
-        selector.setLayerInset(1, ui.dp(8), 0, ui.dp(8), ui.dp(38));
+        selector.setLayerInset(1, ui.dp(8), 0, ui.dp(8), ui.dp(27));
         target.setSelector(selector);
     }
 
@@ -299,10 +298,11 @@ final class ChannelMenu extends LinearLayout {
         title.setMaxLines(1);
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         title.setTextColor(MenuMaterial.secondaryInk(ui));
-        title.setPaddingRelative(ui.dp(LiveActivity.COLUMN_INSET), ui.dp(4), ui.dp(LiveActivity.COLUMN_INSET), ui.dp(9));
+        title.setPaddingRelative(ui.dp(LiveActivity.COLUMN_INSET), ui.dp(3), ui.dp(LiveActivity.COLUMN_INSET), ui.dp(6));
         box.addView(title, -1, -2);
         Column list = new Column(ui);
-        list.setDivider(null);
+        list.setDivider(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
+        list.setDividerHeight(ui.dp(2));
         list.setVerticalScrollBarEnabled(false);
         list.setCacheColorHint(android.graphics.Color.TRANSPARENT);
         list.setVerticalFadingEdgeEnabled(true);
@@ -360,7 +360,8 @@ final class ChannelMenu extends LinearLayout {
                 break;
             }
         }
-        boolean allowRaw = raw || ui.showSourceTab() || !hasNonRaw;
+        boolean allowRaw = raw || ui.showSourceTab() || !hasNonRaw
+                || (selected != null && selected.startsWith("raw:"));
         for (Mode mode : MODE_ORDER) {
             if (!data.modes.containsKey(mode) || (raw && mode != Mode.RAW) || (!allowRaw && mode == Mode.RAW)) continue;
             TextView tab = new TextView(ui);
@@ -597,7 +598,7 @@ final class ChannelMenu extends LinearLayout {
         int clamped = Math.max(0, Math.min(index, list.getCount() - 1));
         int height = list.getHeight();
         if (height > 0) {
-            list.setSelectionFromTop(clamped, Math.max(0, (height - ui.rowHeight()) / 2));
+            list.setSelectionFromTop(clamped, Math.max(0, (height - ui.directoryRowHeight()) / 2));
         } else {
             list.setSelection(clamped);
         }
@@ -755,7 +756,7 @@ final class ChannelMenu extends LinearLayout {
         float em = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP,
                 LiveActivity.DIRECTORY_ROW_SP, ui.getResources().getDisplayMetrics());
         int total = 0;
-        int[] units = {5, 5, single ? 13 : (full ? 9 : 10)};
+        float[] units = {5.6f, 5.75f, single ? 13 : (full ? 9 : 10)};
         int startCol = single ? 2 : (full ? 0 : 1);
         for (int i = startCol; i < units.length; i++) {
             LayoutParams params = (LayoutParams)columns.getChildAt(i).getLayoutParams();
@@ -771,7 +772,7 @@ final class ChannelMenu extends LinearLayout {
                 + columns.getPaddingLeft() + columns.getPaddingRight();
         int tabsMin = modes.size() * ((int)Math.ceil(5.5f * em) + ui.dp(12))
                 + panel.getPaddingLeft() + panel.getPaddingRight();
-        ui.panelWidth(Math.min(Math.max(content, tabsMin), Math.min(screen / 2, ui.dp(478))));
+        ui.panelWidth(Math.min(Math.max(content, tabsMin), Math.min(screen / 2, ui.dp(full ? 500 : 478))));
     }
 
     private void settleBrowse() {

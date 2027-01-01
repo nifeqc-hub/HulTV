@@ -395,15 +395,34 @@ final class PersonalMenu {
     private void rename(String old, Runnable completed) {
         EditText field = new EditText(ui);
         field.setSingleLine();
-        field.setHint(ui.getString(R.string.group_name));
+        String hint = ui.getString(R.string.group_name);
+        field.setHint(hint);
         field.setText(old);
         field.setSelectAllOnFocus(true);
         field.selectAll();
+        MenuDialogs.styleInput(ui, field);
+        String title = old == null ? ui.getString(R.string.new_group) : ui.getString(R.string.rename);
         android.widget.FrameLayout box = new android.widget.FrameLayout(ui);
-        box.setPaddingRelative(ui.dp(20), ui.dp(8), ui.dp(20), 0);
+        box.setPaddingRelative(ui.dp(4), ui.dp(8), ui.dp(4), 0);
         box.addView(field);
-        AlertDialog dialog = MenuDialogs.builder(ui).setTitle(old == null ? ui.getString(R.string.new_group) : ui.getString(R.string.rename))
-                .setView(box).setNegativeButton(ui.getString(R.string.cancel), null).setPositiveButton(ui.getString(R.string.save), null).show();
+        final AlertDialog[] holder = new AlertDialog[1];
+        PhoneInputRelay.Session relay = PhoneInputRelay.start(ui, title,
+                java.util.Collections.singletonList(new PhoneInputRelay.Field(hint, field, false)),
+                values -> {
+                    if (values.isEmpty()) return;
+                    field.setText(values.get(0));
+                    AlertDialog active = holder[0];
+                    if (active != null && active.isShowing()) {
+                        active.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+                    }
+                });
+        android.view.View content = relay != null ? PhoneInputRelay.compose(ui, box, relay) : box;
+        if (relay == null) box.setPaddingRelative(ui.dp(20), ui.dp(8), ui.dp(20), 0);
+        AlertDialog dialog = MenuDialogs.builder(ui).setTitle(title)
+                .setView(content).setNegativeButton(ui.getString(R.string.cancel), null).setPositiveButton(ui.getString(R.string.save), null).show();
+        holder[0] = dialog;
+        PhoneInputRelay.widenForQr(ui, dialog, relay);
+        if (relay != null) relay.bindDismiss(dialog);
         MenuDialogs.connectButtons(dialog, field);
         field.requestFocus();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {

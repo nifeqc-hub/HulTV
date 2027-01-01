@@ -1,6 +1,7 @@
 package local.beck.iptv;
 
 import android.app.*;
+import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.os.Handler;
@@ -138,6 +139,7 @@ public final class LiveActivity extends Activity {
     };
     private android.net.ConnectivityManager.NetworkCallback networkCallback;
     private boolean networkWasLost;
+    private int networkRecoveryGeneration;
     private String tvEngineLabel;
 
     boolean quiet() { return android.os.SystemClock.elapsedRealtime() >= quietAfter; }
@@ -155,6 +157,7 @@ public final class LiveActivity extends Activity {
 
     int dp(int size) { return Math.round(size * getResources().getDisplayMetrics().density); }
     int rowHeight() { return dp(46); }
+    int directoryRowHeight() { return dp(30); }
     int focusedRow() { return list.getSelectedItemPosition(); }
     int itemCount() { return actions.size(); }
 
@@ -200,8 +203,33 @@ public final class LiveActivity extends Activity {
         return getSharedPreferences("appearance", 0).getBoolean("startupSound", BuildFlags.STARTUP_SOUND);
     }
 
+    private static final String UPDATE_EXPORT_STATE = "update_export";
+    private File pendingUpdateExport;
+
+    void exportUpdateApk(File apk) {
+        if (pendingUpdateExport == null && UpdateApkExport.chooseDestination(this, apk)) {
+            pendingUpdateExport = apk;
+        }
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent result) {
+        super.onActivityResult(requestCode, resultCode, result);
+        if (requestCode != UpdateApkExport.REQUEST_CODE) return;
+        File apk = pendingUpdateExport;
+        pendingUpdateExport = null;
+        UpdateApkExport.finishSelection(this, apk, resultCode, result);
+    }
+
+    @Override protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        if (pendingUpdateExport != null) {
+            state.putString(UPDATE_EXPORT_STATE, pendingUpdateExport.getName());
+        }
+    }
+
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        if (state != null) pendingUpdateExport = UpdateApkProvider.cachedApk(this, state.getString(UPDATE_EXPORT_STATE));
         AppLogStore.install(this);
         tve.engine.android.TVEnginePlayer.setSoftwareDecodeOnly(settingsMenu.softwareDecodeOnly());
         lowMemoryDevice = RetroSignalArtwork.isLowMemoryDevice(this);
@@ -317,6 +345,8 @@ public final class LiveActivity extends Activity {
                     try { handle.request("kind", "flushRecentRoutes"); }
                     catch (IllegalStateException unavailable) { /* Route history is optional. */ }
                 }));
+                playback.setOnSpeechModelNotice(overlays::showSpeechModelNotice);
+                playback.captions().onInPlaceTranslationHoldChanged = overlays::setInPlaceTranslationHold;
                 playback.setResumed(resumed);
                 if (foregroundSession == 0 && pendingKey == 0 && last != null) {
                     resumeId = last.optString("id", null);
@@ -775,13 +805,13 @@ public final class LiveActivity extends Activity {
         directoryOpen = true;
         back = channelMenu::back;
         boolean playingRaw = selectedId != null && selectedId.startsWith("raw:");
-        boolean needOriginal = original || playingRaw;
+        boolean needOriginal = original || (playingRaw && !hasClassifiedChannels);
         ChannelDirectory visible = needOriginal && !catalog.modes.containsKey(ChannelDirectory.Mode.RAW)
                 ? new ChannelDirectory(core.request("kind", "originalChannelDirectory").optJSONArray("directory"), rows, raw)
                 : catalog;
         String playing = selectedId == null || visible.path(selectedId) != null ? selectedId
-                : (needOriginal ? null : canonical);
-        boolean sourceOnly = original || (playingRaw && visible.modes.containsKey(ChannelDirectory.Mode.RAW))
+                : (original ? null : canonical);
+        boolean sourceOnly = original
                 || (visible.path(playing) == null && !hasClassifiedChannels
                 && visible.modes.containsKey(ChannelDirectory.Mode.RAW));
         if (!sourceOnly && !"1".equals(channelMenuColumns())) {
@@ -1192,23 +1222,33 @@ public final class LiveActivity extends Activity {
         if (cm == null) return;
         android.net.ConnectivityManager.NetworkCallback cb = new android.net.ConnectivityManager.NetworkCallback() {
             @Override public void onLost(android.net.Network network) {
-                AppLogStore.record("NET", "default-network-lost");
-                networkWasLost = true;
+                clock.post(() -> {
+                    if (networkCallback != this) return;
+                    AppLogStore.record("NET", "default-network-lost");
+                    networkWasLost = true;
+                    networkRecoveryGeneration++;
+                });
             }
             @Override public void onAvailable(android.net.Network network) {
-                AppLogStore.record("NET", "default-network-available afterLoss=" + networkWasLost);
-                boolean shouldRetry = networkWasLost;
-                networkWasLost = false;
-                if (!shouldRetry) return;
-                clock.postDelayed(() -> {
-                    if (resumed && foreground && selectedId != null && playback != null
-                            && playback.playingSource() == 0 && !playback.transitioning()) {
+                clock.post(() -> {
+                    if (networkCallback != this) return;
+                    AppLogStore.record("NET", "default-network-available afterLoss=" + networkWasLost);
+                    boolean shouldRetry = networkWasLost;
+                    networkWasLost = false;
+                    String channel = selectedId;
+                    if (!shouldRetry || !liveSelection || channel == null) return;
+                    int generation = networkRecoveryGeneration;
+                    clock.postDelayed(() -> {
+                        if (networkCallback != this || generation != networkRecoveryGeneration
+                                || !resumed || !foreground || !liveSelection || !channel.equals(selectedId)
+                                || playback == null || playback.playingSource() != 0 || playback.transitioning()) return;
                         AppLogStore.record("NET", "network_recovered channel="
-                                + tve.engine.core.TVEPlaybackDiagnostics.fingerprint(selectedId));
-                        try { playback.select(selectedId); }
+                                + tve.engine.core.TVEPlaybackDiagnostics.fingerprint(channel));
+                        playback.captions().prepareForReconnect();
+                        try { playback.select(channel); }
                         catch (IllegalStateException ignored) {}
-                    }
-                }, 600);
+                    }, 600);
+                });
             }
         };
         try {
@@ -1224,6 +1264,8 @@ public final class LiveActivity extends Activity {
             try { cm.unregisterNetworkCallback(networkCallback); } catch (RuntimeException ignored) {}
         }
         networkCallback = null;
+        networkWasLost = false;
+        networkRecoveryGeneration++;
     }
 
     @Override protected void onStop() {
@@ -1234,7 +1276,7 @@ public final class LiveActivity extends Activity {
         clearZapCover(false);
         LanSubscriptionDialog.dismissActive();
         SourceTransferDialog.dismissActive();
-        if (playback != null) playback.captions().turnOff();
+        if (playback != null) playback.captions().suspendForBackground();
         input.onStop();
         pageGeneration++;
         unregisterNetworkRecovery();

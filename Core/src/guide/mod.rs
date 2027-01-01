@@ -1,4 +1,5 @@
 mod curated;
+mod fixture_index;
 mod horizon;
 mod recent;
 mod selection;
@@ -243,6 +244,7 @@ impl GuideStore {
              );
              CREATE TABLE IF NOT EXISTS bindings(anchor TEXT PRIMARY KEY, feed INTEGER NOT NULL, station TEXT NOT NULL);"
         ).map_err(database_error)?;
+        fixture_index::open(&db)?;
         Ok(Self(db, Default::default(), Default::default()))
     }
 
@@ -547,6 +549,7 @@ impl GuideStore {
             let mut tags = tx
                 .prepare("INSERT INTO airing_search_tags(airing,tags) VALUES (?1,?2)")
                 .map_err(database_error)?;
+            let mut fixture_postings = fixture_index::writer(&tx).map_err(database_error)?;
             xmltv::read_file(Path::new(&update.file), |record| {
                 if cancelled() {
                     return Err("guideCancelled");
@@ -588,6 +591,11 @@ impl GuideStore {
                                 event
                             ])
                             .map_err(database_error)?;
+                        fixture_index::insert(
+                            &mut fixture_postings, tx.last_insert_rowid(),
+                            &row.title, &row.subtitle, &row.search_tags,
+                        )
+                        .map_err(database_error)?;
                         if !row.search_tags.is_empty() {
                             tags.execute(params![tx.last_insert_rowid(), row.search_tags])
                                 .map_err(database_error)?;
@@ -954,6 +962,7 @@ impl Index {
         let mut matching = HashMap::<(String, String), Vec<StationKey>>::new();
         let mut by_id = HashMap::<String, Vec<StationKey>>::new();
         let mut by_name = HashMap::<u128, Vec<StationKey>>::new();
+        let mut name_groups = HashMap::new();
         let mut order = HashMap::new();
         let mut query = db
             .prepare(
@@ -987,23 +996,16 @@ impl Index {
                         .or_default()
                         .push(key.clone());
                 }
-                let folded = crate::normalization::fold(&station.name);
-                if folded.chars().any(char::is_alphabetic) {
-                    // Some XMLTV exports append the region to both the ID and
-                    // Chinese display label. Do not remove edition/time-shift tags.
-                    if let Some(label) = folded.strip_suffix(".tw")
-                        && station.id.ends_with(".tw")
-                        && label.chars().any(|c| ('一'..='鿿').contains(&c))
-                    {
-                        by_name
-                            .entry(crate::builtin::station_group(label))
-                            .or_default()
-                            .push(key.clone());
-                    }
-                    by_name
-                        .entry(crate::builtin::station_group(&folded))
-                        .or_default()
-                        .push(key.clone());
+                let (standard, taiwan) = *name_groups
+                    .entry(station.name.clone())
+                    .or_insert_with_key(|name| station_name_groups(name));
+                if let Some(group) = taiwan
+                    && station.id.ends_with(".tw")
+                {
+                    by_name.entry(group).or_default().push(key.clone());
+                }
+                if let Some(group) = standard {
+                    by_name.entry(group).or_default().push(key.clone());
                 }
             }
             stations.insert(key, station);
@@ -1020,13 +1022,11 @@ impl Index {
             if disabled.contains(&key.feed) || !stations.contains_key(&key) {
                 continue;
             }
-            let label =
-                crate::normalization::fold(&row.get::<_, String>(2).map_err(database_error)?);
-            if label.chars().any(char::is_alphabetic) {
-                by_name
-                    .entry(crate::builtin::station_group(&label))
-                    .or_default()
-                    .push(key);
+            let (standard, _) = *name_groups
+                .entry(row.get::<_, String>(2).map_err(database_error)?)
+                .or_insert_with_key(|name| station_name_groups(name));
+            if let Some(group) = standard {
+                by_name.entry(group).or_default().push(key);
             }
         }
         // Simulcast comparison expects each feed's candidate IDs to be contiguous.
@@ -1103,6 +1103,21 @@ impl Index {
     }
 }
 
+fn station_name_groups(name: &str) -> (Option<u128>, Option<u128>) {
+    let folded = crate::normalization::fold(name);
+    let standard = folded
+        .chars()
+        .any(char::is_alphabetic)
+        .then(|| crate::builtin::station_group(&folded));
+    // Some XMLTV exports append the region to both the ID and Chinese label.
+    // Only the caller with a matching regional ID uses this second group.
+    let taiwan = folded
+        .strip_suffix(".tw")
+        .filter(|label| label.chars().any(|c| ('\u{4e00}'..='\u{9fff}').contains(&c)))
+        .map(crate::builtin::station_group);
+    (standard, taiwan)
+}
+
 fn decode_feed(row: &rusqlite::Row<'_>) -> rusqlite::Result<Feed> {
     Ok(Feed {
         id: row.get(0)?,
@@ -1172,30 +1187,6 @@ pub(super) fn live_stations(
         .map_err(database_error)?;
     let rows = query
         .query_map(params![min_start, now], |row| {
-            Ok(StationKey {
-                feed: row.get(0)?,
-                station: row.get(1)?,
-            })
-        })
-        .map_err(database_error)?;
-    rows.collect::<rusqlite::Result<HashSet<_>>>()
-        .map_err(database_error)
-}
-
-pub(super) fn window_stations(
-    db: &Connection,
-    from: i64,
-    until: i64,
-) -> Result<HashSet<StationKey>, &'static str> {
-    let min_start = from.saturating_sub(max_airing_duration(db)?);
-    let mut query = db
-        .prepare_cached(
-            "SELECT DISTINCT feed, station FROM airings
-             WHERE start >= ?1 AND start < ?2 AND (start >= ?3 OR stop > ?3)",
-        )
-        .map_err(database_error)?;
-    let rows = query
-        .query_map(params![min_start, until, from], |row| {
             Ok(StationKey {
                 feed: row.get(0)?,
                 station: row.get(1)?,

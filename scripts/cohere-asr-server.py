@@ -12,6 +12,7 @@ import base64
 import json
 import os
 import re
+import struct
 import tempfile
 import threading
 import time
@@ -34,6 +35,26 @@ DEFAULT_MODEL = (
 UNSUPPORTED_SCRIPT_RE = re.compile(
     r"[\u0102\u0103\u0110\u0111\u01a0\u01a1\u01af\u01b0\u1ea0-\u1ef9\u0600-\u06ff\u0370-\u03ff]"
 )
+REPEAT_LOOP_RE = re.compile(r"(.{2,32}?)(?:[\s,、。!！?？]*\1){3,}", re.IGNORECASE)
+
+
+def clean_repetition_hallucination(text: str) -> str:
+    if not text:
+        return ""
+    m = REPEAT_LOOP_RE.search(text)
+    if not m:
+        return text
+    prefix = text[: m.start()].strip(" ,、。!！?？")
+    # If the repetition dominated the utterance, drop the whole hallucination.
+    if len(prefix) < 4 or (m.end() - m.start()) > max(24, len(text) // 2):
+        return prefix if len(prefix) >= 6 else ""
+    return prefix
+
+
+def compute_max_tokens(wav_bytes: bytes) -> int:
+    pcm_bytes = max(0, len(wav_bytes) - 44)
+    duration_s = max(0.5, pcm_bytes / 32000.0)
+    return min(128, max(32, int(duration_s * 18) + 24))
 
 
 def infer_language(text: str, hint: str) -> str:
@@ -95,45 +116,135 @@ def extract_chat_audio(payload: dict) -> tuple[bytes | None, str]:
     return None, lang_hint
 
 
+MAX_WAITING_REQUESTS = 2
+MAX_QUEUE_WAIT_S = 8.0
+HEALTH_STALL_S = 10.0
+
+
+class ServerBusyError(RuntimeError):
+    pass
+
+
 class Engine:
     def __init__(self, model_id: str, transcript_mode: str):
         self.model_id = model_id
         self.transcript_mode = transcript_mode
         self.lock = threading.Lock()
+        self.meta_lock = threading.Lock()
+        self.waiting = 0
+        self.active_since: float | None = None
+        self.warming_up = False
         t0 = time.monotonic()
         print(f"[cohere-asr] Loading {model_id} ...", flush=True)
         self.model = load_stt(model_id)
         dt = time.monotonic() - t0
         print(f"[cohere-asr] Model ready in {dt:.2f}s", flush=True)
 
-    def transcribe(self, wav_bytes: bytes, lang_hint: str) -> tuple[str, str, float]:
-        t0 = time.monotonic()
+    def health(self) -> tuple[bool, dict]:
+        with self.meta_lock:
+            waiting = self.waiting
+            active_since = self.active_since
+            warming_up = self.warming_up
+        active_s = (time.monotonic() - active_since) if active_since is not None else 0.0
+        busy = active_s > HEALTH_STALL_S or waiting >= MAX_WAITING_REQUESTS
+        return (
+            not (warming_up or busy),
+            {
+                "status": "warming_up" if warming_up else "busy" if busy else "ok",
+                "model": self.model_id,
+                "waiting": waiting,
+                "active_ms": int(active_s * 1000),
+                "data": [{"id": self.model_id, "object": "model"}],
+            },
+        )
+
+    def start_warm_up(self):
+        with self.meta_lock:
+            self.warming_up = True
+        try:
+            threading.Thread(target=self._warm_up, name="cohere-asr-warm-up", daemon=True).start()
+        except RuntimeError:
+            with self.meta_lock:
+                self.warming_up = False
+            raise
+
+    def _warm_up(self):
+        try:
+            sample_rate = 16_000
+            pcm = b"\x00\x00" * (sample_rate // 2)
+            header = struct.pack(
+                "<4sI4s4sIHHIIHH4sI", b"RIFF", 36 + len(pcm), b"WAVE", b"fmt ",
+                16, 1, 1, sample_rate, sample_rate * 2, 2, 16, b"data", len(pcm),
+            )
+            _, _, elapsed_ms = self.transcribe(header + pcm, "auto", warm_up=True)
+            print(f"[cohere-asr] Warm-up inference complete in {elapsed_ms:.0f}ms", flush=True)
+        except Exception as exc:
+            print(f"[cohere-asr] Warm-up skipped: {exc}", flush=True)
+        finally:
+            with self.meta_lock:
+                self.warming_up = False
+
+    def transcribe(self, wav_bytes: bytes, lang_hint: str, *, warm_up: bool = False) -> tuple[str, str, float]:
+        queued_at = time.monotonic()
+        with self.meta_lock:
+            if self.warming_up and not warm_up:
+                raise ServerBusyError("warming_up")
+            if self.waiting >= MAX_WAITING_REQUESTS:
+                raise ServerBusyError("server_busy")
+            self.waiting += 1
         lang_arg = "auto" if not lang_hint or lang_hint == "auto" else (
             "zh" if lang_hint.lower().startswith("zh") else lang_hint.lower()
         )
-        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
-            tmp.write(wav_bytes)
-            tmp_path = tmp.name
+        tmp_path = None
         try:
             with self.lock:
-                result = self.model.generate(
-                    tmp_path,
-                    language=lang_arg,
-                    transcript_mode=self.transcript_mode,
-                    word_timestamps=False,
-                )
-                mx.clear_cache()
+                with self.meta_lock:
+                    self.waiting = max(0, self.waiting - 1)
+                wait_s = time.monotonic() - queued_at
+                if wait_s > MAX_QUEUE_WAIT_S:
+                    print(f"[cohere-asr] dropped stale queued request ({wait_s:.1f}s wait)", flush=True)
+                    raise ServerBusyError("request_stale")
+                with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
+                    tmp.write(wav_bytes)
+                    tmp_path = tmp.name
+                max_tokens = compute_max_tokens(wav_bytes)
+                with self.meta_lock:
+                    self.active_since = time.monotonic()
+                try:
+                    result = self.model.generate(
+                        tmp_path,
+                        language=lang_arg,
+                        transcript_mode=self.transcript_mode,
+                        word_timestamps=False,
+                        max_tokens=max_tokens,
+                    )
+                    mx.clear_cache()
+                finally:
+                    with self.meta_lock:
+                        self.active_since = None
+        except BaseException:
+            # Ensure waiting counter is decremented if exception happened before lock acquisition.
+            if tmp_path is None:
+                with self.meta_lock:
+                    if self.active_since is None and self.waiting > 0:
+                        self.waiting = max(0, self.waiting - 1)
+            raise
         finally:
-            try:
-                os.unlink(tmp_path)
-            except OSError:
-                pass
+            if tmp_path is not None:
+                try:
+                    os.unlink(tmp_path)
+                except OSError:
+                    pass
         text = (getattr(result, "text", None) or "").strip()
+        cleaned = clean_repetition_hallucination(text)
+        if cleaned != text:
+            print(f"[cohere-asr] trimmed repetition hallucination ({len(text)}->{len(cleaned)}): {text[:50]}", flush=True)
+            text = cleaned
         if lang_arg == "auto" and text and UNSUPPORTED_SCRIPT_RE.search(text):
             print(f"[cohere-asr] dropped unsupported-script hallucination: {text[:40]}", flush=True)
             text = ""
         detected = infer_language(text, getattr(result, "language", None) or lang_hint)
-        elapsed_ms = (time.monotonic() - t0) * 1000.0
+        elapsed_ms = (time.monotonic() - queued_at) * 1000.0
         return text, detected, elapsed_ms
 
 
@@ -144,22 +255,19 @@ def make_handler(engine: Engine):
 
         def _send_json(self, code: int, obj: dict):
             raw = json.dumps(obj, ensure_ascii=False).encode("utf-8")
-            self.send_response(code)
-            self.send_header("Content-Type", "application/json; charset=utf-8")
-            self.send_header("Content-Length", str(len(raw)))
-            self.end_headers()
-            self.wfile.write(raw)
+            try:
+                self.send_response(code)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Length", str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
 
         def do_GET(self):
             if self.path.split("?")[0] in ("/", "/health", "/v1/models"):
-                self._send_json(
-                    200,
-                    {
-                        "status": "ok",
-                        "model": engine.model_id,
-                        "data": [{"id": engine.model_id, "object": "model"}],
-                    },
-                )
+                ok, payload = engine.health()
+                self._send_json(200 if ok else 503, payload)
                 return
             self._send_json(404, {"error": "not_found"})
 
@@ -209,6 +317,8 @@ def make_handler(engine: Engine):
                     return
 
                 self._send_json(404, {"error": "not_found"})
+            except ServerBusyError as exc:
+                self._send_json(503, {"error": str(exc)})
             except Exception as exc:
                 print(f"[cohere-asr] ERROR {path}: {exc}", flush=True)
                 self._send_json(500, {"error": str(exc)})
@@ -226,8 +336,9 @@ def main():
 
     engine = Engine(args.model, args.mode)
     server = ThreadingHTTPServer((args.host, args.port), make_handler(engine))
-    print(f"[cohere-asr] Listening on http://{args.host}:{args.port}", flush=True)
     try:
+        engine.start_warm_up()
+        print(f"[cohere-asr] Listening on http://{args.host}:{args.port}", flush=True)
         server.serve_forever()
     except KeyboardInterrupt:
         pass

@@ -506,8 +506,8 @@ final class LivePanelController {
     void populate(ListView list, List<String> labels, int position, IntSupplier playing,
                   boolean category, boolean firstRowOnly) {
         if (list != host.list) {
-            list.setSelector(MenuMaterial.selection(list, list.hasFocus()));
-            list.setOnFocusChangeListener((v, focused) -> list.setSelector(MenuMaterial.selection(list, focused)));
+            list.setSelector(MenuMaterial.selection(list, list.hasFocus(), 10));
+            list.setOnFocusChangeListener((v, focused) -> list.setSelector(MenuMaterial.selection(list, focused, 10)));
         }
         final boolean isMainList = list == host.list;
         final boolean isStructuredSettings = isMainList && host.settingsPresentation;
@@ -692,19 +692,23 @@ final class LivePanelController {
                 }
                 TextView row = reusable instanceof TextView ? (TextView) reusable : null;
                 if (row == null) {
-                    row = (TextView) host.getLayoutInflater().inflate(android.R.layout.simple_list_item_1, parent, false);
+                    int rowHeight = isMainList ? host.rowHeight() : host.directoryRowHeight();
+                    row = isMainList
+                            ? (TextView) host.getLayoutInflater().inflate(android.R.layout.simple_list_item_1, parent, false)
+                            : new TextView(host);
                     row.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
                     row.setTextColor(primaryColors);
                     row.setTextSize(isMainList ? LiveActivity.ROW_SP : LiveActivity.DIRECTORY_ROW_SP);
                     row.setIncludeFontPadding(false);
                     row.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
                     row.setLetterSpacing(.005f);
-                    row.setMinHeight(host.rowHeight());
+                    row.setMinimumHeight(rowHeight);
+                    row.setMinHeight(rowHeight);
                     row.setSingleLine(false);
                     row.setHorizontallyScrolling(false);
                     row.setLayoutParams(new AbsListView.LayoutParams(-1, -2));
                     int inset = host.dp(isMainList ? 12 : LiveActivity.COLUMN_INSET);
-                    int vertical = host.dp(isMainList ? 7 : 4);
+                    int vertical = host.dp(isMainList ? 7 : 3);
                     row.setPaddingRelative(inset, vertical, inset, vertical);
                     row.setEllipsize(TextUtils.TruncateAt.END);
                     if (!isMainList) row.setCompoundDrawablePadding(host.dp(5));

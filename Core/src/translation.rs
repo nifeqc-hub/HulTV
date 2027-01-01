@@ -1040,13 +1040,14 @@ impl Job {
         if untranslated_source_text(self, &text) {
             return Err(Rejection::CopiedSource);
         }
-        if !same_numbers(self, &text) {
-            return Err(Rejection::Numbers);
-        }
-        let warning = negated(&self.text, &self.source)
-            .zip(negated(&text, &self.target))
-            .is_some_and(|(a, b)| a != b)
-            .then_some(Rejection::Negation);
+        let warning = if !same_numbers(self, &text) {
+            Some(Rejection::Numbers)
+        } else {
+            negated(&self.text, &self.source)
+                .zip(negated(&text, &self.target))
+                .is_some_and(|(a, b)| a != b)
+                .then_some(Rejection::Negation)
+        };
         Ok((text.trim().to_owned(), warning))
     }
 }
@@ -1079,6 +1080,43 @@ mod tests {
             let job = Job::new(1, 1, "ja", "zh-Hans", source).unwrap();
             assert!(!same_numbers(&job, "\u{4e24}\u{672c}\u{4e66}"));
         }
+    }
+
+    #[test]
+    fn japanese_tsu_and_tsume_counters_accept_idiomatic_chinese_and_reject_mismatches() {
+        let generic = Job::new(
+            1,
+            1,
+            "ja",
+            "zh-Hans",
+            "\u{8010}\u{6c34}\u{6027}\u{661f}2\u{3064}\u{3042}\u{308b}\u{3044}\u{306f}\u{30b9}\u{30dd}\u{30fc}\u{30c4}\u{30ec}\u{30b8}\u{30e3}\u{30fc}\u{5411}\u{3051}\u{306a}\u{3069}\u{3002}",
+        )
+        .unwrap();
+        assert!(same_numbers(
+            &generic,
+            "\u{5177}\u{6709}\u{4e24}\u{79cd}\u{9632}\u{6c34}\u{6027}\u{80fd}\u{ff0c}\u{9002}\u{5408}\u{7528}\u{4e8e}\u{4f53}\u{80b2}\u{4f11}\u{95f2}\u{6d3b}\u{52a8}\u{7b49}\u{9886}\u{57df}\u{3002}"
+        ));
+        assert!(!same_numbers(
+            &generic,
+            "\u{5177}\u{6709}\u{4e09}\u{79cd}\u{9632}\u{6c34}\u{6027}\u{80fd}\u{ff0c}\u{9002}\u{5408}\u{7528}\u{4e8e}\u{4f53}\u{80b2}\u{4f11}\u{95f2}\u{6d3b}\u{52a8}\u{7b49}\u{9886}\u{57df}\u{3002}"
+        ));
+
+        let ordinal = Job::new(
+            1,
+            2,
+            "ja",
+            "zh-Hans",
+            "\u{3055}\u{3042}\u{7d9a}\u{3044}\u{3066}3\u{3064}\u{76ee}\u{306e}\u{7591}\u{554f}\u{3053}\u{3061}\u{3089}\u{3002}",
+        )
+        .unwrap();
+        assert!(same_numbers(
+            &ordinal,
+            "\u{63a5}\u{4e0b}\u{6765}\u{662f}\u{7b2c}\u{4e09}\u{4e2a}\u{95ee}\u{9898}\u{3002}"
+        ));
+        assert!(!same_numbers(
+            &ordinal,
+            "\u{63a5}\u{4e0b}\u{6765}\u{662f}\u{7b2c}\u{4e8c}\u{4e2a}\u{95ee}\u{9898}\u{3002}"
+        ));
     }
 
     #[test]

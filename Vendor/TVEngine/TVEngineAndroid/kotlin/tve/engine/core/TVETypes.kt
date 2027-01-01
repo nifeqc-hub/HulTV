@@ -291,6 +291,8 @@ class TVEPlaybackIngressReservation(
 interface TVEMediaOutputBackend {
     val hasPreviewSubscriber: Boolean get() = false
     fun requestAudioPreview(host: TVERustMediaHost) {}
+    fun beginInPlaceTranslationHold(): Long? = null
+    fun releaseInPlaceTranslationHold() {}
     var onStatsUpdate: ((ScopeKey, TVEPlaybackStats) -> Unit)?
 
     fun prepareForNewSession(host: TVERustMediaHost)

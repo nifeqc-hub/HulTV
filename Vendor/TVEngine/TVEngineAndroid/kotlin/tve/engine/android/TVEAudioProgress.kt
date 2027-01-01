@@ -77,6 +77,16 @@ internal class TVEAudioProgress(private val rate: Int) {
         return sample + (submitted - played) * 1_000_000_000L / rate
     }
 
+    // Physical PCM duration currently queued in AudioTrack, unaffected by stream PTS jumps.
+    fun queuedDurationUs(now: Long): Long? {
+        val sample = lastGood ?: return null
+        if (sample != lastObservation || now - sample !in 0L..250_000_000L ||
+            needsRestart || discontinuous) return null
+        val queuedUs = (submitted - played).coerceAtLeast(0L) * 1_000_000L / rate
+        val elapsedUs = (now - sample) / 1_000L
+        return (queuedUs - elapsedUs).coerceAtLeast(0L)
+    }
+
     fun resetFilter() {
         driftUs = 0L
         observations = 0
@@ -91,14 +101,15 @@ internal class TVEAudioProgress(private val rate: Int) {
         discontinuous = false
     }
 
-    fun observe(track: AudioTrack, clock: TVEAndroidMediaClock, writeBlocked: Boolean) {
+    fun observe(track: AudioTrack, clock: TVEAndroidMediaClock, writeBlocked: Boolean): Boolean {
         if (clock.currentRate() != 1f) {
             resetFilter()
-            return
+            return false
         }
         val now = System.nanoTime()
         if (!writeBlocked) zeroWriteSince = null
-        if (lastObservation?.let { now - it < 100_000_000L } == true) return
+        val intervalNs = if (anchors.size > 1) 20_000_000L else 100_000_000L
+        if (lastObservation?.let { now - it < intervalNs } == true) return false
         lastObservation = now
         if (writeBlocked) {
             val since = zeroWriteSince ?: now
@@ -110,7 +121,7 @@ internal class TVEAudioProgress(private val rate: Int) {
         }
         if (submitted == played || anchors.isEmpty()) {
             stalledSince = null
-            return
+            return false
         }
         val raw = track.playbackHeadPosition.toLong() and 0xffffffffL
         val step = (raw - previous) and 0xffffffffL
@@ -126,7 +137,7 @@ internal class TVEAudioProgress(private val rate: Int) {
         if (step == 0L && !writeBlocked && queuedFrames < bufferFrames &&
             track.playState == AudioTrack.PLAYSTATE_PLAYING) {
             stalledSince = null
-            return
+            return false
         }
         // A transient stale head is harmless. A persistent reset needs a new sink.
         if (track.playState != AudioTrack.PLAYSTATE_PLAYING || step == 0L || step > queuedFrames) {
@@ -140,11 +151,12 @@ internal class TVEAudioProgress(private val rate: Int) {
                 }
                 needsRestart = true
             }
-            return
+            return false
         }
         stalledSince = null
         played += step
         previous = raw
+        var anchorChanged = false
         while (anchors.size > 1) {
             val first = anchors.removeFirst()
             if (anchors.first.frame > played) {
@@ -153,11 +165,23 @@ internal class TVEAudioProgress(private val rate: Int) {
             }
             driftUs = 0L
             observations = 0
+            anchorChanged = true
         }
         val anchor = anchors.first
-        if (played < anchor.frame) return
-        val delta = time(played, anchor) - clock.currentTimeUs()
+        if (played < anchor.frame) return false
+        val audioPtsUs = time(played, anchor)
+        val delta = audioPtsUs - clock.currentTimeUs()
         lastDriftUs = delta
+        if (anchorChanged && abs(delta) in 200_001L..29_999_999L) {
+            val remainingUs = (submitted - played).coerceAtLeast(0L) * 1_000_000L / rate
+            clock.snapTo(audioPtsUs, audioPtsUs + remainingUs)
+            skewSince = null
+            lastGood = now
+            driftUs = 0L
+            observations = 0
+            presentationSample = PresentationSample(now, 0L)
+            return true
+        }
         if (presentationSample?.let { now - it.timeNs >= 1_000_000_000L } != false) {
             // At the hardware playback head: elapsed media time minus the PTS of the frame played.
             presentationSample = PresentationSample(now, -delta)
@@ -167,7 +191,7 @@ internal class TVEAudioProgress(private val rate: Int) {
             skewSince = since
             observations = 0
             if (now - since >= 1_500_000_000L) discontinuous = true
-            return
+            return false
         }
         skewSince = null
         lastGood = now
@@ -176,5 +200,6 @@ internal class TVEAudioProgress(private val rate: Int) {
         if (observations >= 3 && abs(driftUs) > 20_000L) {
             clock.slew((driftUs / 4).coerceIn(-4_000L, 4_000L))
         }
+        return false
     }
 }

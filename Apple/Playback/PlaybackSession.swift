@@ -44,6 +44,7 @@ final class PlaybackSession {
         case retrying = "playback_action_retry"
         case reconnecting = "playback_action_reconnect"
         case refreshing = "Checking the subscription for available streams"
+        case preparingSpeechModel = "playback.preparing_speech_model"
         case captionDelay = "Preparing delayed translation"
         case switchingSource = "Switching streams…"
         case switchingEngine = "Switching players"
@@ -101,6 +102,8 @@ final class PlaybackSession {
         return description.isEmpty ? nil : description
     }
     private(set) var activity: Activity?
+    private(set) var speechModelNoticeKey: String?
+    @ObservationIgnored private var speechModelNoticeTask: Task<Void, Never>?
     private(set) var captionDelayFollowsChannelLoad = false
     private var presentationAttempt: UInt64?
     private(set) var status: Status = .idle {
@@ -119,6 +122,14 @@ final class PlaybackSession {
             let now = ContinuousClock.now
             if event == .released && presentationAttempt == nil { lastOutput = nil }
             if event == .output { lastOutput = now }
+            if event == .preparingSpeechModel {
+                if presentationAttempt == attempt {
+                    resetArtworkPlayback()
+                    present(.preparingSpeechModel)
+                }
+                updateRefreshPriority()
+                return
+            }
             if presentationAttempt == attempt {
                 if event == .recovering && status == .playing {
                     resetArtworkPlayback()
@@ -129,7 +140,8 @@ final class PlaybackSession {
                 }
             }
             if (event == .failure || event == .captionCacheLimit),
-               code != "stream-complete", !TVELiveProtocol.isDefinitiveSourceError(code),
+               code != "stream-complete", code?.hasPrefix("caption-start-") != true,
+               !TVELiveProtocol.isDefinitiveSourceError(code),
                liveSelection, activeEngine == .tvEngine, presentationAttempt == attempt,
                media.enginePlayer.liveAudioDelay != .off {
                 media.captions.turnOff(restoreLive: false)
@@ -165,6 +177,9 @@ final class PlaybackSession {
             if activity == .buffering, status == .playing { resetArtworkPlayback() }
             present(activity)
         }
+        media.onSpeechModelNotice = { [weak self] key in
+            self?.showSpeechModelNotice(key)
+        }
         media.captions.isLivePlayback = { [weak self] in self?.liveSelection == true }
         media.captions.restartForCaptionDelay = { [weak self] attempt in
             self?.restartCaptionPlayback(attempt, removeDelay: false) ?? false
@@ -179,6 +194,9 @@ final class PlaybackSession {
         var fields: [String: Any] = ["kind": "media", "attempt": attempt, "event": "restartForCaptionDelay"]
         if removeDelay { fields["removeCaptionDelay"] = true }
         guard let command = try? send(fields).command, command.kind == .release else { return false }
+        if !removeDelay {
+            media.enginePlayer.holdCurrentFrame()
+        }
         status = .switching
         present(removeDelay ? .opening : .captionDelay)
         execute(command)
@@ -192,6 +210,24 @@ final class PlaybackSession {
     private func clearPresentation() {
         if activity != nil { activity = nil }
         if engineSwitchFrom != nil { engineSwitchFrom = nil }
+    }
+
+    private static func isSevereNoticeKey(_ key: String) -> Bool {
+        key.contains("missing") || key.contains("unconfigured") || key.contains("unreachable")
+            || key.contains("auth") || key.contains("quota") || key.contains("disconnected")
+            || key.contains("endpoint") || key.contains("failed") || key.contains("timeout")
+    }
+
+    private func showSpeechModelNotice(_ key: String) {
+        speechModelNoticeTask?.cancel()
+        speechModelNoticeKey = key
+        let durationSeconds = Self.isSevereNoticeKey(key) ? 10 : 3
+        speechModelNoticeTask = Task { @MainActor [weak self] in
+            do { try await Task.sleep(for: .seconds(durationSeconds)) } catch { return }
+            guard !Task.isCancelled, let self, self.speechModelNoticeKey == key else { return }
+            self.speechModelNoticeKey = nil
+            self.speechModelNoticeTask = nil
+        }
     }
 
     func refreshShelfCapture() {
@@ -313,6 +349,11 @@ final class PlaybackSession {
     func switchEngine() {
         guard status == .playing else { return }
         switchEngine(to: activeEngine == .system ? .tvEngine : .system)
+    }
+
+    func skipSpeechModelWait() {
+        guard media.skipSpeechModelWait() else { return }
+        present(.opening)
     }
 
     func switchEngine(to engine: PlaybackEngine) {
@@ -566,7 +607,16 @@ final class PlaybackSession {
                     activeEngine = engine
                     requestedEngine = engine
                 }
-                let key = command.reason == "releaseFailed" ? "playback_fail_release" : (command.failure ?? "playback_fail_unknown")
+                let key: String
+                if command.reason == "releaseFailed" {
+                    key = "playback_fail_release"
+                } else if command.failure == "translation_failed" {
+                    key = "Translation unavailable"
+                } else if command.failure == "speech_failed" {
+                    key = "Speech recognition unavailable"
+                } else {
+                    key = command.failure ?? "playback_fail_unknown"
+                }
                 let failure = Failure(reason: key, lineCount: command.line_count ?? 0, engineCount: command.engine_count ?? 0)
                 status = .failed(failure)
                 TVEFlightRecorder.shared.record("APP", "end reason=\(key) routes=\(failure.lineCount) engines=\(failure.engineCount)")

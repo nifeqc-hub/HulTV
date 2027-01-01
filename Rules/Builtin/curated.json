@@ -1,250 +1,4414 @@
 [
-  {"id": "cn.documentary.storychina", "name": "故事中国", "category": "纪录片", "channels": ["CCTV-9 纪录"], "exact": ["故事中国"], "prefix": ["故事中国"]},
-  {"id": "tianxia-zuqiu", "name": "天下足球", "category": "体育", "channels": ["CCTV-5 体育"], "exact": ["天下足球"], "prefix": ["天下足球"]},
-  {"id": "hk.current.sundayreport", "name": "星期日檔案", "category": "时事", "channels": ["翡翠台"], "exact": ["星期日檔案", "星期日档案"], "prefix": ["星期日檔案"]},
-  {"id": "hk.variety.scoop", "name": "東張西望", "category": "综艺", "channels": ["翡翠台"], "exact": ["東張西望", "东张西望"], "prefix": ["東張西望"]},
-  {"id": "hk.current.connection", "name": "鏗鏘集", "category": "时事", "channels": ["港台电视31"], "exact": ["鏗鏘集", "铿锵集"], "prefix": ["鏗鏘集"]},
-  {"id": "hk.current.legcoreview", "name": "議事論事", "category": "时事", "channels": ["港台电视31"], "exact": ["議事論事", "议事论事"], "prefix": ["議事論事"]},
-  {"id": "tw.documentary.ourisland", "name": "我們的島", "category": "纪录片", "channels": ["公视"], "exact": ["我們的島", "我们的岛"], "prefix": ["我們的島"]},
-  {"id": "tw.current.independent", "name": "獨立特派員", "category": "时事", "channels": ["公视"], "exact": ["獨立特派員", "独立特派员"], "prefix": ["獨立特派員"]},
-  {"id": "tw.current.themenight", "name": "主題之夜 SHOW", "category": "时事", "channels": ["公视"], "exact": ["主題之夜 SHOW", "主题之夜 SHOW"], "prefix": ["主題之夜"]},
-  {"id": "tw.lifestyle.guesswhoscoming", "name": "誰來晚餐", "category": "生活", "channels": ["公视"], "exact": ["誰來晚餐", "谁来晚餐"], "prefix": ["誰來晚餐"]},
-  {"id": "jp.drama.asadora", "name": "連続テレビ小説", "category": "剧集", "channels": ["NHK综合"], "exact": ["連続テレビ小説"], "prefix": ["連続テレビ小説", "朝ドラ"]},
-  {"id": "jp.drama.taiga", "name": "大河ドラマ", "category": "剧集", "channels": ["NHK综合"], "exact": ["大河ドラマ"], "prefix": ["大河ドラマ"]},
-  {"id": "jp.lifestyle.asaichi", "name": "あさイチ", "category": "生活", "channels": ["NHK综合"], "exact": ["あさイチ"], "prefix": ["あさイチ"]},
-  {"id": "jp.culture.nichibi", "name": "日曜美術館", "category": "文化", "channels": ["NHK教育"], "exact": ["日曜美術館"], "prefix": ["日曜美術館"]},
-  {"id": "jp.current.nhkspecial", "name": "NHKスペシャル", "category": "纪录片", "channels": ["NHK综合"], "exact": ["NHKスペシャル"], "prefix": ["NHKスペシャル"]},
-  {"id": "jp.current.closup", "name": "クローズアップ現代", "category": "时事", "channels": ["NHK综合"], "exact": ["クローズアップ現代"], "prefix": ["クローズアップ現代"]},
-  {"id": "jp.documentary.etvspecial", "name": "ETV特集", "category": "纪录片", "channels": ["NHK教育"], "exact": ["ETV特集"], "prefix": ["ETV特集"]},
-  {"id": "kr.variety.2d1n", "name": "1박 2일", "category": "综艺", "channels": ["KBS 2TV", "KBS World"], "exact": ["1박 2일", "2 Days and 1 Night"], "prefix": ["1박 2일"]},
-  {"id": "kr.music.musicbank", "name": "뮤직뱅크", "category": "音乐", "channels": ["KBS 2TV", "KBS World"], "exact": ["뮤직뱅크", "Music Bank"], "prefix": ["뮤직뱅크"]},
-  {"id": "kr.variety.immortalsongs", "name": "불후의 명곡", "category": "综艺", "channels": ["KBS 2TV", "KBS World"], "exact": ["불후의 명곡", "Immortal Songs"], "prefix": ["불후의 명곡"]},
-  {"id": "kr.current.unanswered", "name": "그것이 알고 싶다", "category": "时事", "channels": ["SBS TV"], "exact": ["그것이 알고 싶다", "Unanswered Questions"], "prefix": ["그것이 알고 싶다"]},
-  {"id": "us.news.60minutes", "name": "60 Minutes", "category": "时事", "channels": ["CBS"], "exact": ["60 Minutes"], "prefix": ["60 Minutes"]},
-  {"id": "us.news.facethenation", "name": "Face the Nation", "category": "时事", "channels": ["CBS"], "exact": ["Face the Nation"], "prefix": ["Face the Nation"]},
-  {"id": "us.documentary.frontline", "name": "FRONTLINE", "category": "时事", "channels": ["PBS"], "exact": ["FRONTLINE"], "prefix": ["FRONTLINE"]},
-  {"id": "us.documentary.nova", "name": "NOVA", "category": "纪录片", "channels": ["PBS"], "exact": ["NOVA"], "prefix": ["NOVA"]},
-  {"id": "us.current.washingtonweek", "name": "Washington Week with The Atlantic", "category": "时事", "channels": ["PBS"], "exact": ["Washington Week with The Atlantic"], "prefix": ["Washington Week"]},
-  {"id": "us.documentary.nature", "name": "Nature", "category": "纪录片", "channels": ["PBS"], "exact": ["Nature"], "prefix": ["Nature"]},
-  {"id": "us.documentary.americanexperience", "name": "American Experience", "category": "纪录片", "channels": ["PBS"], "exact": ["American Experience"], "prefix": ["American Experience"]},
-  {"id": "us.children.sesamestreet", "name": "Sesame Street", "category": "少儿", "channels": ["PBS", "PBS Kids"], "exact": ["Sesame Street"], "prefix": ["Sesame Street"]},
-  {"id": "gb.sports.matchoftheday", "name": "Match of the Day", "category": "体育", "channels": ["BBC One"], "exact": ["Match of the Day"], "prefix": ["Match of the Day"]},
-  {"id": "gb.current.panorama", "name": "Panorama", "category": "时事", "channels": ["BBC One"], "exact": ["Panorama"], "prefix": ["Panorama"]},
-  {"id": "gb.current.questiontime", "name": "Question Time", "category": "时事", "channels": ["BBC One"], "exact": ["Question Time"], "prefix": ["Question Time"]},
-  {"id": "gb.current.newsnight", "name": "Newsnight", "category": "时事", "channels": ["BBC Two"], "exact": ["Newsnight"], "prefix": ["Newsnight"]},
-  {"id": "gb.current.dispatches", "name": "Dispatches", "category": "时事", "channels": ["Channel 4"], "exact": ["Dispatches"], "prefix": ["Dispatches"]},
-  {"id": "gb.current.unreportedworld", "name": "Unreported World", "category": "时事", "channels": ["Channel 4"], "exact": ["Unreported World"], "prefix": ["Unreported World"]},
-  {"id": "gb.lifestyle.countryfile", "name": "Countryfile", "category": "生活", "channels": ["BBC One"], "exact": ["Countryfile"], "prefix": ["Countryfile"]},
-  {"id": "de.sports.sportschau", "name": "Sportschau", "category": "体育", "channels": ["Das Erste"], "exact": ["Sportschau"], "prefix": ["Sportschau"]},
-  {"id": "de.current.aktenzeichenxy", "name": "Aktenzeichen XY... ungelöst", "category": "时事", "channels": ["ZDF"], "exact": ["Aktenzeichen XY... ungelöst"], "prefix": ["Aktenzeichen XY"]},
-  {"id": "de.current.monitor", "name": "Monitor", "category": "时事", "channels": ["Das Erste"], "exact": ["Monitor"], "prefix": ["Monitor"]},
-  {"id": "de.current.frontal", "name": "frontal", "category": "时事", "channels": ["ZDF"], "exact": ["frontal"], "prefix": ["frontal"]},
-  {"id": "de.lifestyle.bares", "name": "Bares für Rares", "category": "生活", "channels": ["ZDF"], "exact": ["Bares für Rares"], "prefix": ["Bares für Rares"]},
-  {"id": "fr.current.envoyespecial", "name": "Envoyé spécial", "category": "时事", "channels": ["France 2"], "exact": ["Envoyé spécial"], "prefix": ["Envoyé spécial"]},
-  {"id": "fr.current.cashinvestigation", "name": "Cash Investigation", "category": "时事", "channels": ["France 2"], "exact": ["Cash Investigation"], "prefix": ["Cash Investigation"]},
-  {"id": "fr.current.complement", "name": "Complément d'enquête", "category": "时事", "channels": ["France 2"], "exact": ["Complément d'enquête"], "prefix": ["Complément d'enquête"]},
-  {"id": "fr.culture.grandelibrairie", "name": "La Grande Librairie", "category": "文化", "channels": ["France 5"], "exact": ["La Grande Librairie"], "prefix": ["La Grande Librairie"]},
-  {"id": "ca.current.marketplace", "name": "Marketplace", "category": "时事", "channels": ["CBC Toronto", "CBC Vancouver"], "exact": ["Marketplace"], "prefix": ["Marketplace"]},
-  {"id": "ca.current.thefifthestate", "name": "The Fifth Estate", "category": "时事", "channels": ["CBC Toronto", "CBC Vancouver"], "exact": ["The Fifth Estate"], "prefix": ["The Fifth Estate"]},
-  {"id": "ca.documentary.natureofthings", "name": "The Nature of Things", "category": "纪录片", "channels": ["CBC Toronto", "CBC Vancouver"], "exact": ["The Nature of Things"], "prefix": ["The Nature of Things"]},
-  {"id": "au.current.fourcorners", "name": "Four Corners", "category": "时事", "channels": ["ABC TV"], "exact": ["Four Corners"], "prefix": ["Four Corners"]},
-  {"id": "au.current.australianstory", "name": "Australian Story", "category": "纪录片", "channels": ["ABC TV"], "exact": ["Australian Story"], "prefix": ["Australian Story"]},
-  {"id": "au.news.730", "name": "7.30", "category": "时事", "channels": ["ABC News Australia", "ABC TV"], "exact": ["7.30"], "prefix": ["7.30"]},
-  {"id": "au.current.qanda", "name": "Q+A", "category": "时事", "channels": ["ABC TV"], "exact": ["Q+A", "Q&A"], "prefix": ["Q+A"]},
-  {"id": "au.current.foreigncorrespondent", "name": "Foreign Correspondent", "category": "时事", "channels": ["ABC News Australia", "ABC TV"], "exact": ["Foreign Correspondent"], "prefix": ["Foreign Correspondent"]},
-  {"id": "nz.lifestyle.countrycalendar", "name": "Country Calendar", "category": "生活", "channels": ["TVNZ 1"], "exact": ["Country Calendar"], "prefix": ["Country Calendar"]},
-  {"id": "nz.current.sunday", "name": "Sunday", "category": "时事", "channels": ["TVNZ 1"], "exact": ["Sunday"], "prefix": ["Sunday"]},
-  {"id": "nz.current.qanda", "name": "Q+A", "category": "时事", "channels": ["TVNZ 1"], "exact": ["Q+A", "Q&A"], "prefix": ["Q+A"]},
-  {"id": "es.variety.masterchef", "name": "MasterChef", "category": "综艺", "channels": ["La 1"], "exact": ["MasterChef"], "prefix": ["MasterChef"]},
-  {"id": "es.variety.larevuelta", "name": "La Revuelta", "category": "综艺", "channels": ["La 1"], "exact": ["La Revuelta"], "prefix": ["La Revuelta"]},
-  {"id": "it.current.portaaporta", "name": "Porta a Porta", "category": "时事", "channels": ["Rai 1"], "exact": ["Porta a Porta"], "prefix": ["Porta a Porta"]},
-  {"id": "it.sports.domenicasportiva", "name": "La Domenica Sportiva", "category": "体育", "channels": ["Rai 2", "Rai Sport"], "exact": ["La Domenica Sportiva"], "prefix": ["La Domenica Sportiva"]},
-  {"id": "nl.sports.studiosport", "name": "NOS Studio Sport", "category": "体育", "channels": ["NPO 1"], "exact": ["NOS Studio Sport"], "prefix": ["NOS Studio Sport"]},
-  {"id": "nl.variety.wieisdemol", "name": "Wie is de Mol?", "category": "综艺", "channels": ["NPO 1"], "exact": ["Wie is de Mol?"], "prefix": ["Wie is de Mol"]},
-  {"id": "nl.lifestyle.boerzoektvrouw", "name": "Boer Zoekt Vrouw", "category": "生活", "channels": ["NPO 1"], "exact": ["Boer Zoekt Vrouw"], "prefix": ["Boer Zoekt Vrouw"]},
-  {"id": "sg.current.talkingpoint", "name": "Talking Point", "category": "时事", "channels": ["CNA"], "exact": ["Talking Point"], "prefix": ["Talking Point"]},
-  {"id": "sg.current.onthereddot", "name": "On The Red Dot", "category": "时事", "channels": ["CNA"], "exact": ["On The Red Dot"], "prefix": ["On The Red Dot"]},
-  {"id": "sg.current.insight", "name": "Insight", "category": "时事", "channels": ["CNA"], "exact": ["Insight"], "prefix": ["Insight"]},
-  {"id": "us.economy.cnbc.madmoney", "name": "Mad Money", "category": "财经", "channels": ["CNBC"], "exact": ["Mad Money"], "prefix": ["Mad Money"]},
-  {"id": "us.economy.bloomberg.surveillance", "name": "Bloomberg Surveillance", "category": "财经", "channels": ["Bloomberg TV"], "exact": ["Bloomberg Surveillance"], "prefix": ["Bloomberg Surveillance"]},
-  {"id": "cn.science.discovery", "name": "探索·发现", "category": "科教", "channels": ["CCTV-10 科教"], "exact": ["探索·发现", "探索发现"], "prefix": ["探索·发现"]},
-  {"id": "gb.science.skyatnight", "name": "The Sky at Night", "category": "科教", "channels": ["BBC Four"], "exact": ["The Sky at Night"], "prefix": ["The Sky at Night"]},
-  {"id": "gb.science.horizon", "name": "Horizon", "category": "科教", "channels": ["BBC Four", "BBC Two"], "exact": ["Horizon"], "prefix": ["Horizon"]},
-  {"id": "de.science.leschskosmos", "name": "Leschs Kosmos", "category": "科教", "channels": ["ZDF"], "exact": ["Leschs Kosmos"], "prefix": ["Leschs Kosmos"]},
-  {"id": "cn.documentary.chinaimagery", "name": "中国影像方志", "category": "纪录片", "channels": ["CCTV-10 科教"], "exact": ["中国影像方志"], "prefix": ["中国影像方志"]},
-  {"id": "gb.documentary.storyville", "name": "Storyville", "category": "纪录片", "channels": ["BBC Four"], "exact": ["Storyville"], "prefix": ["Storyville"]},
-  {"id": "us.documentary.pov", "name": "POV", "category": "纪录片", "channels": ["PBS"], "exact": ["POV"], "prefix": ["POV"]},
-  {"id": "us.documentary.independentlens", "name": "Independent Lens", "category": "纪录片", "channels": ["PBS"], "exact": ["Independent Lens"], "prefix": ["Independent Lens"]},
-  {"id": "us.documentary.americanmasters", "name": "American Masters", "category": "纪录片", "channels": ["PBS"], "exact": ["American Masters"], "prefix": ["American Masters"]},
-  {"id": "jp.animation.sazaesan", "name": "サザエさん", "category": "动画", "channels": ["富士电视台"], "exact": ["サザエさん"], "prefix": ["サザエさん"]},
-  {"id": "jp.animation.chibimaruko", "name": "ちびまる子ちゃん", "category": "动画", "channels": ["富士电视台"], "exact": ["ちびまる子ちゃん"], "prefix": ["ちびまる子ちゃん"]},
-  {"id": "jp.animation.conan", "name": "名探偵コナン", "category": "动画", "channels": ["读卖电视台", "日本电视台"], "exact": ["名探偵コナン"], "prefix": ["名探偵コナン"]},
-  {"id": "jp.animation.doraemon", "name": "ドラえもん", "category": "动画", "channels": ["朝日电视台"], "exact": ["ドラえもん"], "prefix": ["ドラえもん"]},
-  {"id": "jp.animation.crayonshinchan", "name": "クレヨンしんちゃん", "category": "动画", "channels": ["朝日电视台"], "exact": ["クレヨンしんちゃん"], "prefix": ["クレヨンしんちゃん"]},
-  {"id": "jp.animation.pokemon", "name": "ポケットモンスター", "category": "动画", "channels": ["东京电视台"], "exact": ["ポケットモンスター"], "prefix": ["ポケットモンスター"]},
-  {"id": "us.animation.simpsons", "name": "The Simpsons", "category": "动画", "channels": ["Fox"], "exact": ["The Simpsons"], "prefix": ["The Simpsons"]},
-  {"id": "jp.science.sciencezero", "name": "サイエンスZERO", "category": "科教", "channels": ["NHK教育"], "exact": ["サイエンスZERO"], "prefix": ["サイエンスZERO"]},
-  {"id": "jp.culture.binotsubo", "name": "美の壺", "category": "文化", "channels": ["NHK BS", "NHK教育"], "exact": ["美の壺"], "prefix": ["美の壺"]},
-  {"id": "jp.documentary.document72hours", "name": "ドキュメント72時間", "category": "纪录片", "channels": ["NHK综合"], "exact": ["ドキュメント72時間"], "prefix": ["ドキュメント72時間"]},
-  {"id": "jp.documentary.professional", "name": "プロフェッショナル 仕事の流儀", "category": "纪录片", "channels": ["NHK综合"], "exact": ["プロフェッショナル 仕事の流儀"], "prefix": ["プロフェッショナル"]},
-  {"id": "jp.economy.gaia", "name": "日経スペシャル ガイアの夜明け", "category": "财经", "channels": ["东京电视台"], "exact": ["日経スペシャル ガイアの夜明け", "ガイアの夜明け"], "prefix": ["ガイアの夜明け"]},
-  {"id": "jp.economy.cambria", "name": "日経スペシャル カンブリア宮殿", "category": "财经", "channels": ["东京电视台"], "exact": ["日経スペシャル カンブリア宮殿", "カンブリア宮殿"], "prefix": ["カンブリア宮殿"]},
-  {"id": "kr.documentary.ebsdocuprime", "name": "EBS 다큐프라임", "category": "纪录片", "channels": ["EBS 1TV"], "exact": ["EBS 다큐프라임", "다큐프라임"], "prefix": ["EBS 다큐프라임"]},
-  {"id": "kr.science.knowledgechannele", "name": "지식채널e", "category": "科教", "channels": ["EBS 1TV"], "exact": ["지식채널e", "지식채널-e"], "prefix": ["지식채널e"]},
-  {"id": "kr.science.myeongui", "name": "명의", "category": "科教", "channels": ["EBS 1TV"], "exact": ["명의"], "prefix": ["명의"]},
-  {"id": "de.documentary.terrax", "name": "Terra X", "category": "纪录片", "channels": ["ZDF", "ZDFinfo"], "exact": ["Terra X"], "prefix": ["Terra X"]},
-  {"id": "de.science.nano", "name": "nano", "category": "科教", "channels": ["3sat"], "exact": ["nano"], "prefix": ["nano"]},
-  {"id": "de.economy.plusminus", "name": "Plusminus", "category": "财经", "channels": ["Das Erste"], "exact": ["Plusminus"], "prefix": ["Plusminus"]},
-  {"id": "de.science.quarks", "name": "Quarks", "category": "科教", "channels": ["WDR Fernsehen"], "exact": ["Quarks"], "prefix": ["Quarks"]},
-  {"id": "fr.culture.dessousdescartes", "name": "Le Dessous des cartes", "category": "文化", "channels": ["Arte France"], "exact": ["Le Dessous des cartes"], "prefix": ["Le Dessous des cartes"]},
-  {"id": "fr.science.sciencegrandformat", "name": "Science grand format", "category": "科教", "channels": ["France 5"], "exact": ["Science grand format"], "prefix": ["Science grand format"]},
-  {"id": "fr.economy.capital", "name": "Capital", "category": "财经", "channels": ["M6"], "exact": ["Capital"], "prefix": ["Capital"]},
-  {"id": "fr.documentary.racinesetailes", "name": "Des racines et des ailes", "category": "纪录片", "channels": ["France 3"], "exact": ["Des racines et des ailes"], "prefix": ["Des racines et des ailes"]},
-  {"id": "es.documentary.documentostv", "name": "Documentos TV", "category": "纪录片", "channels": ["La 2"], "exact": ["Documentos TV"], "prefix": ["Documentos TV"]},
-  {"id": "es.current.informesemanal", "name": "Informe Semanal", "category": "时事", "channels": ["La 1"], "exact": ["Informe Semanal"], "prefix": ["Informe Semanal"]},
-  {"id": "es.science.aventuradelsaber", "name": "La aventura del saber", "category": "科教", "channels": ["La 2"], "exact": ["La aventura del saber"], "prefix": ["La aventura del saber"]},
-  {"id": "it.current.report", "name": "Report", "category": "时事", "channels": ["Rai 3"], "exact": ["Report"], "prefix": ["Report"]},
-  {"id": "it.current.presadiretta", "name": "PresaDiretta", "category": "时事", "channels": ["Rai 3"], "exact": ["PresaDiretta", "Presa diretta"], "prefix": ["PresaDiretta"]},
-  {"id": "it.documentary.geo", "name": "Geo", "category": "纪录片", "channels": ["Rai 3"], "exact": ["Geo"], "prefix": ["Geo"]},
-  {"id": "it.science.noos", "name": "Noos - L'avventura della conoscenza", "category": "科教", "channels": ["Rai 1"], "exact": ["Noos - L'avventura della conoscenza", "Noos"], "prefix": ["Noos"]},
-  {"id": "nl.current.zembla", "name": "Zembla", "category": "时事", "channels": ["NPO 2"], "exact": ["Zembla"], "prefix": ["Zembla"]},
-  {"id": "nl.documentary.tegenlicht", "name": "VPRO Tegenlicht", "category": "纪录片", "channels": ["NPO 2"], "exact": ["VPRO Tegenlicht", "Tegenlicht"], "prefix": ["VPRO Tegenlicht"]},
-  {"id": "nl.documentary.anderetijden", "name": "Andere Tijden", "category": "纪录片", "channels": ["NPO 2"], "exact": ["Andere Tijden"], "prefix": ["Andere Tijden"]},
-  {"id": "gb.children.bluepeter", "name": "Blue Peter", "category": "少儿", "channels": ["CBBC"], "exact": ["Blue Peter"], "prefix": ["Blue Peter"]},
-  {"id": "de.children.sendungmitdermaus", "name": "Die Sendung mit der Maus", "category": "少儿", "channels": ["Das Erste"], "exact": ["Die Sendung mit der Maus"], "prefix": ["Die Sendung mit der Maus"]},
-  {"id": "jp.children.okaasan", "name": "おかあさんといっしょ", "category": "少儿", "channels": ["NHK教育"], "exact": ["おかあさんといっしょ"], "prefix": ["おかあさんといっしょ"]},
-  {"id": "kr.children.dingdongdang", "name": "딩동댕 유치원", "category": "少儿", "channels": ["EBS 1TV"], "exact": ["딩동댕 유치원"], "prefix": ["딩동댕 유치원"]},
-  {"id": "au.children.playschool", "name": "Play School", "category": "少儿", "channels": ["ABC Kids"], "exact": ["Play School"], "prefix": ["Play School"]},
-  {"id": "gb.music.laterjools", "name": "Later... with Jools Holland", "category": "音乐", "channels": ["BBC Two"], "exact": ["Later... with Jools Holland"], "prefix": ["Later... with Jools Holland"]},
-  {"id": "jp.music.songs", "name": "SONGS", "category": "音乐", "channels": ["NHK综合"], "exact": ["SONGS"], "prefix": ["SONGS"]},
-  {"id": "jp.music.daimeinonaiongakukai", "name": "題名のない音楽会", "category": "音乐", "channels": ["朝日电视台"], "exact": ["題名のない音楽会"], "prefix": ["題名のない音楽会"]},
-  {"id": "fr.music.taratata", "name": "Taratata", "category": "音乐", "channels": ["France 2"], "exact": ["Taratata"], "prefix": ["Taratata"]},
-  {"id": "us.music.austincitylimits", "name": "Austin City Limits", "category": "音乐", "channels": ["PBS"], "exact": ["Austin City Limits"], "prefix": ["Austin City Limits"]},
-  {"id": "gb.variety.grahamnorton", "name": "The Graham Norton Show", "category": "综艺", "channels": ["BBC One"], "exact": ["The Graham Norton Show"], "prefix": ["The Graham Norton Show"]},
-  {"id": "gb.variety.hignfy", "name": "Have I Got News for You", "category": "综艺", "channels": ["BBC One"], "exact": ["Have I Got News for You"], "prefix": ["Have I Got News for You"]},
-  {"id": "jp.variety.shoten", "name": "笑点", "category": "综艺", "channels": ["日本电视台"], "exact": ["笑点"], "prefix": ["笑点"]},
-  {"id": "jp.variety.tetsukonoheya", "name": "徹子の部屋", "category": "综艺", "channels": ["朝日电视台"], "exact": ["徹子の部屋"], "prefix": ["徹子の部屋"]},
-  {"id": "kr.variety.runningman", "name": "런닝맨", "category": "综艺", "channels": ["SBS TV"], "exact": ["런닝맨", "Running Man"], "prefix": ["런닝맨"]},
-  {"id": "kr.variety.maskedsinger", "name": "복면가왕", "category": "综艺", "channels": ["MBC TV"], "exact": ["복면가왕"], "prefix": ["복면가왕"]},
-  {"id": "kr.variety.ilivealone", "name": "나 혼자 산다", "category": "综艺", "channels": ["MBC TV"], "exact": ["나 혼자 산다"], "prefix": ["나 혼자 산다"]},
-  {"id": "de.culture.aspekte", "name": "aspekte", "category": "文化", "channels": ["ZDF"], "exact": ["aspekte"], "prefix": ["aspekte"]},
-  {"id": "es.culture.paginados", "name": "Página Dos", "category": "文化", "channels": ["La 2"], "exact": ["Página Dos"], "prefix": ["Página Dos"]},
-  {"id": "it.culture.passatoepresente", "name": "Passato e Presente", "category": "文化", "channels": ["Rai 3"], "exact": ["Passato e Presente"], "prefix": ["Passato e Presente"]},
-  {"id": "fr.culture.secretsdhistoire", "name": "Secrets d'histoire", "category": "文化", "channels": ["France 3"], "exact": ["Secrets d'histoire"], "prefix": ["Secrets d'histoire"]},
-  {"id": "gb.lifestyle.gardenersworld", "name": "Gardeners' World", "category": "生活", "channels": ["BBC Two"], "exact": ["Gardeners' World"], "prefix": ["Gardeners' World"]},
-  {"id": "gb.lifestyle.antiquesroadshow", "name": "Antiques Roadshow", "category": "生活", "channels": ["BBC One"], "exact": ["Antiques Roadshow"], "prefix": ["Antiques Roadshow"]},
-  {"id": "jp.lifestyle.kyounoryouri", "name": "きょうの料理", "category": "生活", "channels": ["NHK教育"], "exact": ["きょうの料理"], "prefix": ["きょうの料理"]},
-  {"id": "jp.lifestyle.shuminoengei", "name": "趣味の園芸", "category": "生活", "channels": ["NHK教育"], "exact": ["趣味の園芸"], "prefix": ["趣味の園芸"]},
-  {"id": "au.lifestyle.gardeningaustralia", "name": "Gardening Australia", "category": "生活", "channels": ["ABC TV"], "exact": ["Gardening Australia"], "prefix": ["Gardening Australia"]},
-  {"id": "au.lifestyle.landline", "name": "Landline", "category": "生活", "channels": ["ABC TV"], "exact": ["Landline"], "prefix": ["Landline"]},
-  {"id": "nz.current.tagatapasifika", "name": "Tagata Pasifika", "category": "时事", "channels": ["TVNZ 1"], "exact": ["Tagata Pasifika"], "prefix": ["Tagata Pasifika"]},
-  {"id": "nz.culture.wakahuia", "name": "Waka Huia", "category": "文化", "channels": ["TVNZ 1"], "exact": ["Waka Huia"], "prefix": ["Waka Huia"]},
-  {"id": "au.documentary.dateline", "name": "Dateline", "category": "纪录片", "channels": ["SBS"], "exact": ["Dateline"], "prefix": ["Dateline"]},
-  {"id": "au.current.livingblack", "name": "Living Black", "category": "时事", "channels": ["NITV"], "exact": ["Living Black"], "prefix": ["Living Black"]},
-  {"id": "qa.documentary.witness", "name": "Witness", "category": "纪录片", "channels": ["Al Jazeera English"], "exact": ["Witness"], "prefix": ["Witness"]},
-  {"id": "qa.current.peopleandpower", "name": "People & Power", "category": "时事", "channels": ["Al Jazeera English"], "exact": ["People & Power"], "prefix": ["People & Power"]},
-  {"id": "qa.documentary.101east", "name": "101 East", "category": "纪录片", "channels": ["Al Jazeera English"], "exact": ["101 East"], "prefix": ["101 East"]},
-  {"id": "qa.economy.countingthecost", "name": "Counting the Cost", "category": "财经", "channels": ["Al Jazeera English"], "exact": ["Counting the Cost"], "prefix": ["Counting the Cost"]},
-  {"id": "qa.current.insidestory", "name": "Inside Story", "category": "时事", "channels": ["Al Jazeera English"], "exact": ["Inside Story"], "prefix": ["Inside Story"]},
-  {"id": "tr.current.newsmakers", "name": "The Newsmakers", "category": "时事", "channels": ["TRT World"], "exact": ["The Newsmakers"], "prefix": ["The Newsmakers"]},
-  {"id": "tr.culture.showcase", "name": "Showcase", "category": "文化", "channels": ["TRT World"], "exact": ["Showcase"], "prefix": ["Showcase"]},
-  {"id": "tr.economy.moneytalks", "name": "Money Talks", "category": "财经", "channels": ["TRT World"], "exact": ["Money Talks"], "prefix": ["Money Talks"]},
-  {"id": "in.current.gravitas", "name": "Gravitas", "category": "时事", "channels": ["WION"], "exact": ["Gravitas"], "prefix": ["Gravitas"]},
-  {"id": "global.economy.euronews.businessplanet", "name": "Business Planet", "category": "财经", "channels": ["Euronews"], "exact": ["Business Planet"], "prefix": ["Business Planet"]},
-  {"id": "us.current.aquiyahora", "name": "Aquí y Ahora", "category": "时事", "channels": ["KMEX Univision Los Ángeles", "WXTV Univision Nueva York"], "exact": ["Aquí y Ahora", "Aqui y Ahora"], "prefix": ["Aquí y Ahora"]},
-  {"id": "ca.current.je", "name": "J.E.", "category": "时事", "channels": ["TVA"], "exact": ["J.E.", "JE"], "prefix": ["J.E."]},
-  {"id": "za.current.carteblanche", "name": "Carte Blanche", "category": "时事", "channels": ["M-Net"], "exact": ["Carte Blanche"], "prefix": ["Carte Blanche"]},
-  {"id": "za.documentary.5050", "name": "50/50", "category": "纪录片", "channels": ["SABC 2"], "exact": ["50/50"], "prefix": ["50/50"]},
-  {"id": "br.current.fantastico", "name": "Fantástico", "category": "时事", "channels": ["TV Globo"], "exact": ["Fantástico"], "prefix": ["Fantástico"]},
-  {"id": "br.documentary.globoreporter", "name": "Globo Repórter", "category": "纪录片", "channels": ["TV Globo"], "exact": ["Globo Repórter"], "prefix": ["Globo Repórter"]},
-  {"id": "br.current.rodaviva", "name": "Roda Viva", "category": "时事", "channels": ["TV Cultura"], "exact": ["Roda Viva"], "prefix": ["Roda Viva"]},
-  {"id": "cl.current.informeespecial", "name": "Informe Especial", "category": "时事", "channels": ["TVN Chile"], "exact": ["Informe Especial"], "prefix": ["Informe Especial"]},
-  {"id": "mx.documentary.aquinnostocovivir", "name": "Aquí nos tocó vivir", "category": "纪录片", "channels": ["Canal Once"], "exact": ["Aquí nos tocó vivir", "Aqui nos toco vivir"], "prefix": ["Aquí nos tocó vivir"]},
-  {"id": "mx.current.dialogosenconfianza", "name": "Diálogos en confianza", "category": "时事", "channels": ["Canal Once"], "exact": ["Diálogos en confianza", "Dialogos en confianza"], "prefix": ["Diálogos en confianza"]},
-  {"id": "in.current.aapkiadalat", "name": "Aap Ki Adalat", "category": "时事", "channels": ["India TV"], "exact": ["Aap Ki Adalat"], "prefix": ["Aap Ki Adalat"]},
-  {"id": "pk.current.capitaltalk", "name": "Capital Talk", "category": "时事", "channels": ["Geo News"], "exact": ["Capital Talk"], "prefix": ["Capital Talk"]},
-  {"id": "id.current.kickandy", "name": "Kick Andy", "category": "时事", "channels": ["Metro TV"], "exact": ["Kick Andy"], "prefix": ["Kick Andy"]},
-  {"id": "my.current.majalah3", "name": "Majalah 3", "category": "时事", "channels": ["TV3 Malaysia"], "exact": ["Majalah 3"], "prefix": ["Majalah 3"]},
-  {"id": "qa.current.alarabiya.oppositedirection", "name": "الاتجاه المعاكس", "category": "时事", "channels": ["Al Jazeera Arabic"], "exact": ["الاتجاه المعاكس"], "prefix": ["الاتجاه المعاكس"]},
-  {"id": "cn.sports.footballnight", "name": "足球之夜", "category": "体育", "channels": ["CCTV-5 体育"], "exact": ["足球之夜"], "prefix": ["足球之夜"]},
-  {"id": "gb.sports.footballfocus", "name": "Football Focus", "category": "体育", "channels": ["BBC One"], "exact": ["Football Focus"], "prefix": ["Football Focus"]},
-  {"id": "gb.sports.football.matchoftheday2", "name": "Match of the Day 2", "category": "体育", "channels": ["BBC One", "BBC Two"], "exact": ["Match of the Day 2"], "prefix": ["Match of the Day 2"]},
-  {"id": "us.sports.football.premierleaguelive", "name": "Premier League Live", "category": "体育", "channels": ["NBC", "USA Network"], "exact": ["Premier League Live"], "prefix": ["Premier League Live"]},
-  {"id": "de.sports.football.bundesligapur", "name": "Bundesliga Pur", "category": "体育", "channels": ["Sport1"], "exact": ["Bundesliga Pur"], "prefix": ["Bundesliga Pur"]},
-  {"id": "de.sports.football.doppelpass", "name": "Doppelpass", "category": "体育", "channels": ["Sport1"], "exact": ["Doppelpass"], "prefix": ["Doppelpass"]},
-  {"id": "es.sports.football.estudioestadio", "name": "Estudio Estadio", "category": "体育", "channels": ["Teledeporte"], "exact": ["Estudio Estadio"], "prefix": ["Estudio Estadio"]},
-  {"id": "fr.sports.football.telefoot", "name": "Téléfoot", "category": "体育", "channels": ["TF1"], "exact": ["Téléfoot"], "prefix": ["Téléfoot"]},
-  {"id": "fr.sports.football.lequipedusoir", "name": "L'Équipe du soir", "category": "体育", "channels": ["L'Équipe"], "exact": ["L'Équipe du soir"], "prefix": ["L'Équipe du soir"]},
-  {"id": "it.sports.football.90minuto", "name": "90° Minuto", "category": "体育", "channels": ["Rai 2"], "exact": ["90° Minuto", "90 Minuto"], "prefix": ["90° Minuto"]},
-  {"id": "jp.sports.football.jleaguetime", "name": "Jリーグタイム", "category": "体育", "channels": ["NHK BS"], "exact": ["Jリーグタイム"], "prefix": ["Jリーグタイム"]},
-  {"id": "nl.sports.football.studiovoetbal", "name": "NOS Studio Voetbal", "category": "体育", "channels": ["NPO 1"], "exact": ["NOS Studio Voetbal", "Studio Voetbal"], "prefix": ["NOS Studio Voetbal"]},
-  {"id": "sport.global.premierleague", "name": "Premier League", "category": "体育", "channels": ["CCTV-5 体育", "CCTV-5+ 体育赛事", "Sky Sport Premier League Deutschland", "Sky Sport Calcio", "Canal+ Foot", "NBC", "USA Network", "Sky Sports Football", "Sky Sports Main Event", "Sky Sports Premier League", "CCTV-16 奥林匹克", "咪咕综合体育", "风云足球", "咪咕足球", "魅力足球"], "event": true, "prefix": ["Premier League", "英超", "英格兰足球超级联赛"]},
-  {"id": "sport.cn.chinesesuperleague", "name": "Chinese Super League", "category": "体育", "channels": ["五星体育", "CCTV-16 奥林匹克", "CCTV-5 体育", "CCTV-5+ 体育赛事", "广东体育", "咪咕综合体育", "风云足球", "咪咕足球", "魅力足球"], "event": true, "prefix": ["Chinese Super League", "中超", "中国足球超级联赛"]},
-  {"id": "sport.global.uefa.championsleague", "name": "UEFA Champions League", "category": "体育", "channels": ["CCTV-5 体育", "CCTV-5+ 体育赛事", "ZDF", "Sky Sport Calcio", "Canal+ Foot", "CBS", "CBS Sports Network", "TNT Sports Ultimate", "Liga de Campeones por M+", "CCTV-16 奥林匹克", "咪咕综合体育", "风云足球", "咪咕足球", "魅力足球"], "event": true, "prefix": ["Champions League", "欧冠", "欧洲冠军联赛", "欧洲足球冠军联赛", "UEFA Champions League"]},
-  {"id": "sport.es.laliga", "name": "LaLiga", "category": "体育", "channels": ["CCTV-5 体育", "CCTV-5+ 体育赛事", "ESPN", "ESPN2", "LaLiga por M+", "CCTV-16 奥林匹克", "咪咕综合体育", "风云足球", "咪咕足球", "魅力足球"], "event": true, "prefix": ["LaLiga", "La Liga", "西甲", "西班牙足球甲级联赛"]},
-  {"id": "sport.de.bundesliga", "name": "Bundesliga", "category": "体育", "channels": ["CCTV-5 体育", "CCTV-5+ 体育赛事", "Sky Sport Bundesliga", "Sky Sport Mix Deutschland", "Sky Sport Top Event", "ESPN", "ESPN2", "CCTV-16 奥林匹克", "咪咕综合体育", "风云足球", "咪咕足球", "魅力足球"], "event": true, "prefix": ["Bundesliga", "德甲", "德国足球甲级联赛"]},
-  {"id": "sport.it.seriea", "name": "Serie A", "category": "体育", "channels": ["Sky Sport Calcio", "Sky Sport Uno", "CBS", "CBS Sports Network", "CCTV-5 体育", "CCTV-5+ 体育赛事", "CCTV-16 奥林匹克", "咪咕综合体育", "风云足球", "咪咕足球", "魅力足球"], "event": true, "prefix": ["Serie A", "意甲", "意大利足球甲级联赛"]},
-  {"id": "sport.global.uefa.europaleague", "name": "UEFA Europa League", "category": "体育", "channels": ["CCTV-5 体育", "CCTV-5+ 体育赛事", "RTL", "Sky Sport Calcio", "Canal+ Foot", "CBS", "CBS Sports Network", "TNT Sports Ultimate", "Liga de Campeones por M+"], "event": true, "prefix": ["Europa League", "欧联杯"]},
-  {"id": "sport.gb.fa.communityshield", "name": "FA Community Shield", "category": "体育", "channels": ["ELTA体育2台", "CCTV-16 奥林匹克", "CCTV-5 体育", "CCTV-5+ 体育赛事", "Now Sports 1", "ESPN", "TNT Sports 1", "TNT Sports Ultimate"], "event": true, "contains": ["Community Shield", "社区盾"]},
-  {"id": "sport.de.franzbeckenbauer.supercup", "name": "Franz Beckenbauer Supercup", "category": "体育", "channels": ["CCTV-16 奥林匹克", "CCTV-5 体育", "CCTV-5+ 体育赛事"], "event": true, "prefix": ["Franz Beckenbauer Supercup", "DFL-Supercup", "German Super Cup", "德国超级杯"]},
-  {"id": "sport.fr.tropheedeschampions", "name": "Trophée des Champions", "category": "体育", "channels": ["CCTV-16 奥林匹克", "CCTV-5 体育", "CCTV-5+ 体育赛事", "Canal+ Foot", "Canal+ Sport"], "event": true, "prefix": ["Trophée des Champions", "Trophee des Champions", "French Super Cup", "法国超级杯"]},
-  {"id": "sport.es.supercopadeespana", "name": "Supercopa de España", "category": "体育", "channels": ["CCTV-16 奥林匹克", "CCTV-5 体育", "CCTV-5+ 体育赛事", "LaLiga por M+", "Liga de Campeones por M+"], "event": true, "prefix": ["Supercopa de España", "Supercopa de Espana", "Spanish Super Cup", "西班牙超级杯"]},
-  {"id": "sport.it.supercoppa", "name": "Supercoppa Italiana", "category": "体育", "channels": ["CCTV-16 奥林匹克", "CCTV-5 体育", "CCTV-5+ 体育赛事"], "event": true, "prefix": ["Supercoppa Italiana", "Italian Super Cup", "意大利超级杯"]},
-  {"id": "sport.global.uefa.supercup", "name": "UEFA Super Cup", "category": "体育", "channels": ["CCTV-16 奥林匹克", "CCTV-5 体育", "CCTV-5+ 体育赛事", "ZDF", "Sky Sport Calcio", "Canal+ Foot", "CBS", "CBS Sports Network", "TNT Sports Ultimate", "Liga de Campeones por M+"], "event": true, "prefix": ["UEFA Super Cup", "European Super Cup", "欧洲超级杯", "欧超杯"]},
-  {"id": "sport.global.fifa.clubworldcup", "name": "FIFA Club World Cup", "category": "体育", "channels": ["CCTV-16 奥林匹克", "CCTV-5 体育", "CCTV-5+ 体育赛事"], "event": true, "prefix": ["Club World Cup", "世俱杯", "国际足联俱乐部世界杯"]},
-  {"id": "sport.global.fifa.worldcup", "name": "FIFA World Cup", "category": "体育", "channels": ["CCTV-1 综合", "CCTV-16 奥林匹克", "CCTV-5 体育", "CCTV-5+ 体育赛事", "Das Erste", "ZDF", "M6", "TF1", "Fox", "Fox Sports 1", "BBC One", "BBC Two", "ITV1"], "event": true, "prefix": ["World Cup", "世界杯"]},
-  {"id": "sport.global.formula1", "name": "Formula 1", "category": "体育", "channels": ["五星体育", "CCTV-5 体育", "CCTV-5+ 体育赛事", "广东体育", "RTL", "Sky Sport F1 Deutschland", "Sky Sport F1 Italia", "ABC", "ESPN", "ESPN2", "Sky Sports F1", "CCTV-16 奥林匹克", "咪咕综合体育"], "event": true, "prefix": ["Formula 1", "Formula One", "F1", "世界一级方程式锦标赛", "一级方程式赛车"]},
-  {"id": "sport.global.tourdefrance", "name": "Tour de France", "category": "体育", "channels": ["五星体育", "CCTV-5 体育", "CCTV-5+ 体育赛事", "广东体育", "Das Erste", "France 2", "France 3", "Eurosport 1 France", "NBC", "USA Network", "ITV4"], "event": true, "prefix": ["Tour de France", "环法自行车赛"]},
-  {"id": "sport.global.lemans24", "name": "24 Hours of Le Mans", "category": "体育", "channels": ["Nitro", "Rai Sport", "Sky Sport Arena", "Eurosport 1 France", "Eurosport 2 France", "L'Équipe"], "event": true, "prefix": ["24 Hours of Le Mans", "Le Mans 24", "勒芒24小时"]},
-  {"id": "sport.global.wrc", "name": "World Rally Championship", "category": "体育", "channels": ["Canal+ Sport"], "event": true, "prefix": ["World Rally Championship", "WRC"]},
-  {"id": "sport.global.motogp", "name": "MotoGP", "category": "体育", "channels": ["Sky Sport MotoGP", "日视G+", "Fox Sports 506", "TNT Sports Ultimate"], "event": true, "prefix": ["MotoGP", "Moto Grand Prix"]},
-  {"id": "sport.us.nfl", "name": "National Football League", "category": "体育", "channels": ["Fox", "Fox Sports 1", "NBC", "CBS", "CBS Sports Network", "ABC", "ESPN", "ESPN2", "NFL Network"], "event": true, "prefix": ["NFL", "Super Bowl"]},
-  {"id": "sport.us.mlb", "name": "Major League Baseball", "category": "体育", "channels": ["Fox", "Fox Sports 1", "ESPN", "ESPN2", "TBS", "MLB Network"], "event": true, "prefix": ["MLB Baseball", "Major League Baseball", "MLB Postseason", "World Series"]},
-  {"id": "sport.us.nhl", "name": "National Hockey League", "category": "体育", "channels": ["ABC", "ESPN", "ESPN2", "TBS", "TNT", "NHL Network"], "event": true, "prefix": ["NHL Hockey", "National Hockey League", "NHL Playoffs", "Stanley Cup"]},
-  {"id": "sport.cn.cba", "name": "CBA", "category": "体育", "channels": ["CCTV-5 体育", "CCTV-5+ 体育赛事", "CCTV-16 奥林匹克", "咪咕综合体育"], "event": true, "prefix": ["中国男子篮球职业联赛", "CBA常规赛", "CBA季后赛", "CBA总决赛"]},
-  {"id": "sport.eu.euroleague", "name": "EuroLeague", "category": "体育", "channels": ["CCTV-5 体育", "CCTV-5+ 体育赛事", "CCTV-16 奥林匹克", "咪咕综合体育"], "event": true, "prefix": ["欧洲篮球联赛", "EuroLeague Basketball"]},
-  {"id": "sport.global.diamondleague", "name": "Diamond League", "category": "体育", "channels": ["CCTV-5 体育", "CCTV-5+ 体育赛事", "CCTV-16 奥林匹克", "咪咕综合体育"], "event": true, "prefix": ["世界田联钻石联赛", "Diamond League"]},
-  {"id": "sport.us.nba", "name": "NBA", "category": "体育", "channels": ["ABC", "ESPN", "ESPN2", "TBS", "TNT", "NBA TV", "CCTV-5 体育", "CCTV-5+ 体育赛事", "CCTV-16 奥林匹克", "咪咕综合体育"], "event": true, "prefix": ["NBA Basketball", "NBA Playoffs", "NBA Finals", "美国职业篮球联赛", "美职篮常规赛", "NBA常规赛", "NBA季后赛", "NBA总决赛"]},
-  {"id": "sport.jp.npb", "name": "Nippon Professional Baseball", "category": "体育", "channels": ["J SPORTS 1", "J SPORTS 2", "J SPORTS 3", "J SPORTS 4", "NHK BS", "NHK综合", "Fuji TV ONE"], "event": true, "prefix": ["プロ野球", "日本シリーズ", "クライマックスシリーズ"]},
-  {"id": "sport.global.tennis.australianopen", "name": "Australian Open", "category": "体育", "channels": ["CCTV-5 体育", "CCTV-5+ 体育赛事", "RDS", "TSN1", "TSN2", "Eurosport 1 France", "Eurosport 2 France", "9Gem", "Nine", "ESPN", "ESPN2", "TNT Sports Ultimate", "CCTV-16 奥林匹克", "咪咕综合体育"], "event": true, "prefix": ["Australian Open", "澳大利亚网球公开赛", "澳网"]},
-  {"id": "sport.global.tennis.rolandgarros", "name": "Roland-Garros", "category": "体育", "channels": ["CCTV-5 体育", "CCTV-5+ 体育赛事", "France 2", "France 3", "France 4", "Eurosport 1 France", "Eurosport 2 France", "TBS", "TNT", "TNT Sports Ultimate", "CCTV-16 奥林匹克", "咪咕综合体育"], "event": true, "prefix": ["Roland-Garros", "Roland Garros", "French Open Tennis", "法国网球公开赛", "法网男单", "法网女单"]},
-  {"id": "sport.global.tennis.wimbledon", "name": "Wimbledon", "category": "体育", "channels": ["RDS", "TSN1", "TSN2", "beIN Sports 1 France", "Eurosport 1 France", "Eurosport 2 France", "Nine", "ABC", "ESPN", "ESPN2", "BBC One", "BBC Two", "CCTV-5 体育", "CCTV-5+ 体育赛事", "CCTV-16 奥林匹克", "咪咕综合体育"], "event": true, "prefix": ["Wimbledon", "温布尔登网球锦标赛", "温网"]},
-  {"id": "sport.global.tennis.usopen", "name": "US Open Tennis", "category": "体育", "channels": ["RDS", "TSN1", "TSN2", "Eurosport 1 France", "Eurosport 2 France", "Nine", "ABC", "ESPN", "ESPN2", "CCTV-5 体育", "CCTV-5+ 体育赛事", "CCTV-16 奥林匹克", "咪咕综合体育"], "event": true, "prefix": ["US Open Tennis", "美国网球公开赛", "美网男单", "美网女单"]},
-  {"id": "sport.global.giroditalia", "name": "Giro d'Italia", "category": "体育", "channels": ["Rai 2", "Rai Sport", "Eurosport 1 France", "Eurosport 2 France", "TNT Sports Ultimate"], "event": true, "prefix": ["Giro d'Italia", "Giro Italia", "环意自行车赛"]},
-  {"id": "sport.global.lavuelta", "name": "La Vuelta", "category": "体育", "channels": ["Eurosport 1 France", "Eurosport 2 France", "TNT Sports Ultimate", "Teledeporte"], "event": true, "prefix": ["La Vuelta", "Vuelta a España", "环西自行车赛"]},
-  {"id": "sport.global.sixnations", "name": "Six Nations Championship", "category": "体育", "channels": ["Rai 2", "Rai Sport", "France 2", "BBC One", "BBC Two", "ITV1"], "event": true, "prefix": ["Six Nations"]},
-  {"id": "sport.global.uefa.euro", "name": "UEFA European Championship", "category": "体育", "channels": ["CCTV-5 体育", "CCTV-5+ 体育赛事", "Das Erste", "ZDF", "Rai 1", "Rai 2", "M6", "TF1", "Fox", "Fox Sports 1", "BBC One", "BBC Two", "ITV1"], "event": true, "prefix": ["UEFA Euro", "European Championship", "欧洲杯"]},
-  {"id": "sport.fr.ligue1", "name": "Ligue 1", "category": "体育", "channels": ["CCTV-5 体育", "CCTV-5+ 体育赛事", "beIN Sports 1 France", "beIN Sports 2 France", "beIN Sports 3 France", "beIN Sports en Español", "beIN Sports USA", "CCTV-16 奥林匹克", "咪咕综合体育", "风云足球", "咪咕足球", "魅力足球"], "event": true, "prefix": ["Ligue 1", "法甲", "法国足球甲级联赛"]},
-  {"id": "sport.global.afc.asiancup", "name": "AFC Asian Cup", "category": "体育", "channels": ["Astro SuperSport", "CCTV-5 体育", "CCTV-5+ 体育赛事", "CBS", "CBS Sports Network"], "event": true, "prefix": ["Asian Cup", "亚洲杯"]},
-  {"id": "sport.global.copaamerica", "name": "Copa América", "category": "体育", "channels": ["RDS", "RDS2", "TSN1", "TSN2", "Fox", "Fox Sports 1", "Fox Sports 2", "Fox Deportes"], "event": true, "prefix": ["Copa América", "Copa America", "美洲杯"]},
-  {"id": "sport.global.dakar", "name": "Dakar Rally", "category": "体育", "channels": ["Eurosport 1 France", "Eurosport 2 France", "L'Équipe", "Teledeporte"], "event": true, "prefix": ["Dakar Rally", "Rally Dakar", "达喀尔拉力赛"]},
-  {"id": "sport.global.fiawec", "name": "FIA World Endurance Championship", "category": "体育", "channels": ["J SPORTS 1", "J SPORTS 2", "J SPORTS 3", "Eurosport 1 France", "Eurosport 2 France"], "event": true, "prefix": ["FIA WEC", "World Endurance Championship"]},
-  {"id": "sport.global.rugby.worldcup", "name": "Rugby World Cup", "category": "体育", "channels": ["Sky Sport 1 New Zealand", "Sky Sport 2 New Zealand", "TF1", "Nine", "CBS", "CBS Sports Network", "ITV1"], "event": true, "prefix": ["Rugby World Cup", "橄榄球世界杯"]},
-  {"id": "sport.global.icc.cricket.worldcup", "name": "ICC Cricket World Cup", "category": "体育", "channels": ["Sky Sport 1 New Zealand", "Fox Sports 501", "Nine", "Willow", "Sky Sports Cricket", "Sky Sports Main Event"], "event": true, "prefix": ["Cricket World Cup"]},
-  {"id": "sport.global.icc.cricket.t20worldcup", "name": "ICC Men's T20 World Cup", "category": "体育", "channels": ["Sky Sport 1 New Zealand", "Willow", "Sky Sports Cricket", "Sky Sports Main Event"], "event": true, "prefix": ["T20 World Cup"]},
-  {"id": "sport.global.badminton.worldchampionships", "name": "BWF World Championships", "category": "体育", "channels": ["Astro SuperSport", "CCTV-16 奥林匹克", "CCTV-5 体育", "CCTV-5+ 体育赛事", "J SPORTS 1", "J SPORTS 2", "L'Équipe"], "event": true, "prefix": ["BWF World Championships", "Badminton World Championships", "羽毛球世锦赛"]},
-  {"id": "sport.global.badminton.thomasuber", "name": "Thomas & Uber Cup", "category": "体育", "channels": ["Astro SuperSport", "CCTV-5 体育", "CCTV-5+ 体育赛事", "L'Équipe"], "event": true, "prefix": ["Thomas Cup", "Uber Cup", "汤姆斯杯", "尤伯杯"]},
-  {"id": "sport.global.badminton.sudirman", "name": "Sudirman Cup", "category": "体育", "channels": ["Astro SuperSport", "CCTV-5 体育", "CCTV-5+ 体育赛事", "L'Équipe"], "event": true, "prefix": ["Sudirman Cup", "苏迪曼杯"]},
-  {"id": "sport.global.athletics.world", "name": "World Athletics Championships", "category": "体育", "channels": ["CCTV-16 奥林匹克", "CCTV-5 体育", "CCTV-5+ 体育赛事", "Das Erste", "ZDF", "France 2", "France 3", "NBC", "USA Network", "BBC One", "BBC Two"], "event": true, "prefix": ["World Athletics Championships", "World Championships Athletics", "田径世锦赛"]},
-  {"id": "sport.global.gymnastics.world", "name": "World Artistic Gymnastics Championships", "category": "体育", "channels": ["CCTV-16 奥林匹克", "CCTV-5 体育", "CCTV-5+ 体育赛事", "Das Erste", "ZDF", "France 2", "NBC", "BBC Two"], "event": true, "prefix": ["World Gymnastics Championships", "Artistic Gymnastics World Championships", "体操世锦赛"]},
-  {"id": "sport.global.olympics.summer", "name": "Summer Olympic Games", "category": "体育", "channels": ["CCTV-1 综合", "CCTV-16 奥林匹克", "CCTV-5 体育", "CCTV-5+ 体育赛事", "Das Erste", "ZDF", "France 2", "France 3", "NBC", "USA Network", "BBC One", "BBC Two", "ITV1"], "event": true, "prefix": ["Olympic Games", "Summer Olympics", "奥运会"]},
-  {"id": "sport.global.olympics.winter", "name": "Winter Olympic Games", "category": "体育", "channels": ["CCTV-1 综合", "CCTV-16 奥林匹克", "CCTV-5 体育", "CCTV-5+ 体育赛事", "Das Erste", "ZDF", "France 2", "France 3", "NBC", "USA Network", "BBC One", "BBC Two"], "event": true, "prefix": ["Winter Olympics", "Winter Olympic Games", "冬奥会"]},
-  {"id": "us.sports.nfl.live", "name": "NFL Live", "category": "体育", "channels": ["ESPN"], "exact": ["NFL Live"], "prefix": ["NFL Live"]},
-  {"id": "us.sports.nba.today", "name": "NBA Today", "category": "体育", "channels": ["ESPN"], "exact": ["NBA Today"], "prefix": ["NBA Today"]},
-  {"id": "us.sports.insidethenba", "name": "Inside the NBA", "category": "体育", "channels": ["ABC", "ESPN"], "exact": ["Inside the NBA"], "prefix": ["Inside the NBA"]},
-  {"id": "us.sports.mlbtoday", "name": "MLB Tonight", "category": "体育", "channels": ["MLB Network"], "exact": ["MLB Tonight"], "prefix": ["MLB Tonight"]},
-  {"id": "gb.sports.f1show", "name": "The F1 Show", "category": "体育", "channels": ["Sky Sports F1"], "exact": ["The F1 Show"], "prefix": ["The F1 Show"]},
-  {"id": "gb.sports.tedsnotebook", "name": "Ted's Notebook", "category": "体育", "channels": ["Sky Sports F1"], "exact": ["Ted's Notebook"], "prefix": ["Ted's Notebook"]},
-  {"id": "fr.sports.stade2", "name": "Stade 2", "category": "体育", "channels": ["France 2", "France 3"], "exact": ["Stade 2"], "prefix": ["Stade 2"]},
-  {"id": "jp.sports.sundaysports", "name": "Sunday Sports", "category": "体育", "channels": ["NHK综合"], "exact": ["サンデースポーツ"], "prefix": ["サンデースポーツ"]},
-  {"id": "jp.sports.going", "name": "Going! Sports & News", "category": "体育", "channels": ["日本电视台"], "exact": ["Going! Sports & News", "Going!"], "prefix": ["Going! Sports & News", "Going!"]},
-  {"id": "jp.sports.spark", "name": "S-PARK", "category": "体育", "channels": ["富士电视台"], "exact": ["S-PARK"], "prefix": ["S-PARK"]},
-  {"id": "cn.sports.basketballpark", "name": "篮球公园", "category": "体育", "channels": ["CCTV-5 体育"], "exact": ["篮球公园"], "prefix": ["篮球公园"]},
-  {"id": "cn.sports.racingtimes", "name": "赛车时代", "category": "体育", "channels": ["CCTV-5 体育"], "exact": ["赛车时代"], "prefix": ["赛车时代"]},
-  {"id": "jiaodian-fangtan", "name": "焦点访谈", "category": "时事", "channels": ["CCTV-1 综合", "CCTV-13 新闻"], "exact": ["焦点访谈"], "prefix": ["焦点访谈"]},
-  {"id": "xinwen-1plus1", "name": "新闻1+1", "category": "时事", "channels": ["CCTV-13 新闻"], "exact": ["新闻1+1", "新闻1＋1"], "prefix": ["新闻1+1"]},
-  {"id": "cn.current.mianduimian", "name": "面对面", "category": "时事", "channels": ["CCTV-13 新闻"], "exact": ["面对面"], "prefix": ["面对面"]},
-  {"id": "cn.current.shijiezhoukan", "name": "世界周刊", "category": "时事", "channels": ["CCTV-13 新闻"], "exact": ["世界周刊"], "prefix": ["世界周刊"]},
-  {"id": "cn.economy.cctvfinancecommentary", "name": "央视财经评论", "category": "财经", "channels": ["CCTV-2 财经"], "exact": ["央视财经评论"], "prefix": ["央视财经评论"]},
-  {"id": "cn.economy.dialogue", "name": "对话", "category": "财经", "channels": ["CCTV-2 财经"], "exact": ["对话"], "prefix": ["对话"]}
+  {
+    "id": "cn.documentary.storychina",
+    "name": "故事中国",
+    "category": "纪录片",
+    "channels": [
+      "CCTV-9 纪录"
+    ],
+    "exact": [
+      "故事中国"
+    ],
+    "prefix": [
+      "故事中国"
+    ],
+    "language": "zh"
+  },
+  {
+    "id": "tianxia-zuqiu",
+    "name": "天下足球",
+    "category": "体育",
+    "channels": [
+      "CCTV-5 体育"
+    ],
+    "exact": [
+      "天下足球"
+    ],
+    "prefix": [
+      "天下足球"
+    ],
+    "language": "zh"
+  },
+  {
+    "id": "hk.current.sundayreport",
+    "name": "星期日檔案",
+    "category": "时事",
+    "channels": [
+      "翡翠台"
+    ],
+    "exact": [
+      "星期日檔案",
+      "星期日档案"
+    ],
+    "prefix": [
+      "星期日檔案"
+    ],
+    "language": "yue"
+  },
+  {
+    "id": "hk.current.connection",
+    "name": "鏗鏘集",
+    "category": "时事",
+    "channels": [
+      "港台电视31"
+    ],
+    "exact": [
+      "鏗鏘集",
+      "铿锵集"
+    ],
+    "prefix": [
+      "鏗鏘集"
+    ],
+    "language": "yue"
+  },
+  {
+    "id": "hk.current.legcoreview",
+    "name": "議事論事",
+    "category": "时事",
+    "channels": [
+      "港台电视31"
+    ],
+    "exact": [
+      "議事論事",
+      "议事论事"
+    ],
+    "prefix": [
+      "議事論事"
+    ],
+    "language": "yue"
+  },
+  {
+    "id": "tw.documentary.ourisland",
+    "name": "我們的島",
+    "category": "纪录片",
+    "channels": [
+      "公视"
+    ],
+    "exact": [
+      "我們的島",
+      "我们的岛"
+    ],
+    "prefix": [
+      "我們的島"
+    ],
+    "language": "zh"
+  },
+  {
+    "id": "tw.current.independent",
+    "name": "獨立特派員",
+    "category": "时事",
+    "channels": [
+      "公视"
+    ],
+    "exact": [
+      "獨立特派員",
+      "独立特派员"
+    ],
+    "prefix": [
+      "獨立特派員"
+    ],
+    "language": "zh"
+  },
+  {
+    "id": "tw.current.themenight",
+    "name": "主題之夜 SHOW",
+    "category": "时事",
+    "channels": [
+      "公视"
+    ],
+    "exact": [
+      "主題之夜 SHOW",
+      "主题之夜 SHOW"
+    ],
+    "prefix": [
+      "主題之夜"
+    ],
+    "language": "zh"
+  },
+  {
+    "id": "jp.drama.asadora",
+    "name": "連続テレビ小説",
+    "category": "剧集",
+    "channels": [
+      "NHK综合"
+    ],
+    "exact": [
+      "連続テレビ小説"
+    ],
+    "prefix": [
+      "連続テレビ小説",
+      "朝ドラ"
+    ],
+    "language": "ja"
+  },
+  {
+    "id": "jp.drama.taiga",
+    "name": "大河ドラマ",
+    "category": "剧集",
+    "channels": [
+      "NHK综合"
+    ],
+    "exact": [
+      "大河ドラマ"
+    ],
+    "prefix": [
+      "大河ドラマ"
+    ],
+    "language": "ja"
+  },
+  {
+    "id": "jp.culture.nichibi",
+    "name": "日曜美術館",
+    "category": "文化",
+    "channels": [
+      "NHK教育"
+    ],
+    "exact": [
+      "日曜美術館"
+    ],
+    "prefix": [
+      "日曜美術館"
+    ],
+    "language": "ja"
+  },
+  {
+    "id": "jp.current.nhkspecial",
+    "name": "NHKスペシャル",
+    "category": "纪录片",
+    "channels": [
+      "NHK综合"
+    ],
+    "exact": [
+      "NHKスペシャル"
+    ],
+    "prefix": [
+      "NHKスペシャル"
+    ],
+    "language": "ja"
+  },
+  {
+    "id": "jp.current.closup",
+    "name": "クローズアップ現代",
+    "category": "时事",
+    "channels": [
+      "NHK综合"
+    ],
+    "exact": [
+      "クローズアップ現代"
+    ],
+    "prefix": [
+      "クローズアップ現代"
+    ],
+    "language": "ja"
+  },
+  {
+    "id": "jp.documentary.etvspecial",
+    "name": "ETV特集",
+    "category": "纪录片",
+    "channels": [
+      "NHK教育"
+    ],
+    "exact": [
+      "ETV特集"
+    ],
+    "prefix": [
+      "ETV特集"
+    ],
+    "language": "ja"
+  },
+  {
+    "id": "kr.variety.2d1n",
+    "name": "1박 2일",
+    "category": "综艺",
+    "channels": [
+      "KBS 2TV",
+      "KBS World"
+    ],
+    "exact": [
+      "1박 2일",
+      "2 Days and 1 Night"
+    ],
+    "prefix": [
+      "1박 2일"
+    ],
+    "language": "ko"
+  },
+  {
+    "id": "kr.music.musicbank",
+    "name": "뮤직뱅크",
+    "category": "音乐",
+    "channels": [
+      "KBS 2TV",
+      "KBS World"
+    ],
+    "exact": [
+      "뮤직뱅크",
+      "Music Bank"
+    ],
+    "prefix": [
+      "뮤직뱅크"
+    ],
+    "language": "ko"
+  },
+  {
+    "id": "kr.variety.immortalsongs",
+    "name": "불후의 명곡",
+    "category": "综艺",
+    "channels": [
+      "KBS 2TV",
+      "KBS World"
+    ],
+    "exact": [
+      "불후의 명곡",
+      "Immortal Songs"
+    ],
+    "prefix": [
+      "불후의 명곡"
+    ],
+    "language": "ko"
+  },
+  {
+    "id": "kr.current.unanswered",
+    "name": "그것이 알고 싶다",
+    "category": "时事",
+    "channels": [
+      "SBS TV"
+    ],
+    "exact": [
+      "그것이 알고 싶다",
+      "Unanswered Questions"
+    ],
+    "prefix": [
+      "그것이 알고 싶다"
+    ],
+    "language": "ko"
+  },
+  {
+    "id": "us.news.60minutes",
+    "name": "60 Minutes",
+    "category": "时事",
+    "channels": [
+      "CBS"
+    ],
+    "exact": [
+      "60 Minutes"
+    ],
+    "prefix": [
+      "60 Minutes"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "us.news.facethenation",
+    "name": "Face the Nation",
+    "category": "时事",
+    "channels": [
+      "CBS"
+    ],
+    "exact": [
+      "Face the Nation"
+    ],
+    "prefix": [
+      "Face the Nation"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "us.documentary.frontline",
+    "name": "FRONTLINE",
+    "category": "时事",
+    "channels": [
+      "PBS"
+    ],
+    "exact": [
+      "FRONTLINE"
+    ],
+    "prefix": [
+      "FRONTLINE"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "us.documentary.nova",
+    "name": "NOVA",
+    "category": "纪录片",
+    "channels": [
+      "PBS"
+    ],
+    "exact": [
+      "NOVA"
+    ],
+    "prefix": [
+      "NOVA"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "us.current.washingtonweek",
+    "name": "Washington Week with The Atlantic",
+    "category": "时事",
+    "channels": [
+      "PBS"
+    ],
+    "exact": [
+      "Washington Week with The Atlantic"
+    ],
+    "prefix": [
+      "Washington Week"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "us.documentary.nature",
+    "name": "Nature",
+    "category": "纪录片",
+    "channels": [
+      "PBS"
+    ],
+    "exact": [
+      "Nature"
+    ],
+    "prefix": [
+      "Nature"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "us.documentary.americanexperience",
+    "name": "American Experience",
+    "category": "纪录片",
+    "channels": [
+      "PBS"
+    ],
+    "exact": [
+      "American Experience"
+    ],
+    "prefix": [
+      "American Experience"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "gb.sports.matchoftheday",
+    "name": "Match of the Day",
+    "category": "体育",
+    "channels": [
+      "BBC One"
+    ],
+    "exact": [
+      "Match of the Day"
+    ],
+    "prefix": [
+      "Match of the Day"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "gb.current.panorama",
+    "name": "Panorama",
+    "category": "时事",
+    "channels": [
+      "BBC One"
+    ],
+    "exact": [
+      "Panorama"
+    ],
+    "prefix": [
+      "Panorama"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "gb.current.questiontime",
+    "name": "Question Time",
+    "category": "时事",
+    "channels": [
+      "BBC One"
+    ],
+    "exact": [
+      "Question Time"
+    ],
+    "prefix": [
+      "Question Time"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "gb.current.newsnight",
+    "name": "Newsnight",
+    "category": "时事",
+    "channels": [
+      "BBC Two"
+    ],
+    "exact": [
+      "Newsnight"
+    ],
+    "prefix": [
+      "Newsnight"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "gb.current.dispatches",
+    "name": "Dispatches",
+    "category": "时事",
+    "channels": [
+      "Channel 4"
+    ],
+    "exact": [
+      "Dispatches"
+    ],
+    "prefix": [
+      "Dispatches"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "gb.current.unreportedworld",
+    "name": "Unreported World",
+    "category": "时事",
+    "channels": [
+      "Channel 4"
+    ],
+    "exact": [
+      "Unreported World"
+    ],
+    "prefix": [
+      "Unreported World"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "gb.lifestyle.countryfile",
+    "name": "Countryfile",
+    "category": "生活",
+    "channels": [
+      "BBC One"
+    ],
+    "exact": [
+      "Countryfile"
+    ],
+    "prefix": [
+      "Countryfile"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "de.sports.sportschau",
+    "name": "Sportschau",
+    "category": "体育",
+    "channels": [
+      "Das Erste"
+    ],
+    "exact": [
+      "Sportschau"
+    ],
+    "prefix": [
+      "Sportschau"
+    ],
+    "language": "de"
+  },
+  {
+    "id": "de.current.aktenzeichenxy",
+    "name": "Aktenzeichen XY... ungelöst",
+    "category": "时事",
+    "channels": [
+      "ZDF"
+    ],
+    "exact": [
+      "Aktenzeichen XY... ungelöst"
+    ],
+    "prefix": [
+      "Aktenzeichen XY"
+    ],
+    "language": "de"
+  },
+  {
+    "id": "de.current.monitor",
+    "name": "Monitor",
+    "category": "时事",
+    "channels": [
+      "Das Erste"
+    ],
+    "exact": [
+      "Monitor"
+    ],
+    "prefix": [
+      "Monitor"
+    ],
+    "language": "de"
+  },
+  {
+    "id": "de.current.frontal",
+    "name": "frontal",
+    "category": "时事",
+    "channels": [
+      "ZDF"
+    ],
+    "exact": [
+      "frontal"
+    ],
+    "prefix": [
+      "frontal"
+    ],
+    "language": "de"
+  },
+  {
+    "id": "fr.current.envoyespecial",
+    "name": "Envoyé spécial",
+    "category": "时事",
+    "channels": [
+      "France 2"
+    ],
+    "exact": [
+      "Envoyé spécial"
+    ],
+    "prefix": [
+      "Envoyé spécial"
+    ],
+    "language": "fr"
+  },
+  {
+    "id": "fr.current.cashinvestigation",
+    "name": "Cash Investigation",
+    "category": "时事",
+    "channels": [
+      "France 2"
+    ],
+    "exact": [
+      "Cash Investigation"
+    ],
+    "prefix": [
+      "Cash Investigation"
+    ],
+    "language": "fr"
+  },
+  {
+    "id": "fr.current.complement",
+    "name": "Complément d'enquête",
+    "category": "时事",
+    "channels": [
+      "France 2"
+    ],
+    "exact": [
+      "Complément d'enquête"
+    ],
+    "prefix": [
+      "Complément d'enquête"
+    ],
+    "language": "fr"
+  },
+  {
+    "id": "fr.culture.grandelibrairie",
+    "name": "La Grande Librairie",
+    "category": "文化",
+    "channels": [
+      "France 5"
+    ],
+    "exact": [
+      "La Grande Librairie"
+    ],
+    "prefix": [
+      "La Grande Librairie"
+    ],
+    "language": "fr"
+  },
+  {
+    "id": "ca.current.marketplace",
+    "name": "Marketplace",
+    "category": "时事",
+    "channels": [
+      "CBC Toronto",
+      "CBC Vancouver"
+    ],
+    "exact": [
+      "Marketplace"
+    ],
+    "prefix": [
+      "Marketplace"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "ca.current.thefifthestate",
+    "name": "The Fifth Estate",
+    "category": "时事",
+    "channels": [
+      "CBC Toronto",
+      "CBC Vancouver"
+    ],
+    "exact": [
+      "The Fifth Estate"
+    ],
+    "prefix": [
+      "The Fifth Estate"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "ca.documentary.natureofthings",
+    "name": "The Nature of Things",
+    "category": "纪录片",
+    "channels": [
+      "CBC Toronto",
+      "CBC Vancouver"
+    ],
+    "exact": [
+      "The Nature of Things"
+    ],
+    "prefix": [
+      "The Nature of Things"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "au.current.fourcorners",
+    "name": "Four Corners",
+    "category": "时事",
+    "channels": [
+      "ABC TV"
+    ],
+    "exact": [
+      "Four Corners"
+    ],
+    "prefix": [
+      "Four Corners"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "au.current.australianstory",
+    "name": "Australian Story",
+    "category": "纪录片",
+    "channels": [
+      "ABC TV"
+    ],
+    "exact": [
+      "Australian Story"
+    ],
+    "prefix": [
+      "Australian Story"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "au.news.730",
+    "name": "7.30",
+    "category": "时事",
+    "channels": [
+      "ABC News Australia",
+      "ABC TV"
+    ],
+    "exact": [
+      "7.30"
+    ],
+    "prefix": [
+      "7.30"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "au.current.qanda",
+    "name": "Q+A",
+    "category": "时事",
+    "channels": [
+      "ABC TV"
+    ],
+    "exact": [
+      "Q+A",
+      "Q&A"
+    ],
+    "prefix": [
+      "Q+A"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "au.current.foreigncorrespondent",
+    "name": "Foreign Correspondent",
+    "category": "时事",
+    "channels": [
+      "ABC News Australia",
+      "ABC TV"
+    ],
+    "exact": [
+      "Foreign Correspondent"
+    ],
+    "prefix": [
+      "Foreign Correspondent"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "es.variety.masterchef",
+    "name": "MasterChef",
+    "category": "综艺",
+    "channels": [
+      "La 1"
+    ],
+    "exact": [
+      "MasterChef"
+    ],
+    "prefix": [
+      "MasterChef"
+    ],
+    "language": "es"
+  },
+  {
+    "id": "es.variety.larevuelta",
+    "name": "La Revuelta",
+    "category": "综艺",
+    "channels": [
+      "La 1"
+    ],
+    "exact": [
+      "La Revuelta"
+    ],
+    "prefix": [
+      "La Revuelta"
+    ],
+    "language": "es"
+  },
+  {
+    "id": "it.current.portaaporta",
+    "name": "Porta a Porta",
+    "category": "时事",
+    "channels": [
+      "Rai 1"
+    ],
+    "exact": [
+      "Porta a Porta"
+    ],
+    "prefix": [
+      "Porta a Porta"
+    ],
+    "language": "it"
+  },
+  {
+    "id": "it.sports.domenicasportiva",
+    "name": "La Domenica Sportiva",
+    "category": "体育",
+    "channels": [
+      "Rai 2",
+      "Rai Sport"
+    ],
+    "exact": [
+      "La Domenica Sportiva"
+    ],
+    "prefix": [
+      "La Domenica Sportiva"
+    ],
+    "language": "it"
+  },
+  {
+    "id": "nl.sports.studiosport",
+    "name": "NOS Studio Sport",
+    "category": "体育",
+    "channels": [
+      "NPO 1"
+    ],
+    "exact": [
+      "NOS Studio Sport"
+    ],
+    "prefix": [
+      "NOS Studio Sport"
+    ],
+    "language": "nl"
+  },
+  {
+    "id": "nl.variety.wieisdemol",
+    "name": "Wie is de Mol?",
+    "category": "综艺",
+    "channels": [
+      "NPO 1"
+    ],
+    "exact": [
+      "Wie is de Mol?"
+    ],
+    "prefix": [
+      "Wie is de Mol"
+    ],
+    "language": "nl"
+  },
+  {
+    "id": "sg.current.talkingpoint",
+    "name": "Talking Point",
+    "category": "时事",
+    "channels": [
+      "CNA"
+    ],
+    "exact": [
+      "Talking Point"
+    ],
+    "prefix": [
+      "Talking Point"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "sg.current.onthereddot",
+    "name": "On The Red Dot",
+    "category": "时事",
+    "channels": [
+      "CNA"
+    ],
+    "exact": [
+      "On The Red Dot"
+    ],
+    "prefix": [
+      "On The Red Dot"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "sg.current.insight",
+    "name": "Insight",
+    "category": "时事",
+    "channels": [
+      "CNA"
+    ],
+    "exact": [
+      "Insight"
+    ],
+    "prefix": [
+      "Insight"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "us.economy.cnbc.madmoney",
+    "name": "Mad Money",
+    "category": "财经",
+    "channels": [
+      "CNBC"
+    ],
+    "exact": [
+      "Mad Money"
+    ],
+    "prefix": [
+      "Mad Money"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "us.economy.bloomberg.surveillance",
+    "name": "Bloomberg Surveillance",
+    "category": "财经",
+    "channels": [
+      "Bloomberg TV"
+    ],
+    "exact": [
+      "Bloomberg Surveillance"
+    ],
+    "prefix": [
+      "Bloomberg Surveillance"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "cn.science.discovery",
+    "name": "探索·发现",
+    "category": "科教",
+    "channels": [
+      "CCTV-10 科教"
+    ],
+    "exact": [
+      "探索·发现",
+      "探索发现"
+    ],
+    "prefix": [
+      "探索·发现"
+    ],
+    "language": "zh"
+  },
+  {
+    "id": "gb.science.skyatnight",
+    "name": "The Sky at Night",
+    "category": "科教",
+    "channels": [
+      "BBC Four"
+    ],
+    "exact": [
+      "The Sky at Night"
+    ],
+    "prefix": [
+      "The Sky at Night"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "gb.science.horizon",
+    "name": "Horizon",
+    "category": "科教",
+    "channels": [
+      "BBC Four",
+      "BBC Two"
+    ],
+    "exact": [
+      "Horizon"
+    ],
+    "prefix": [
+      "Horizon"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "de.science.leschskosmos",
+    "name": "Leschs Kosmos",
+    "category": "科教",
+    "channels": [
+      "ZDF"
+    ],
+    "exact": [
+      "Leschs Kosmos"
+    ],
+    "prefix": [
+      "Leschs Kosmos"
+    ],
+    "language": "de"
+  },
+  {
+    "id": "cn.documentary.chinaimagery",
+    "name": "中国影像方志",
+    "category": "纪录片",
+    "channels": [
+      "CCTV-10 科教"
+    ],
+    "exact": [
+      "中国影像方志"
+    ],
+    "prefix": [
+      "中国影像方志"
+    ],
+    "language": "zh"
+  },
+  {
+    "id": "gb.documentary.storyville",
+    "name": "Storyville",
+    "category": "纪录片",
+    "channels": [
+      "BBC Four"
+    ],
+    "exact": [
+      "Storyville"
+    ],
+    "prefix": [
+      "Storyville"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "us.documentary.pov",
+    "name": "POV",
+    "category": "纪录片",
+    "channels": [
+      "PBS"
+    ],
+    "exact": [
+      "POV"
+    ],
+    "prefix": [
+      "POV"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "us.documentary.independentlens",
+    "name": "Independent Lens",
+    "category": "纪录片",
+    "channels": [
+      "PBS"
+    ],
+    "exact": [
+      "Independent Lens"
+    ],
+    "prefix": [
+      "Independent Lens"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "us.documentary.americanmasters",
+    "name": "American Masters",
+    "category": "纪录片",
+    "channels": [
+      "PBS"
+    ],
+    "exact": [
+      "American Masters"
+    ],
+    "prefix": [
+      "American Masters"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "jp.animation.sazaesan",
+    "name": "サザエさん",
+    "category": "动画",
+    "channels": [
+      "富士电视台"
+    ],
+    "exact": [
+      "サザエさん"
+    ],
+    "prefix": [
+      "サザエさん"
+    ],
+    "language": "ja"
+  },
+  {
+    "id": "jp.animation.chibimaruko",
+    "name": "ちびまる子ちゃん",
+    "category": "动画",
+    "channels": [
+      "富士电视台"
+    ],
+    "exact": [
+      "ちびまる子ちゃん"
+    ],
+    "prefix": [
+      "ちびまる子ちゃん"
+    ],
+    "language": "ja"
+  },
+  {
+    "id": "jp.animation.conan",
+    "name": "名探偵コナン",
+    "category": "动画",
+    "channels": [
+      "读卖电视台",
+      "日本电视台"
+    ],
+    "exact": [
+      "名探偵コナン"
+    ],
+    "prefix": [
+      "名探偵コナン"
+    ],
+    "language": "ja"
+  },
+  {
+    "id": "jp.animation.doraemon",
+    "name": "ドラえもん",
+    "category": "动画",
+    "channels": [
+      "朝日电视台"
+    ],
+    "exact": [
+      "ドラえもん"
+    ],
+    "prefix": [
+      "ドラえもん"
+    ],
+    "language": "ja"
+  },
+  {
+    "id": "jp.animation.crayonshinchan",
+    "name": "クレヨンしんちゃん",
+    "category": "动画",
+    "channels": [
+      "朝日电视台"
+    ],
+    "exact": [
+      "クレヨンしんちゃん"
+    ],
+    "prefix": [
+      "クレヨンしんちゃん"
+    ],
+    "language": "ja"
+  },
+  {
+    "id": "jp.animation.pokemon",
+    "name": "ポケットモンスター",
+    "category": "动画",
+    "channels": [
+      "东京电视台"
+    ],
+    "exact": [
+      "ポケットモンスター"
+    ],
+    "prefix": [
+      "ポケットモンスター"
+    ],
+    "language": "ja"
+  },
+  {
+    "id": "us.animation.simpsons",
+    "name": "The Simpsons",
+    "category": "动画",
+    "channels": [
+      "Fox"
+    ],
+    "exact": [
+      "The Simpsons"
+    ],
+    "prefix": [
+      "The Simpsons"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "jp.science.sciencezero",
+    "name": "サイエンスZERO",
+    "category": "科教",
+    "channels": [
+      "NHK教育"
+    ],
+    "exact": [
+      "サイエンスZERO"
+    ],
+    "prefix": [
+      "サイエンスZERO"
+    ],
+    "language": "ja"
+  },
+  {
+    "id": "jp.culture.binotsubo",
+    "name": "美の壺",
+    "category": "文化",
+    "channels": [
+      "NHK BS",
+      "NHK教育"
+    ],
+    "exact": [
+      "美の壺"
+    ],
+    "prefix": [
+      "美の壺"
+    ],
+    "language": "ja"
+  },
+  {
+    "id": "jp.documentary.document72hours",
+    "name": "ドキュメント72時間",
+    "category": "纪录片",
+    "channels": [
+      "NHK综合"
+    ],
+    "exact": [
+      "ドキュメント72時間"
+    ],
+    "prefix": [
+      "ドキュメント72時間"
+    ],
+    "language": "ja"
+  },
+  {
+    "id": "jp.documentary.professional",
+    "name": "プロフェッショナル 仕事の流儀",
+    "category": "纪录片",
+    "channels": [
+      "NHK综合"
+    ],
+    "exact": [
+      "プロフェッショナル 仕事の流儀"
+    ],
+    "prefix": [
+      "プロフェッショナル"
+    ],
+    "language": "ja"
+  },
+  {
+    "id": "jp.economy.gaia",
+    "name": "日経スペシャル ガイアの夜明け",
+    "category": "财经",
+    "channels": [
+      "东京电视台"
+    ],
+    "exact": [
+      "日経スペシャル ガイアの夜明け",
+      "ガイアの夜明け"
+    ],
+    "prefix": [
+      "ガイアの夜明け"
+    ],
+    "language": "ja"
+  },
+  {
+    "id": "jp.economy.cambria",
+    "name": "日経スペシャル カンブリア宮殿",
+    "category": "财经",
+    "channels": [
+      "东京电视台"
+    ],
+    "exact": [
+      "日経スペシャル カンブリア宮殿",
+      "カンブリア宮殿"
+    ],
+    "prefix": [
+      "カンブリア宮殿"
+    ],
+    "language": "ja"
+  },
+  {
+    "id": "kr.documentary.ebsdocuprime",
+    "name": "EBS 다큐프라임",
+    "category": "纪录片",
+    "channels": [
+      "EBS 1TV"
+    ],
+    "exact": [
+      "EBS 다큐프라임",
+      "다큐프라임"
+    ],
+    "prefix": [
+      "EBS 다큐프라임"
+    ],
+    "language": "ko"
+  },
+  {
+    "id": "kr.science.knowledgechannele",
+    "name": "지식채널e",
+    "category": "科教",
+    "channels": [
+      "EBS 1TV"
+    ],
+    "exact": [
+      "지식채널e",
+      "지식채널-e"
+    ],
+    "prefix": [
+      "지식채널e"
+    ],
+    "language": "ko"
+  },
+  {
+    "id": "kr.science.myeongui",
+    "name": "명의",
+    "category": "科教",
+    "channels": [
+      "EBS 1TV"
+    ],
+    "exact": [
+      "명의"
+    ],
+    "prefix": [
+      "명의"
+    ],
+    "language": "ko"
+  },
+  {
+    "id": "de.documentary.terrax",
+    "name": "Terra X",
+    "category": "纪录片",
+    "channels": [
+      "ZDF",
+      "ZDFinfo"
+    ],
+    "exact": [
+      "Terra X"
+    ],
+    "prefix": [
+      "Terra X"
+    ],
+    "language": "de"
+  },
+  {
+    "id": "de.science.nano",
+    "name": "nano",
+    "category": "科教",
+    "channels": [
+      "3sat"
+    ],
+    "exact": [
+      "nano"
+    ],
+    "prefix": [
+      "nano"
+    ],
+    "language": "de"
+  },
+  {
+    "id": "de.economy.plusminus",
+    "name": "Plusminus",
+    "category": "财经",
+    "channels": [
+      "Das Erste"
+    ],
+    "exact": [
+      "Plusminus"
+    ],
+    "prefix": [
+      "Plusminus"
+    ],
+    "language": "de"
+  },
+  {
+    "id": "de.science.quarks",
+    "name": "Quarks",
+    "category": "科教",
+    "channels": [
+      "WDR Fernsehen"
+    ],
+    "exact": [
+      "Quarks"
+    ],
+    "prefix": [
+      "Quarks"
+    ],
+    "language": "de"
+  },
+  {
+    "id": "fr.culture.dessousdescartes",
+    "name": "Le Dessous des cartes",
+    "category": "文化",
+    "channels": [
+      "Arte France"
+    ],
+    "exact": [
+      "Le Dessous des cartes"
+    ],
+    "prefix": [
+      "Le Dessous des cartes"
+    ],
+    "language": "fr"
+  },
+  {
+    "id": "fr.science.sciencegrandformat",
+    "name": "Science grand format",
+    "category": "科教",
+    "channels": [
+      "France 5"
+    ],
+    "exact": [
+      "Science grand format"
+    ],
+    "prefix": [
+      "Science grand format"
+    ],
+    "language": "fr"
+  },
+  {
+    "id": "fr.economy.capital",
+    "name": "Capital",
+    "category": "财经",
+    "channels": [
+      "M6"
+    ],
+    "exact": [
+      "Capital"
+    ],
+    "prefix": [
+      "Capital"
+    ],
+    "language": "fr"
+  },
+  {
+    "id": "fr.documentary.racinesetailes",
+    "name": "Des racines et des ailes",
+    "category": "纪录片",
+    "channels": [
+      "France 3"
+    ],
+    "exact": [
+      "Des racines et des ailes"
+    ],
+    "prefix": [
+      "Des racines et des ailes"
+    ],
+    "language": "fr"
+  },
+  {
+    "id": "es.documentary.documentostv",
+    "name": "Documentos TV",
+    "category": "纪录片",
+    "channels": [
+      "La 2"
+    ],
+    "exact": [
+      "Documentos TV"
+    ],
+    "prefix": [
+      "Documentos TV"
+    ],
+    "language": "es"
+  },
+  {
+    "id": "es.current.informesemanal",
+    "name": "Informe Semanal",
+    "category": "时事",
+    "channels": [
+      "La 1"
+    ],
+    "exact": [
+      "Informe Semanal"
+    ],
+    "prefix": [
+      "Informe Semanal"
+    ],
+    "language": "es"
+  },
+  {
+    "id": "es.science.aventuradelsaber",
+    "name": "La aventura del saber",
+    "category": "科教",
+    "channels": [
+      "La 2"
+    ],
+    "exact": [
+      "La aventura del saber"
+    ],
+    "prefix": [
+      "La aventura del saber"
+    ],
+    "language": "es"
+  },
+  {
+    "id": "it.current.report",
+    "name": "Report",
+    "category": "时事",
+    "channels": [
+      "Rai 3"
+    ],
+    "exact": [
+      "Report"
+    ],
+    "prefix": [
+      "Report"
+    ],
+    "language": "it"
+  },
+  {
+    "id": "it.current.presadiretta",
+    "name": "PresaDiretta",
+    "category": "时事",
+    "channels": [
+      "Rai 3"
+    ],
+    "exact": [
+      "PresaDiretta",
+      "Presa diretta"
+    ],
+    "prefix": [
+      "PresaDiretta"
+    ],
+    "language": "it"
+  },
+  {
+    "id": "it.documentary.geo",
+    "name": "Geo",
+    "category": "纪录片",
+    "channels": [
+      "Rai 3"
+    ],
+    "exact": [
+      "Geo"
+    ],
+    "prefix": [
+      "Geo"
+    ],
+    "language": "it"
+  },
+  {
+    "id": "it.science.noos",
+    "name": "Noos - L'avventura della conoscenza",
+    "category": "科教",
+    "channels": [
+      "Rai 1"
+    ],
+    "exact": [
+      "Noos - L'avventura della conoscenza",
+      "Noos"
+    ],
+    "prefix": [
+      "Noos"
+    ],
+    "language": "it"
+  },
+  {
+    "id": "nl.current.zembla",
+    "name": "Zembla",
+    "category": "时事",
+    "channels": [
+      "NPO 2"
+    ],
+    "exact": [
+      "Zembla"
+    ],
+    "prefix": [
+      "Zembla"
+    ],
+    "language": "nl"
+  },
+  {
+    "id": "nl.documentary.tegenlicht",
+    "name": "VPRO Tegenlicht",
+    "category": "纪录片",
+    "channels": [
+      "NPO 2"
+    ],
+    "exact": [
+      "VPRO Tegenlicht",
+      "Tegenlicht"
+    ],
+    "prefix": [
+      "VPRO Tegenlicht"
+    ],
+    "language": "nl"
+  },
+  {
+    "id": "nl.documentary.anderetijden",
+    "name": "Andere Tijden",
+    "category": "纪录片",
+    "channels": [
+      "NPO 2"
+    ],
+    "exact": [
+      "Andere Tijden"
+    ],
+    "prefix": [
+      "Andere Tijden"
+    ],
+    "language": "nl"
+  },
+  {
+    "id": "gb.music.laterjools",
+    "name": "Later... with Jools Holland",
+    "category": "音乐",
+    "channels": [
+      "BBC Two"
+    ],
+    "exact": [
+      "Later... with Jools Holland"
+    ],
+    "prefix": [
+      "Later... with Jools Holland"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "jp.music.songs",
+    "name": "SONGS",
+    "category": "音乐",
+    "channels": [
+      "NHK综合"
+    ],
+    "exact": [
+      "SONGS"
+    ],
+    "prefix": [
+      "SONGS"
+    ],
+    "language": "ja"
+  },
+  {
+    "id": "jp.music.daimeinonaiongakukai",
+    "name": "題名のない音楽会",
+    "category": "音乐",
+    "channels": [
+      "朝日电视台"
+    ],
+    "exact": [
+      "題名のない音楽会"
+    ],
+    "prefix": [
+      "題名のない音楽会"
+    ],
+    "language": "ja"
+  },
+  {
+    "id": "fr.music.taratata",
+    "name": "Taratata",
+    "category": "音乐",
+    "channels": [
+      "France 2"
+    ],
+    "exact": [
+      "Taratata"
+    ],
+    "prefix": [
+      "Taratata"
+    ],
+    "language": "fr"
+  },
+  {
+    "id": "us.music.austincitylimits",
+    "name": "Austin City Limits",
+    "category": "音乐",
+    "channels": [
+      "PBS"
+    ],
+    "exact": [
+      "Austin City Limits"
+    ],
+    "prefix": [
+      "Austin City Limits"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "gb.variety.grahamnorton",
+    "name": "The Graham Norton Show",
+    "category": "综艺",
+    "channels": [
+      "BBC One"
+    ],
+    "exact": [
+      "The Graham Norton Show"
+    ],
+    "prefix": [
+      "The Graham Norton Show"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "gb.variety.hignfy",
+    "name": "Have I Got News for You",
+    "category": "综艺",
+    "channels": [
+      "BBC One"
+    ],
+    "exact": [
+      "Have I Got News for You"
+    ],
+    "prefix": [
+      "Have I Got News for You"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "jp.variety.shoten",
+    "name": "笑点",
+    "category": "综艺",
+    "channels": [
+      "日本电视台"
+    ],
+    "exact": [
+      "笑点"
+    ],
+    "prefix": [
+      "笑点"
+    ],
+    "language": "ja"
+  },
+  {
+    "id": "jp.variety.tetsukonoheya",
+    "name": "徹子の部屋",
+    "category": "综艺",
+    "channels": [
+      "朝日电视台"
+    ],
+    "exact": [
+      "徹子の部屋"
+    ],
+    "prefix": [
+      "徹子の部屋"
+    ],
+    "language": "ja"
+  },
+  {
+    "id": "kr.variety.runningman",
+    "name": "런닝맨",
+    "category": "综艺",
+    "channels": [
+      "SBS TV"
+    ],
+    "exact": [
+      "런닝맨",
+      "Running Man"
+    ],
+    "prefix": [
+      "런닝맨"
+    ],
+    "language": "ko"
+  },
+  {
+    "id": "kr.variety.maskedsinger",
+    "name": "복면가왕",
+    "category": "综艺",
+    "channels": [
+      "MBC TV"
+    ],
+    "exact": [
+      "복면가왕"
+    ],
+    "prefix": [
+      "복면가왕"
+    ],
+    "language": "ko"
+  },
+  {
+    "id": "kr.variety.ilivealone",
+    "name": "나 혼자 산다",
+    "category": "综艺",
+    "channels": [
+      "MBC TV"
+    ],
+    "exact": [
+      "나 혼자 산다"
+    ],
+    "prefix": [
+      "나 혼자 산다"
+    ],
+    "language": "ko"
+  },
+  {
+    "id": "de.culture.aspekte",
+    "name": "aspekte",
+    "category": "文化",
+    "channels": [
+      "ZDF"
+    ],
+    "exact": [
+      "aspekte"
+    ],
+    "prefix": [
+      "aspekte"
+    ],
+    "language": "de"
+  },
+  {
+    "id": "es.culture.paginados",
+    "name": "Página Dos",
+    "category": "文化",
+    "channels": [
+      "La 2"
+    ],
+    "exact": [
+      "Página Dos"
+    ],
+    "prefix": [
+      "Página Dos"
+    ],
+    "language": "es"
+  },
+  {
+    "id": "it.culture.passatoepresente",
+    "name": "Passato e Presente",
+    "category": "文化",
+    "channels": [
+      "Rai 3"
+    ],
+    "exact": [
+      "Passato e Presente"
+    ],
+    "prefix": [
+      "Passato e Presente"
+    ],
+    "language": "it"
+  },
+  {
+    "id": "fr.culture.secretsdhistoire",
+    "name": "Secrets d'histoire",
+    "category": "文化",
+    "channels": [
+      "France 3"
+    ],
+    "exact": [
+      "Secrets d'histoire"
+    ],
+    "prefix": [
+      "Secrets d'histoire"
+    ],
+    "language": "fr"
+  },
+  {
+    "id": "gb.lifestyle.antiquesroadshow",
+    "name": "Antiques Roadshow",
+    "category": "生活",
+    "channels": [
+      "BBC One"
+    ],
+    "exact": [
+      "Antiques Roadshow"
+    ],
+    "prefix": [
+      "Antiques Roadshow"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "au.documentary.dateline",
+    "name": "Dateline",
+    "category": "纪录片",
+    "channels": [
+      "SBS"
+    ],
+    "exact": [
+      "Dateline"
+    ],
+    "prefix": [
+      "Dateline"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "qa.documentary.witness",
+    "name": "Witness",
+    "category": "纪录片",
+    "channels": [
+      "Al Jazeera English"
+    ],
+    "exact": [
+      "Witness"
+    ],
+    "prefix": [
+      "Witness"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "qa.current.peopleandpower",
+    "name": "People & Power",
+    "category": "时事",
+    "channels": [
+      "Al Jazeera English"
+    ],
+    "exact": [
+      "People & Power"
+    ],
+    "prefix": [
+      "People & Power"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "qa.documentary.101east",
+    "name": "101 East",
+    "category": "纪录片",
+    "channels": [
+      "Al Jazeera English"
+    ],
+    "exact": [
+      "101 East"
+    ],
+    "prefix": [
+      "101 East"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "qa.economy.countingthecost",
+    "name": "Counting the Cost",
+    "category": "财经",
+    "channels": [
+      "Al Jazeera English"
+    ],
+    "exact": [
+      "Counting the Cost"
+    ],
+    "prefix": [
+      "Counting the Cost"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "qa.current.insidestory",
+    "name": "Inside Story",
+    "category": "时事",
+    "channels": [
+      "Al Jazeera English"
+    ],
+    "exact": [
+      "Inside Story"
+    ],
+    "prefix": [
+      "Inside Story"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "tr.current.newsmakers",
+    "name": "The Newsmakers",
+    "category": "时事",
+    "channels": [
+      "TRT World"
+    ],
+    "exact": [
+      "The Newsmakers"
+    ],
+    "prefix": [
+      "The Newsmakers"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "in.current.gravitas",
+    "name": "Gravitas",
+    "category": "时事",
+    "channels": [
+      "WION"
+    ],
+    "exact": [
+      "Gravitas"
+    ],
+    "prefix": [
+      "Gravitas"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "global.economy.euronews.businessplanet",
+    "name": "Business Planet",
+    "category": "财经",
+    "channels": [
+      "Euronews"
+    ],
+    "exact": [
+      "Business Planet"
+    ],
+    "prefix": [
+      "Business Planet"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "us.current.aquiyahora",
+    "name": "Aquí y Ahora",
+    "category": "时事",
+    "channels": [
+      "KMEX Univision Los Ángeles",
+      "WXTV Univision Nueva York"
+    ],
+    "exact": [
+      "Aquí y Ahora",
+      "Aqui y Ahora"
+    ],
+    "prefix": [
+      "Aquí y Ahora"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "za.current.carteblanche",
+    "name": "Carte Blanche",
+    "category": "时事",
+    "channels": [
+      "M-Net"
+    ],
+    "exact": [
+      "Carte Blanche"
+    ],
+    "prefix": [
+      "Carte Blanche"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "br.current.fantastico",
+    "name": "Fantástico",
+    "category": "时事",
+    "channels": [
+      "TV Globo"
+    ],
+    "exact": [
+      "Fantástico"
+    ],
+    "prefix": [
+      "Fantástico"
+    ],
+    "language": "pt"
+  },
+  {
+    "id": "br.documentary.globoreporter",
+    "name": "Globo Repórter",
+    "category": "纪录片",
+    "channels": [
+      "TV Globo"
+    ],
+    "exact": [
+      "Globo Repórter"
+    ],
+    "prefix": [
+      "Globo Repórter"
+    ],
+    "language": "pt"
+  },
+  {
+    "id": "br.current.rodaviva",
+    "name": "Roda Viva",
+    "category": "时事",
+    "channels": [
+      "TV Cultura"
+    ],
+    "exact": [
+      "Roda Viva"
+    ],
+    "prefix": [
+      "Roda Viva"
+    ],
+    "language": "pt"
+  },
+  {
+    "id": "qa.current.alarabiya.oppositedirection",
+    "name": "الاتجاه المعاكس",
+    "category": "时事",
+    "channels": [
+      "Al Jazeera Arabic"
+    ],
+    "exact": [
+      "الاتجاه المعاكس"
+    ],
+    "prefix": [
+      "الاتجاه المعاكس"
+    ],
+    "language": "ar"
+  },
+  {
+    "id": "cn.sports.footballnight",
+    "name": "足球之夜",
+    "category": "体育",
+    "channels": [
+      "CCTV-5 体育"
+    ],
+    "exact": [
+      "足球之夜"
+    ],
+    "prefix": [
+      "足球之夜"
+    ],
+    "language": "zh"
+  },
+  {
+    "id": "us.sports.football.premierleaguelive",
+    "name": "Premier League Live",
+    "category": "体育",
+    "channels": [
+      "NBC",
+      "USA Network"
+    ],
+    "exact": [
+      "Premier League Live"
+    ],
+    "prefix": [
+      "Premier League Live"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "sport.global.premierleague",
+    "name": "Premier League",
+    "category": "体育",
+    "channels": [
+      "CCTV-5 体育",
+      "CCTV-5+ 体育赛事",
+      "Sky Sport Premier League Deutschland",
+      "Sky Sport Calcio",
+      "Canal+ Foot",
+      "NBC",
+      "USA Network",
+      "Sky Sports Football",
+      "Sky Sports Main Event",
+      "Sky Sports Premier League",
+      "CCTV-16 奥林匹克",
+      "咪咕综合体育",
+      "风云足球",
+      "咪咕足球",
+      "魅力足球"
+    ],
+    "event": true,
+    "prefix": [
+      "Premier League",
+      "英超",
+      "英格兰足球超级联赛"
+    ]
+  },
+  {
+    "id": "sport.cn.chinesesuperleague",
+    "name": "Chinese Super League",
+    "category": "体育",
+    "channels": [
+      "五星体育",
+      "CCTV-16 奥林匹克",
+      "CCTV-5 体育",
+      "CCTV-5+ 体育赛事",
+      "广东体育",
+      "咪咕综合体育",
+      "风云足球",
+      "咪咕足球",
+      "魅力足球"
+    ],
+    "event": true,
+    "prefix": [
+      "Chinese Super League",
+      "中超",
+      "中国足球超级联赛"
+    ]
+  },
+  {
+    "id": "sport.global.uefa.championsleague",
+    "name": "UEFA Champions League",
+    "category": "体育",
+    "channels": [
+      "CCTV-5 体育",
+      "CCTV-5+ 体育赛事",
+      "ZDF",
+      "Sky Sport Calcio",
+      "Canal+ Foot",
+      "CBS",
+      "CBS Sports Network",
+      "TNT Sports Ultimate",
+      "Liga de Campeones por M+",
+      "CCTV-16 奥林匹克",
+      "咪咕综合体育",
+      "风云足球",
+      "咪咕足球",
+      "魅力足球"
+    ],
+    "event": true,
+    "prefix": [
+      "Champions League",
+      "欧冠",
+      "欧洲冠军联赛",
+      "欧洲足球冠军联赛",
+      "UEFA Champions League"
+    ]
+  },
+  {
+    "id": "sport.es.laliga",
+    "name": "LaLiga",
+    "category": "体育",
+    "channels": [
+      "CCTV-5 体育",
+      "CCTV-5+ 体育赛事",
+      "ESPN",
+      "ESPN2",
+      "LaLiga por M+",
+      "CCTV-16 奥林匹克",
+      "咪咕综合体育",
+      "风云足球",
+      "咪咕足球",
+      "魅力足球"
+    ],
+    "event": true,
+    "prefix": [
+      "LaLiga",
+      "La Liga",
+      "西甲",
+      "西班牙足球甲级联赛"
+    ]
+  },
+  {
+    "id": "sport.de.bundesliga",
+    "name": "Bundesliga",
+    "category": "体育",
+    "channels": [
+      "CCTV-5 体育",
+      "CCTV-5+ 体育赛事",
+      "Sky Sport Bundesliga",
+      "Sky Sport Mix Deutschland",
+      "Sky Sport Top Event",
+      "ESPN",
+      "ESPN2",
+      "CCTV-16 奥林匹克",
+      "咪咕综合体育",
+      "风云足球",
+      "咪咕足球",
+      "魅力足球"
+    ],
+    "event": true,
+    "prefix": [
+      "Bundesliga",
+      "德甲",
+      "德国足球甲级联赛"
+    ]
+  },
+  {
+    "id": "sport.it.seriea",
+    "name": "Serie A",
+    "category": "体育",
+    "channels": [
+      "Sky Sport Calcio",
+      "Sky Sport Uno",
+      "CBS",
+      "CBS Sports Network",
+      "CCTV-5 体育",
+      "CCTV-5+ 体育赛事",
+      "CCTV-16 奥林匹克",
+      "咪咕综合体育",
+      "风云足球",
+      "咪咕足球",
+      "魅力足球"
+    ],
+    "event": true,
+    "prefix": [
+      "Serie A",
+      "意甲",
+      "意大利足球甲级联赛"
+    ]
+  },
+  {
+    "id": "sport.global.uefa.europaleague",
+    "name": "UEFA Europa League",
+    "category": "体育",
+    "channels": [
+      "CCTV-5 体育",
+      "CCTV-5+ 体育赛事",
+      "RTL",
+      "Sky Sport Calcio",
+      "Canal+ Foot",
+      "CBS",
+      "CBS Sports Network",
+      "TNT Sports Ultimate",
+      "Liga de Campeones por M+"
+    ],
+    "event": true,
+    "prefix": [
+      "Europa League",
+      "欧联杯"
+    ]
+  },
+  {
+    "id": "sport.gb.fa.communityshield",
+    "name": "FA Community Shield",
+    "category": "体育",
+    "channels": [
+      "ELTA体育2台",
+      "CCTV-16 奥林匹克",
+      "CCTV-5 体育",
+      "CCTV-5+ 体育赛事",
+      "Now Sports 1",
+      "ESPN",
+      "TNT Sports 1",
+      "TNT Sports Ultimate"
+    ],
+    "event": true,
+    "contains": [
+      "Community Shield",
+      "社区盾"
+    ]
+  },
+  {
+    "id": "sport.de.franzbeckenbauer.supercup",
+    "name": "Franz Beckenbauer Supercup",
+    "category": "体育",
+    "channels": [
+      "CCTV-16 奥林匹克",
+      "CCTV-5 体育",
+      "CCTV-5+ 体育赛事"
+    ],
+    "event": true,
+    "prefix": [
+      "Franz Beckenbauer Supercup",
+      "DFL-Supercup",
+      "German Super Cup",
+      "德国超级杯"
+    ]
+  },
+  {
+    "id": "sport.fr.tropheedeschampions",
+    "name": "Trophée des Champions",
+    "category": "体育",
+    "channels": [
+      "CCTV-16 奥林匹克",
+      "CCTV-5 体育",
+      "CCTV-5+ 体育赛事",
+      "Canal+ Foot",
+      "Canal+ Sport"
+    ],
+    "event": true,
+    "prefix": [
+      "Trophée des Champions",
+      "Trophee des Champions",
+      "French Super Cup",
+      "法国超级杯"
+    ]
+  },
+  {
+    "id": "sport.es.supercopadeespana",
+    "name": "Supercopa de España",
+    "category": "体育",
+    "channels": [
+      "CCTV-16 奥林匹克",
+      "CCTV-5 体育",
+      "CCTV-5+ 体育赛事",
+      "LaLiga por M+",
+      "Liga de Campeones por M+"
+    ],
+    "event": true,
+    "prefix": [
+      "Supercopa de España",
+      "Supercopa de Espana",
+      "Spanish Super Cup",
+      "西班牙超级杯"
+    ]
+  },
+  {
+    "id": "sport.it.supercoppa",
+    "name": "Supercoppa Italiana",
+    "category": "体育",
+    "channels": [
+      "CCTV-16 奥林匹克",
+      "CCTV-5 体育",
+      "CCTV-5+ 体育赛事"
+    ],
+    "event": true,
+    "prefix": [
+      "Supercoppa Italiana",
+      "Italian Super Cup",
+      "意大利超级杯"
+    ]
+  },
+  {
+    "id": "sport.global.uefa.supercup",
+    "name": "UEFA Super Cup",
+    "category": "体育",
+    "channels": [
+      "CCTV-16 奥林匹克",
+      "CCTV-5 体育",
+      "CCTV-5+ 体育赛事",
+      "ZDF",
+      "Sky Sport Calcio",
+      "Canal+ Foot",
+      "CBS",
+      "CBS Sports Network",
+      "TNT Sports Ultimate",
+      "Liga de Campeones por M+"
+    ],
+    "event": true,
+    "prefix": [
+      "UEFA Super Cup",
+      "European Super Cup",
+      "欧洲超级杯",
+      "欧超杯"
+    ]
+  },
+  {
+    "id": "sport.global.fifa.clubworldcup",
+    "name": "FIFA Club World Cup",
+    "category": "体育",
+    "channels": [
+      "CCTV-16 奥林匹克",
+      "CCTV-5 体育",
+      "CCTV-5+ 体育赛事"
+    ],
+    "event": true,
+    "prefix": [
+      "Club World Cup",
+      "世俱杯",
+      "国际足联俱乐部世界杯"
+    ]
+  },
+  {
+    "id": "sport.global.fifa.worldcup",
+    "name": "FIFA World Cup",
+    "category": "体育",
+    "channels": [
+      "CCTV-1 综合",
+      "CCTV-16 奥林匹克",
+      "CCTV-5 体育",
+      "CCTV-5+ 体育赛事",
+      "Das Erste",
+      "ZDF",
+      "M6",
+      "TF1",
+      "Fox",
+      "Fox Sports 1",
+      "BBC One",
+      "BBC Two",
+      "ITV1"
+    ],
+    "event": true,
+    "prefix": [
+      "World Cup",
+      "世界杯"
+    ]
+  },
+  {
+    "id": "sport.global.formula1",
+    "name": "Formula 1",
+    "category": "体育",
+    "channels": [
+      "五星体育",
+      "CCTV-5 体育",
+      "CCTV-5+ 体育赛事",
+      "广东体育",
+      "RTL",
+      "Sky Sport F1 Deutschland",
+      "Sky Sport F1 Italia",
+      "ABC",
+      "ESPN",
+      "ESPN2",
+      "Sky Sports F1",
+      "CCTV-16 奥林匹克",
+      "咪咕综合体育"
+    ],
+    "event": true,
+    "prefix": [
+      "Formula 1",
+      "Formula One",
+      "F1",
+      "世界一级方程式锦标赛",
+      "一级方程式赛车"
+    ]
+  },
+  {
+    "id": "sport.global.tourdefrance",
+    "name": "Tour de France",
+    "category": "体育",
+    "channels": [
+      "五星体育",
+      "CCTV-5 体育",
+      "CCTV-5+ 体育赛事",
+      "广东体育",
+      "Das Erste",
+      "France 2",
+      "France 3",
+      "Eurosport 1 France",
+      "NBC",
+      "USA Network",
+      "ITV4"
+    ],
+    "event": true,
+    "prefix": [
+      "Tour de France",
+      "环法自行车赛"
+    ]
+  },
+  {
+    "id": "sport.global.lemans24",
+    "name": "24 Hours of Le Mans",
+    "category": "体育",
+    "channels": [
+      "Nitro",
+      "Rai Sport",
+      "Sky Sport Arena",
+      "Eurosport 1 France",
+      "Eurosport 2 France",
+      "L'Équipe"
+    ],
+    "event": true,
+    "prefix": [
+      "24 Hours of Le Mans",
+      "Le Mans 24",
+      "勒芒24小时"
+    ]
+  },
+  {
+    "id": "sport.global.wrc",
+    "name": "World Rally Championship",
+    "category": "体育",
+    "channels": [
+      "Canal+ Sport"
+    ],
+    "event": true,
+    "prefix": [
+      "World Rally Championship",
+      "WRC"
+    ]
+  },
+  {
+    "id": "sport.global.motogp",
+    "name": "MotoGP",
+    "category": "体育",
+    "channels": [
+      "Sky Sport MotoGP",
+      "日视G+",
+      "Fox Sports 506",
+      "TNT Sports Ultimate"
+    ],
+    "event": true,
+    "prefix": [
+      "MotoGP",
+      "Moto Grand Prix"
+    ]
+  },
+  {
+    "id": "sport.us.nfl",
+    "name": "National Football League",
+    "category": "体育",
+    "channels": [
+      "Fox",
+      "Fox Sports 1",
+      "NBC",
+      "CBS",
+      "CBS Sports Network",
+      "ABC",
+      "ESPN",
+      "ESPN2",
+      "NFL Network"
+    ],
+    "event": true,
+    "prefix": [
+      "NFL",
+      "Super Bowl"
+    ]
+  },
+  {
+    "id": "sport.us.mlb",
+    "name": "Major League Baseball",
+    "category": "体育",
+    "channels": [
+      "Fox",
+      "Fox Sports 1",
+      "ESPN",
+      "ESPN2",
+      "TBS",
+      "MLB Network"
+    ],
+    "event": true,
+    "prefix": [
+      "MLB Baseball",
+      "Major League Baseball",
+      "MLB Postseason",
+      "World Series"
+    ]
+  },
+  {
+    "id": "sport.us.nhl",
+    "name": "National Hockey League",
+    "category": "体育",
+    "channels": [
+      "ABC",
+      "ESPN",
+      "ESPN2",
+      "TBS",
+      "TNT",
+      "NHL Network"
+    ],
+    "event": true,
+    "prefix": [
+      "NHL Hockey",
+      "National Hockey League",
+      "NHL Playoffs",
+      "Stanley Cup"
+    ]
+  },
+  {
+    "id": "sport.cn.cba",
+    "name": "CBA",
+    "category": "体育",
+    "channels": [
+      "CCTV-5 体育",
+      "CCTV-5+ 体育赛事",
+      "CCTV-16 奥林匹克",
+      "咪咕综合体育"
+    ],
+    "event": true,
+    "prefix": [
+      "中国男子篮球职业联赛",
+      "CBA常规赛",
+      "CBA季后赛",
+      "CBA总决赛"
+    ]
+  },
+  {
+    "id": "sport.eu.euroleague",
+    "name": "EuroLeague",
+    "category": "体育",
+    "channels": [
+      "CCTV-5 体育",
+      "CCTV-5+ 体育赛事",
+      "CCTV-16 奥林匹克",
+      "咪咕综合体育"
+    ],
+    "event": true,
+    "prefix": [
+      "欧洲篮球联赛",
+      "EuroLeague Basketball"
+    ]
+  },
+  {
+    "id": "sport.global.diamondleague",
+    "name": "Diamond League",
+    "category": "体育",
+    "channels": [
+      "CCTV-5 体育",
+      "CCTV-5+ 体育赛事",
+      "CCTV-16 奥林匹克",
+      "咪咕综合体育"
+    ],
+    "event": true,
+    "prefix": [
+      "世界田联钻石联赛",
+      "Diamond League"
+    ]
+  },
+  {
+    "id": "sport.us.nba",
+    "name": "NBA",
+    "category": "体育",
+    "channels": [
+      "ABC",
+      "ESPN",
+      "ESPN2",
+      "TBS",
+      "TNT",
+      "NBA TV",
+      "CCTV-5 体育",
+      "CCTV-5+ 体育赛事",
+      "CCTV-16 奥林匹克",
+      "咪咕综合体育"
+    ],
+    "event": true,
+    "prefix": [
+      "NBA Basketball",
+      "NBA Playoffs",
+      "NBA Finals",
+      "美国职业篮球联赛",
+      "美职篮常规赛",
+      "NBA常规赛",
+      "NBA季后赛",
+      "NBA总决赛"
+    ]
+  },
+  {
+    "id": "sport.jp.npb",
+    "name": "Nippon Professional Baseball",
+    "category": "体育",
+    "channels": [
+      "J SPORTS 1",
+      "J SPORTS 2",
+      "J SPORTS 3",
+      "J SPORTS 4",
+      "NHK BS",
+      "NHK综合",
+      "Fuji TV ONE"
+    ],
+    "event": true,
+    "prefix": [
+      "プロ野球",
+      "日本シリーズ",
+      "クライマックスシリーズ"
+    ]
+  },
+  {
+    "id": "sport.global.tennis.australianopen",
+    "name": "Australian Open",
+    "category": "体育",
+    "channels": [
+      "CCTV-5 体育",
+      "CCTV-5+ 体育赛事",
+      "RDS",
+      "TSN1",
+      "TSN2",
+      "Eurosport 1 France",
+      "Eurosport 2 France",
+      "9Gem",
+      "Nine",
+      "ESPN",
+      "ESPN2",
+      "TNT Sports Ultimate",
+      "CCTV-16 奥林匹克",
+      "咪咕综合体育"
+    ],
+    "event": true,
+    "prefix": [
+      "Australian Open",
+      "澳大利亚网球公开赛",
+      "澳网"
+    ]
+  },
+  {
+    "id": "sport.global.tennis.rolandgarros",
+    "name": "Roland-Garros",
+    "category": "体育",
+    "channels": [
+      "CCTV-5 体育",
+      "CCTV-5+ 体育赛事",
+      "France 2",
+      "France 3",
+      "France 4",
+      "Eurosport 1 France",
+      "Eurosport 2 France",
+      "TBS",
+      "TNT",
+      "TNT Sports Ultimate",
+      "CCTV-16 奥林匹克",
+      "咪咕综合体育"
+    ],
+    "event": true,
+    "prefix": [
+      "Roland-Garros",
+      "Roland Garros",
+      "French Open Tennis",
+      "法国网球公开赛",
+      "法网男单",
+      "法网女单"
+    ]
+  },
+  {
+    "id": "sport.global.tennis.wimbledon",
+    "name": "Wimbledon",
+    "category": "体育",
+    "channels": [
+      "RDS",
+      "TSN1",
+      "TSN2",
+      "beIN Sports 1 France",
+      "Eurosport 1 France",
+      "Eurosport 2 France",
+      "Nine",
+      "ABC",
+      "ESPN",
+      "ESPN2",
+      "BBC One",
+      "BBC Two",
+      "CCTV-5 体育",
+      "CCTV-5+ 体育赛事",
+      "CCTV-16 奥林匹克",
+      "咪咕综合体育"
+    ],
+    "event": true,
+    "prefix": [
+      "Wimbledon",
+      "温布尔登网球锦标赛",
+      "温网"
+    ]
+  },
+  {
+    "id": "sport.global.tennis.usopen",
+    "name": "US Open Tennis",
+    "category": "体育",
+    "channels": [
+      "RDS",
+      "TSN1",
+      "TSN2",
+      "Eurosport 1 France",
+      "Eurosport 2 France",
+      "Nine",
+      "ABC",
+      "ESPN",
+      "ESPN2",
+      "CCTV-5 体育",
+      "CCTV-5+ 体育赛事",
+      "CCTV-16 奥林匹克",
+      "咪咕综合体育"
+    ],
+    "event": true,
+    "prefix": [
+      "US Open Tennis",
+      "美国网球公开赛",
+      "美网男单",
+      "美网女单"
+    ]
+  },
+  {
+    "id": "sport.global.giroditalia",
+    "name": "Giro d'Italia",
+    "category": "体育",
+    "channels": [
+      "Rai 2",
+      "Rai Sport",
+      "Eurosport 1 France",
+      "Eurosport 2 France",
+      "TNT Sports Ultimate"
+    ],
+    "event": true,
+    "prefix": [
+      "Giro d'Italia",
+      "Giro Italia",
+      "环意自行车赛"
+    ]
+  },
+  {
+    "id": "sport.global.lavuelta",
+    "name": "La Vuelta",
+    "category": "体育",
+    "channels": [
+      "Eurosport 1 France",
+      "Eurosport 2 France",
+      "TNT Sports Ultimate",
+      "Teledeporte"
+    ],
+    "event": true,
+    "prefix": [
+      "La Vuelta",
+      "Vuelta a España",
+      "环西自行车赛"
+    ]
+  },
+  {
+    "id": "sport.global.sixnations",
+    "name": "Six Nations Championship",
+    "category": "体育",
+    "channels": [
+      "Rai 2",
+      "Rai Sport",
+      "France 2",
+      "BBC One",
+      "BBC Two",
+      "ITV1"
+    ],
+    "event": true,
+    "prefix": [
+      "Six Nations"
+    ]
+  },
+  {
+    "id": "sport.global.uefa.euro",
+    "name": "UEFA European Championship",
+    "category": "体育",
+    "channels": [
+      "CCTV-5 体育",
+      "CCTV-5+ 体育赛事",
+      "Das Erste",
+      "ZDF",
+      "Rai 1",
+      "Rai 2",
+      "M6",
+      "TF1",
+      "Fox",
+      "Fox Sports 1",
+      "BBC One",
+      "BBC Two",
+      "ITV1"
+    ],
+    "event": true,
+    "prefix": [
+      "UEFA Euro",
+      "European Championship",
+      "欧洲杯"
+    ]
+  },
+  {
+    "id": "sport.fr.ligue1",
+    "name": "Ligue 1",
+    "category": "体育",
+    "channels": [
+      "CCTV-5 体育",
+      "CCTV-5+ 体育赛事",
+      "beIN Sports 1 France",
+      "beIN Sports 2 France",
+      "beIN Sports 3 France",
+      "beIN Sports en Español",
+      "beIN Sports USA",
+      "CCTV-16 奥林匹克",
+      "咪咕综合体育",
+      "风云足球",
+      "咪咕足球",
+      "魅力足球"
+    ],
+    "event": true,
+    "prefix": [
+      "Ligue 1",
+      "法甲",
+      "法国足球甲级联赛"
+    ]
+  },
+  {
+    "id": "sport.global.afc.asiancup",
+    "name": "AFC Asian Cup",
+    "category": "体育",
+    "channels": [
+      "Astro SuperSport",
+      "CCTV-5 体育",
+      "CCTV-5+ 体育赛事",
+      "CBS",
+      "CBS Sports Network"
+    ],
+    "event": true,
+    "prefix": [
+      "Asian Cup",
+      "亚洲杯"
+    ]
+  },
+  {
+    "id": "sport.global.copaamerica",
+    "name": "Copa América",
+    "category": "体育",
+    "channels": [
+      "RDS",
+      "RDS2",
+      "TSN1",
+      "TSN2",
+      "Fox",
+      "Fox Sports 1",
+      "Fox Sports 2",
+      "Fox Deportes"
+    ],
+    "event": true,
+    "prefix": [
+      "Copa América",
+      "Copa America",
+      "美洲杯"
+    ]
+  },
+  {
+    "id": "sport.global.dakar",
+    "name": "Dakar Rally",
+    "category": "体育",
+    "channels": [
+      "Eurosport 1 France",
+      "Eurosport 2 France",
+      "L'Équipe",
+      "Teledeporte"
+    ],
+    "event": true,
+    "prefix": [
+      "Dakar Rally",
+      "Rally Dakar",
+      "达喀尔拉力赛"
+    ]
+  },
+  {
+    "id": "sport.global.fiawec",
+    "name": "FIA World Endurance Championship",
+    "category": "体育",
+    "channels": [
+      "J SPORTS 1",
+      "J SPORTS 2",
+      "J SPORTS 3",
+      "Eurosport 1 France",
+      "Eurosport 2 France"
+    ],
+    "event": true,
+    "prefix": [
+      "FIA WEC",
+      "World Endurance Championship"
+    ]
+  },
+  {
+    "id": "sport.global.rugby.worldcup",
+    "name": "Rugby World Cup",
+    "category": "体育",
+    "channels": [
+      "Sky Sport 1 New Zealand",
+      "Sky Sport 2 New Zealand",
+      "TF1",
+      "Nine",
+      "CBS",
+      "CBS Sports Network",
+      "ITV1"
+    ],
+    "event": true,
+    "prefix": [
+      "Rugby World Cup",
+      "橄榄球世界杯"
+    ]
+  },
+  {
+    "id": "sport.global.icc.cricket.worldcup",
+    "name": "ICC Cricket World Cup",
+    "category": "体育",
+    "channels": [
+      "Sky Sport 1 New Zealand",
+      "Fox Sports 501",
+      "Nine",
+      "Willow",
+      "Sky Sports Cricket",
+      "Sky Sports Main Event"
+    ],
+    "event": true,
+    "prefix": [
+      "Cricket World Cup"
+    ]
+  },
+  {
+    "id": "sport.global.icc.cricket.t20worldcup",
+    "name": "ICC Men's T20 World Cup",
+    "category": "体育",
+    "channels": [
+      "Sky Sport 1 New Zealand",
+      "Willow",
+      "Sky Sports Cricket",
+      "Sky Sports Main Event"
+    ],
+    "event": true,
+    "prefix": [
+      "T20 World Cup"
+    ]
+  },
+  {
+    "id": "sport.global.badminton.worldchampionships",
+    "name": "BWF World Championships",
+    "category": "体育",
+    "channels": [
+      "Astro SuperSport",
+      "CCTV-16 奥林匹克",
+      "CCTV-5 体育",
+      "CCTV-5+ 体育赛事",
+      "J SPORTS 1",
+      "J SPORTS 2",
+      "L'Équipe"
+    ],
+    "event": true,
+    "prefix": [
+      "BWF World Championships",
+      "Badminton World Championships",
+      "羽毛球世锦赛"
+    ]
+  },
+  {
+    "id": "sport.global.badminton.thomasuber",
+    "name": "Thomas & Uber Cup",
+    "category": "体育",
+    "channels": [
+      "Astro SuperSport",
+      "CCTV-5 体育",
+      "CCTV-5+ 体育赛事",
+      "L'Équipe"
+    ],
+    "event": true,
+    "prefix": [
+      "Thomas Cup",
+      "Uber Cup",
+      "汤姆斯杯",
+      "尤伯杯"
+    ]
+  },
+  {
+    "id": "sport.global.badminton.sudirman",
+    "name": "Sudirman Cup",
+    "category": "体育",
+    "channels": [
+      "Astro SuperSport",
+      "CCTV-5 体育",
+      "CCTV-5+ 体育赛事",
+      "L'Équipe"
+    ],
+    "event": true,
+    "prefix": [
+      "Sudirman Cup",
+      "苏迪曼杯"
+    ]
+  },
+  {
+    "id": "sport.global.athletics.world",
+    "name": "World Athletics Championships",
+    "category": "体育",
+    "channels": [
+      "CCTV-16 奥林匹克",
+      "CCTV-5 体育",
+      "CCTV-5+ 体育赛事",
+      "Das Erste",
+      "ZDF",
+      "France 2",
+      "France 3",
+      "NBC",
+      "USA Network",
+      "BBC One",
+      "BBC Two"
+    ],
+    "event": true,
+    "prefix": [
+      "World Athletics Championships",
+      "World Championships Athletics",
+      "田径世锦赛"
+    ]
+  },
+  {
+    "id": "sport.global.gymnastics.world",
+    "name": "World Artistic Gymnastics Championships",
+    "category": "体育",
+    "channels": [
+      "CCTV-16 奥林匹克",
+      "CCTV-5 体育",
+      "CCTV-5+ 体育赛事",
+      "Das Erste",
+      "ZDF",
+      "France 2",
+      "NBC",
+      "BBC Two"
+    ],
+    "event": true,
+    "prefix": [
+      "World Gymnastics Championships",
+      "Artistic Gymnastics World Championships",
+      "体操世锦赛"
+    ]
+  },
+  {
+    "id": "sport.global.olympics.summer",
+    "name": "Summer Olympic Games",
+    "category": "体育",
+    "channels": [
+      "CCTV-1 综合",
+      "CCTV-16 奥林匹克",
+      "CCTV-5 体育",
+      "CCTV-5+ 体育赛事",
+      "Das Erste",
+      "ZDF",
+      "France 2",
+      "France 3",
+      "NBC",
+      "USA Network",
+      "BBC One",
+      "BBC Two",
+      "ITV1"
+    ],
+    "event": true,
+    "prefix": [
+      "Olympic Games",
+      "Summer Olympics",
+      "奥运会"
+    ]
+  },
+  {
+    "id": "sport.global.olympics.winter",
+    "name": "Winter Olympic Games",
+    "category": "体育",
+    "channels": [
+      "CCTV-1 综合",
+      "CCTV-16 奥林匹克",
+      "CCTV-5 体育",
+      "CCTV-5+ 体育赛事",
+      "Das Erste",
+      "ZDF",
+      "France 2",
+      "France 3",
+      "NBC",
+      "USA Network",
+      "BBC One",
+      "BBC Two"
+    ],
+    "event": true,
+    "prefix": [
+      "Winter Olympics",
+      "Winter Olympic Games",
+      "冬奥会"
+    ]
+  },
+  {
+    "id": "us.sports.insidethenba",
+    "name": "Inside the NBA",
+    "category": "体育",
+    "channels": [
+      "ABC",
+      "ESPN"
+    ],
+    "exact": [
+      "Inside the NBA"
+    ],
+    "prefix": [
+      "Inside the NBA"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "gb.sports.f1show",
+    "name": "The F1 Show",
+    "category": "体育",
+    "channels": [
+      "Sky Sports F1"
+    ],
+    "exact": [
+      "The F1 Show"
+    ],
+    "prefix": [
+      "The F1 Show"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "jiaodian-fangtan",
+    "name": "焦点访谈",
+    "category": "时事",
+    "channels": [
+      "CCTV-1 综合",
+      "CCTV-13 新闻"
+    ],
+    "exact": [
+      "焦点访谈"
+    ],
+    "prefix": [
+      "焦点访谈"
+    ],
+    "language": "zh"
+  },
+  {
+    "id": "xinwen-1plus1",
+    "name": "新闻1+1",
+    "category": "时事",
+    "channels": [
+      "CCTV-13 新闻"
+    ],
+    "exact": [
+      "新闻1+1",
+      "新闻1＋1"
+    ],
+    "prefix": [
+      "新闻1+1"
+    ],
+    "language": "zh"
+  },
+  {
+    "id": "cn.current.mianduimian",
+    "name": "面对面",
+    "category": "时事",
+    "channels": [
+      "CCTV-13 新闻"
+    ],
+    "exact": [
+      "面对面"
+    ],
+    "prefix": [
+      "面对面"
+    ],
+    "language": "zh"
+  },
+  {
+    "id": "cn.current.shijiezhoukan",
+    "name": "世界周刊",
+    "category": "时事",
+    "channels": [
+      "CCTV-13 新闻"
+    ],
+    "exact": [
+      "世界周刊"
+    ],
+    "prefix": [
+      "世界周刊"
+    ],
+    "language": "zh"
+  },
+  {
+    "id": "cn.economy.cctvfinancecommentary",
+    "name": "央视财经评论",
+    "category": "财经",
+    "channels": [
+      "CCTV-2 财经"
+    ],
+    "exact": [
+      "央视财经评论"
+    ],
+    "prefix": [
+      "央视财经评论"
+    ],
+    "language": "zh"
+  },
+  {
+    "id": "cn.economy.dialogue",
+    "name": "对话",
+    "category": "财经",
+    "channels": [
+      "CCTV-2 财经"
+    ],
+    "exact": [
+      "对话"
+    ],
+    "prefix": [
+      "对话"
+    ],
+    "language": "zh"
+  },
+  {
+    "id": "cn.documentary.rememberinghomesickness",
+    "name": "记住乡愁",
+    "category": "纪录片",
+    "channels": [
+      "CCTV-4 中文国际"
+    ],
+    "exact": [
+      "记住乡愁"
+    ],
+    "prefix": [
+      "记住乡愁"
+    ],
+    "language": "zh"
+  },
+  {
+    "id": "cn.current.todayfocus",
+    "name": "今日关注",
+    "category": "时事",
+    "channels": [
+      "CCTV-4 中文国际"
+    ],
+    "exact": [
+      "今日关注"
+    ],
+    "prefix": [
+      "今日关注"
+    ],
+    "language": "zh"
+  },
+  {
+    "id": "cn.current.militaryreport",
+    "name": "军事报道",
+    "category": "时事",
+    "channels": [
+      "CCTV-7 国防军事"
+    ],
+    "exact": [
+      "军事报道"
+    ],
+    "prefix": [
+      "军事报道"
+    ],
+    "language": "zh"
+  },
+  {
+    "id": "cn.culture.todayfilmreview",
+    "name": "今日影评",
+    "category": "文化",
+    "channels": [
+      "CCTV-6 电影"
+    ],
+    "exact": [
+      "今日影评"
+    ],
+    "prefix": [
+      "今日影评"
+    ],
+    "language": "zh"
+  },
+  {
+    "id": "cn.science.iloveinvention",
+    "name": "我爱发明",
+    "category": "科教",
+    "channels": [
+      "CCTV-10 科教"
+    ],
+    "exact": [
+      "我爱发明"
+    ],
+    "prefix": [
+      "我爱发明"
+    ],
+    "language": "zh"
+  },
+  {
+    "id": "cn.science.lawlecture",
+    "name": "法律讲堂",
+    "category": "科教",
+    "channels": [
+      "CCTV-12 社会与法"
+    ],
+    "exact": [
+      "法律讲堂"
+    ],
+    "prefix": [
+      "法律讲堂"
+    ],
+    "language": "zh"
+  },
+  {
+    "id": "cn.music.traditionalmusic",
+    "name": "风华国乐",
+    "category": "音乐",
+    "channels": [
+      "CCTV-15 音乐"
+    ],
+    "exact": [
+      "风华国乐"
+    ],
+    "prefix": [
+      "风华国乐"
+    ],
+    "language": "zh"
+  },
+  {
+    "id": "cn.lifestyle.healthhall",
+    "name": "养生堂",
+    "category": "生活",
+    "channels": [
+      "北京卫视"
+    ],
+    "exact": [
+      "养生堂"
+    ],
+    "prefix": [
+      "养生堂"
+    ],
+    "language": "zh"
+  },
+  {
+    "id": "hk.current.militaryobservation",
+    "name": "军情观察室",
+    "category": "时事",
+    "channels": [
+      "凤凰中文台",
+      "凤凰资讯台"
+    ],
+    "exact": [
+      "军情观察室"
+    ],
+    "prefix": [
+      "军情观察室"
+    ],
+    "language": "zh"
+  },
+  {
+    "id": "hk.current.tigertalk",
+    "name": "一虎一席谈",
+    "category": "时事",
+    "channels": [
+      "凤凰中文台"
+    ],
+    "exact": [
+      "一虎一席谈"
+    ],
+    "prefix": [
+      "一虎一席谈"
+    ],
+    "language": "zh"
+  },
+  {
+    "id": "hk.documentary.phoenixbigvision",
+    "name": "凤凰大视野",
+    "category": "纪录片",
+    "channels": [
+      "凤凰中文台"
+    ],
+    "exact": [
+      "凤凰大视野"
+    ],
+    "prefix": [
+      "凤凰大视野"
+    ],
+    "language": "zh"
+  },
+  {
+    "id": "jp.documentary.nhkworlddoc",
+    "name": "NHK Documentary",
+    "category": "纪录片",
+    "channels": [
+      "NHK WORLD-JAPAN"
+    ],
+    "exact": [
+      "NHK Documentary"
+    ],
+    "prefix": [
+      "NHK Documentary",
+      "NHK WORLD-JAPAN Documentary"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "jp.culture.japanologyplus",
+    "name": "Japanology Plus",
+    "category": "文化",
+    "channels": [
+      "NHK WORLD-JAPAN"
+    ],
+    "exact": [
+      "Japanology Plus"
+    ],
+    "prefix": [
+      "Japanology Plus"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "uk.science.bbcclick",
+    "name": "Click",
+    "category": "科教",
+    "channels": [
+      "BBC News"
+    ],
+    "exact": [
+      "Click"
+    ],
+    "prefix": [
+      "Click",
+      "BBC Click"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "us.economy.fastmoney",
+    "name": "Fast Money",
+    "category": "财经",
+    "channels": [
+      "CNBC US"
+    ],
+    "exact": [
+      "Fast Money"
+    ],
+    "prefix": [
+      "Fast Money"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "de.documentary.dwdoc",
+    "name": "DW Documentary",
+    "category": "纪录片",
+    "channels": [
+      "DW English",
+      "DW"
+    ],
+    "exact": [
+      "DW Documentary"
+    ],
+    "prefix": [
+      "DW Documentary"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "de.current.conflictzone",
+    "name": "Conflict Zone",
+    "category": "时事",
+    "channels": [
+      "DW English",
+      "DW"
+    ],
+    "exact": [
+      "Conflict Zone"
+    ],
+    "prefix": [
+      "Conflict Zone"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "de.culture.euromaxx",
+    "name": "Euromaxx",
+    "category": "文化",
+    "channels": [
+      "DW English",
+      "DW"
+    ],
+    "exact": [
+      "Euromaxx"
+    ],
+    "prefix": [
+      "Euromaxx"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "de.current.tothepoint",
+    "name": "To the Point",
+    "category": "时事",
+    "channels": [
+      "DW English",
+      "DW"
+    ],
+    "exact": [
+      "To the Point"
+    ],
+    "prefix": [
+      "To the Point"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "fr.documentary.artereportage",
+    "name": "ARTE Reportage",
+    "category": "纪录片",
+    "channels": [
+      "arte",
+      "Arte France"
+    ],
+    "exact": [
+      "ARTE Reportage"
+    ],
+    "prefix": [
+      "ARTE Reportage"
+    ],
+    "language": "fr"
+  },
+  {
+    "id": "fr.current.28minutes",
+    "name": "28 Minutes",
+    "category": "时事",
+    "channels": [
+      "arte",
+      "Arte France"
+    ],
+    "exact": [
+      "28 Minutes",
+      "28 minutes"
+    ],
+    "prefix": [
+      "28 Minutes",
+      "28 minutes"
+    ],
+    "language": "fr"
+  },
+  {
+    "id": "fr.culture.karambolage",
+    "name": "Karambolage",
+    "category": "文化",
+    "channels": [
+      "arte",
+      "Arte France"
+    ],
+    "exact": [
+      "Karambolage"
+    ],
+    "prefix": [
+      "Karambolage"
+    ],
+    "language": "fr"
+  },
+  {
+    "id": "fr.music.tracks",
+    "name": "Tracks",
+    "category": "音乐",
+    "channels": [
+      "arte",
+      "Arte France"
+    ],
+    "exact": [
+      "Tracks"
+    ],
+    "prefix": [
+      "Tracks"
+    ],
+    "language": "fr"
+  },
+  {
+    "id": "de.science.xenius",
+    "name": "Xenius",
+    "category": "科教",
+    "channels": [
+      "arte",
+      "Arte France"
+    ],
+    "exact": [
+      "Xenius"
+    ],
+    "prefix": [
+      "Xenius"
+    ],
+    "language": "de"
+  },
+  {
+    "id": "fr.current.f24debate",
+    "name": "The Debate",
+    "category": "时事",
+    "channels": [
+      "France 24 English"
+    ],
+    "exact": [
+      "The Debate"
+    ],
+    "prefix": [
+      "The Debate"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "fr.culture.f24encore",
+    "name": "Encore!",
+    "category": "文化",
+    "channels": [
+      "France 24 English"
+    ],
+    "exact": [
+      "Encore!"
+    ],
+    "prefix": [
+      "Encore!",
+      "Encore"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "fr.current.f24focus",
+    "name": "Focus",
+    "category": "时事",
+    "channels": [
+      "France 24 English"
+    ],
+    "exact": [
+      "Focus"
+    ],
+    "prefix": [
+      "Focus"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "fr.current.f24ledebat",
+    "name": "Le Débat",
+    "category": "时事",
+    "channels": [
+      "France 24 Français"
+    ],
+    "exact": [
+      "Le Débat"
+    ],
+    "prefix": [
+      "Le Débat"
+    ],
+    "language": "fr"
+  },
+  {
+    "id": "us.economy.questmeansbusiness",
+    "name": "Quest Means Business",
+    "category": "财经",
+    "channels": [
+      "CNN International"
+    ],
+    "exact": [
+      "Quest Means Business"
+    ],
+    "prefix": [
+      "Quest Means Business"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "us.current.amanpour",
+    "name": "Amanpour",
+    "category": "时事",
+    "channels": [
+      "CNN International",
+      "CNN 美国"
+    ],
+    "exact": [
+      "Amanpour"
+    ],
+    "prefix": [
+      "Amanpour"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "us.current.connecttheworld",
+    "name": "Connect the World",
+    "category": "时事",
+    "channels": [
+      "CNN International"
+    ],
+    "exact": [
+      "Connect the World"
+    ],
+    "prefix": [
+      "Connect the World"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "us.economy.firstmove",
+    "name": "First Move",
+    "category": "财经",
+    "channels": [
+      "CNN International"
+    ],
+    "exact": [
+      "First Move"
+    ],
+    "prefix": [
+      "First Move",
+      "First Move with Julia Chatterley"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "us.science.bloombergtech",
+    "name": "Bloomberg Technology",
+    "category": "科教",
+    "channels": [
+      "Bloomberg TV",
+      "Bloomberg TV 美国",
+      "Bloomberg Originals"
+    ],
+    "exact": [
+      "Bloomberg Technology"
+    ],
+    "prefix": [
+      "Bloomberg Technology"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "us.economy.bloombergdaybreak",
+    "name": "Bloomberg Daybreak",
+    "category": "财经",
+    "channels": [
+      "Bloomberg TV",
+      "Bloomberg TV 美国"
+    ],
+    "exact": [
+      "Bloomberg Daybreak"
+    ],
+    "prefix": [
+      "Bloomberg Daybreak"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "us.economy.wallstreetweek",
+    "name": "Wall Street Week",
+    "category": "财经",
+    "channels": [
+      "Bloomberg TV",
+      "Bloomberg TV 美国",
+      "Bloomberg Originals"
+    ],
+    "exact": [
+      "Wall Street Week"
+    ],
+    "prefix": [
+      "Wall Street Week"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "gb.current.skyworld",
+    "name": "The World with Yalda Hakim",
+    "category": "时事",
+    "channels": [
+      "Sky News"
+    ],
+    "exact": [
+      "The World with Yalda Hakim"
+    ],
+    "prefix": [
+      "The World with Yalda Hakim"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "gb.current.skysunday",
+    "name": "Sunday Morning with Trevor Phillips",
+    "category": "时事",
+    "channels": [
+      "Sky News"
+    ],
+    "exact": [
+      "Sunday Morning with Trevor Phillips"
+    ],
+    "prefix": [
+      "Sunday Morning with Trevor Phillips"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "gb.lifestyle.thetravelshow",
+    "name": "The Travel Show",
+    "category": "生活",
+    "channels": [
+      "BBC News"
+    ],
+    "exact": [
+      "The Travel Show"
+    ],
+    "prefix": [
+      "The Travel Show"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "gb.current.thecontext",
+    "name": "The Context",
+    "category": "时事",
+    "channels": [
+      "BBC News"
+    ],
+    "exact": [
+      "The Context"
+    ],
+    "prefix": [
+      "The Context"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "gb.current.bbcworldnewsamerica",
+    "name": "BBC World News America",
+    "category": "时事",
+    "channels": [
+      "BBC News"
+    ],
+    "exact": [
+      "BBC World News America"
+    ],
+    "prefix": [
+      "BBC World News America"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "sg.documentary.undercoverasia",
+    "name": "Undercover Asia",
+    "category": "纪录片",
+    "channels": [
+      "Channel NewsAsia",
+      "CNA",
+      "CNA Originals"
+    ],
+    "exact": [
+      "Undercover Asia"
+    ],
+    "prefix": [
+      "Undercover Asia"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "sg.current.eastasiatonight",
+    "name": "East Asia Tonight",
+    "category": "时事",
+    "channels": [
+      "Channel NewsAsia",
+      "CNA"
+    ],
+    "exact": [
+      "East Asia Tonight"
+    ],
+    "prefix": [
+      "East Asia Tonight"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "cn.current.cgtnpoint",
+    "name": "The Point",
+    "category": "时事",
+    "channels": [
+      "CGTN"
+    ],
+    "exact": [
+      "The Point",
+      "The Point with Liu Xin"
+    ],
+    "prefix": [
+      "The Point"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "cn.current.cgtnworldinsight",
+    "name": "World Insight",
+    "category": "时事",
+    "channels": [
+      "CGTN"
+    ],
+    "exact": [
+      "World Insight",
+      "World Insight with Tian Wei"
+    ],
+    "prefix": [
+      "World Insight"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "cn.current.cgtndialogue",
+    "name": "Dialogue",
+    "category": "时事",
+    "channels": [
+      "CGTN"
+    ],
+    "exact": [
+      "Dialogue"
+    ],
+    "prefix": [
+      "Dialogue"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "kr.current.arirangnews",
+    "name": "Arirang News",
+    "category": "时事",
+    "channels": [
+      "Arirang TV"
+    ],
+    "exact": [
+      "Arirang News"
+    ],
+    "prefix": [
+      "Arirang News"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "kr.music.simplykpop",
+    "name": "Simply K-Pop",
+    "category": "音乐",
+    "channels": [
+      "Arirang TV"
+    ],
+    "exact": [
+      "Simply K-Pop"
+    ],
+    "prefix": [
+      "Simply K-Pop"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "de.science.galileo",
+    "name": "Galileo",
+    "category": "科教",
+    "channels": [
+      "ProSieben"
+    ],
+    "exact": [
+      "Galileo"
+    ],
+    "prefix": [
+      "Galileo"
+    ],
+    "language": "de"
+  },
+  {
+    "id": "de.economy.hoehlederloewen",
+    "name": "Die Höhle der Löwen",
+    "category": "财经",
+    "channels": [
+      "VOX"
+    ],
+    "exact": [
+      "Die Höhle der Löwen"
+    ],
+    "prefix": [
+      "Die Höhle der Löwen"
+    ],
+    "language": "de"
+  },
+  {
+    "id": "us.documentary.theunxplained",
+    "name": "The UnXplained",
+    "category": "纪录片",
+    "channels": [
+      "HISTORY"
+    ],
+    "exact": [
+      "The UnXplained"
+    ],
+    "prefix": [
+      "The UnXplained"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "jp.documentary.jounetsutairiku",
+    "name": "情熱大陸",
+    "category": "纪录片",
+    "channels": [
+      "TBS"
+    ],
+    "exact": [
+      "情熱大陸"
+    ],
+    "prefix": [
+      "情熱大陸"
+    ],
+    "language": "ja"
+  },
+  {
+    "id": "jp.variety.itteq",
+    "name": "世界の果てまでイッテQ!",
+    "category": "综艺",
+    "channels": [
+      "日本电视台"
+    ],
+    "exact": [
+      "世界の果てまでイッテQ!",
+      "世界の果てまでイッテQ！"
+    ],
+    "prefix": [
+      "世界の果てまでイッテQ"
+    ],
+    "language": "ja"
+  },
+  {
+    "id": "jp.current.houdoustation",
+    "name": "報道ステーション",
+    "category": "时事",
+    "channels": [
+      "朝日电视台"
+    ],
+    "exact": [
+      "報道ステーション"
+    ],
+    "prefix": [
+      "報道ステーション"
+    ],
+    "language": "ja"
+  },
+  {
+    "id": "kr.current.pdnotebook",
+    "name": "PD수첩",
+    "category": "时事",
+    "channels": [
+      "MBC TV"
+    ],
+    "exact": [
+      "PD수첩"
+    ],
+    "prefix": [
+      "PD수첩"
+    ],
+    "language": "ko"
+  },
+  {
+    "id": "kr.culture.kkokkomu",
+    "name": "꼬리에 꼬리를 무는 그날 이야기",
+    "category": "文化",
+    "channels": [
+      "SBS TV"
+    ],
+    "exact": [
+      "꼬리에 꼬리를 무는 그날 이야기"
+    ],
+    "prefix": [
+      "꼬리에 꼬리를 무는 그날 이야기"
+    ],
+    "language": "ko"
+  },
+  {
+    "id": "kr.current.sisachang",
+    "name": "시사기획 창",
+    "category": "时事",
+    "channels": [
+      "KBS 1TV",
+      "KBS World"
+    ],
+    "exact": [
+      "시사기획 창"
+    ],
+    "prefix": [
+      "시사기획 창"
+    ],
+    "language": "ko"
+  },
+  {
+    "id": "nz.current.qanda",
+    "name": "Q+A",
+    "category": "时事",
+    "channels": [
+      "TVNZ 1"
+    ],
+    "exact": [
+      "Q+A",
+      "Q&A"
+    ],
+    "prefix": [
+      "Q+A"
+    ],
+    "language": "en"
+  },
+  {
+    "id": "gb.politics.pmqs",
+    "name": "Prime Minister's Questions",
+    "category": "政治 → 英国",
+    "language": "en",
+    "channels": [
+      "BBC Parliament",
+      "BBC News",
+      "Sky News"
+    ],
+    "exact": [
+      "Prime Minister's Questions",
+      "PMQs"
+    ],
+    "prefix": [
+      "Prime Minister's Questions",
+      "PMQs"
+    ]
+  },
+  {
+    "id": "gb.politics.politicslive",
+    "name": "Politics Live",
+    "category": "政治 → 英国",
+    "language": "en",
+    "channels": [
+      "BBC Two",
+      "BBC News",
+      "BBC Parliament"
+    ],
+    "exact": [
+      "Politics Live"
+    ],
+    "prefix": [
+      "Politics Live"
+    ]
+  },
+  {
+    "id": "gb.politics.laurakuenssberg",
+    "name": "Sunday with Laura Kuenssberg",
+    "category": "政治 → 英国",
+    "language": "en",
+    "channels": [
+      "BBC One",
+      "BBC News"
+    ],
+    "exact": [
+      "Sunday with Laura Kuenssberg"
+    ],
+    "prefix": [
+      "Sunday with Laura Kuenssberg"
+    ]
+  },
+  {
+    "id": "us.politics.meetthepress",
+    "name": "Meet the Press",
+    "category": "政治 → 美国",
+    "language": "en",
+    "channels": [
+      "NBC"
+    ],
+    "exact": [
+      "Meet the Press"
+    ],
+    "prefix": [
+      "Meet the Press"
+    ]
+  },
+  {
+    "id": "us.politics.thisweek",
+    "name": "This Week",
+    "category": "政治 → 美国",
+    "language": "en",
+    "channels": [
+      "ABC"
+    ],
+    "exact": [
+      "This Week",
+      "This Week with George Stephanopoulos"
+    ],
+    "prefix": [
+      "This Week"
+    ]
+  },
+  {
+    "id": "us.politics.stateoftheunion",
+    "name": "State of the Union",
+    "category": "政治 → 美国",
+    "language": "en",
+    "channels": [
+      "CNN International",
+      "CNN 美国"
+    ],
+    "exact": [
+      "State of the Union"
+    ],
+    "prefix": [
+      "State of the Union"
+    ]
+  },
+  {
+    "id": "us.politics.insidepolitics",
+    "name": "Inside Politics",
+    "category": "政治 → 美国",
+    "language": "en",
+    "channels": [
+      "CNN International",
+      "CNN 美国"
+    ],
+    "exact": [
+      "Inside Politics"
+    ],
+    "prefix": [
+      "Inside Politics"
+    ]
+  },
+  {
+    "id": "us.politics.washingtonjournal",
+    "name": "Washington Journal",
+    "category": "政治 → 美国",
+    "language": "en",
+    "channels": [
+      "C-SPAN"
+    ],
+    "exact": [
+      "Washington Journal"
+    ],
+    "prefix": [
+      "Washington Journal"
+    ]
+  },
+  {
+    "id": "jp.politics.kokkaichuukei",
+    "name": "国会中継",
+    "category": "政治 → 日本",
+    "language": "ja",
+    "channels": [
+      "NHK综合",
+      "NHK教育"
+    ],
+    "exact": [
+      "国会中継"
+    ],
+    "prefix": [
+      "国会中継"
+    ]
+  },
+  {
+    "id": "jp.politics.nichiyotouron",
+    "name": "日曜討論",
+    "category": "政治 → 日本",
+    "language": "ja",
+    "channels": [
+      "NHK综合"
+    ],
+    "exact": [
+      "日曜討論"
+    ],
+    "prefix": [
+      "日曜討論"
+    ]
+  },
+  {
+    "id": "de.politics.carenmiosga",
+    "name": "Caren Miosga",
+    "category": "政治 → 德国",
+    "language": "de",
+    "channels": [
+      "Das Erste"
+    ],
+    "exact": [
+      "Caren Miosga"
+    ],
+    "prefix": [
+      "Caren Miosga"
+    ]
+  },
+  {
+    "id": "de.politics.maybritillner",
+    "name": "maybrit illner",
+    "category": "政治 → 德国",
+    "language": "de",
+    "channels": [
+      "ZDF"
+    ],
+    "exact": [
+      "maybrit illner"
+    ],
+    "prefix": [
+      "maybrit illner"
+    ]
+  },
+  {
+    "id": "de.politics.berichtausberlin",
+    "name": "Bericht aus Berlin",
+    "category": "政治 → 德国",
+    "language": "de",
+    "channels": [
+      "Das Erste"
+    ],
+    "exact": [
+      "Bericht aus Berlin"
+    ],
+    "prefix": [
+      "Bericht aus Berlin"
+    ]
+  },
+  {
+    "id": "de.politics.berlindirekt",
+    "name": "Berlin direkt",
+    "category": "政治 → 德国",
+    "language": "de",
+    "channels": [
+      "ZDF"
+    ],
+    "exact": [
+      "Berlin direkt"
+    ],
+    "prefix": [
+      "Berlin direkt"
+    ]
+  },
+  {
+    "id": "fr.politics.qag",
+    "name": "Questions au gouvernement",
+    "category": "政治 → 法国",
+    "language": "fr",
+    "channels": [
+      "France 3",
+      "LCP",
+      "Public Sénat"
+    ],
+    "exact": [
+      "Questions au gouvernement"
+    ],
+    "prefix": [
+      "Questions au gouvernement"
+    ]
+  },
+  {
+    "id": "fr.politics.cdanslair",
+    "name": "C dans l'air",
+    "category": "政治 → 法国",
+    "language": "fr",
+    "channels": [
+      "France 5"
+    ],
+    "exact": [
+      "C dans l'air"
+    ],
+    "prefix": [
+      "C dans l'air"
+    ]
+  }
 ]

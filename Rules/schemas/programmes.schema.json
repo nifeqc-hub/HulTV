@@ -101,6 +101,12 @@
             "maxLength": 64,
             "description": "Must match an id in categories."
           },
+          "language": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 16,
+            "description": "Optional BCP-47 native broadcast language tag (e.g. \"zh\", \"yue\", \"en\", \"ja\", \"ko\", \"de\", \"fr\")."
+          },
           "kind": {
             "enum": ["programme", "event"],
             "default": "programme",

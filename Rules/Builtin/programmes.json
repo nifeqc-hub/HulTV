@@ -123,7 +123,8 @@
         "fr": "Un journal télévisé quotidien couvrant l'actualité nationale et internationale.",
         "es": "Un noticiero diario que cubre acontecimientos nacionales e internacionales.",
         "it": "Un telegiornale quotidiano dedicato alle principali notizie nazionali e internazionali."
-      }
+      },
+      "language": "zh"
     },
     {
       "id": "chaowen-tianxia",
@@ -139,7 +140,8 @@
         "fr": "Une matinale d'information réunissant l'actualité internationale et nationale.",
         "es": "Informativo matutino con noticias nacionales, internacionales y de interés cotidiano.",
         "it": "Notiziario mattutino con aggiornamenti dall'Italia, dal mondo e sulla vita quotidiana."
-      }
+      },
+      "language": "zh"
     },
     {
       "id": "xinwen-30",
@@ -161,7 +163,8 @@
         "fr": "Un journal de la mi-journée résumant les grands événements du jour.",
         "es": "Resumen informativo del mediodía con las noticias más destacadas de la jornada.",
         "it": "Telegiornale di mezzogiorno con una sintesi delle notizie principali della giornata."
-      }
+      },
+      "language": "zh"
     },
     {
       "id": "dongfang-shikong",
@@ -177,7 +180,8 @@
         "fr": "Des reportages sur le terrain et des entretiens suivent l'évolution de l'actualité.",
         "es": "Reportajes sobre el terreno y entrevistas que siguen la evolución de la actualidad.",
         "it": "Servizi sul campo e interviste per seguire l'evoluzione dei fatti del giorno."
-      }
+      },
+      "language": "zh"
     },
     {
       "id": "haitai-liangan",
@@ -193,7 +197,8 @@
         "fr": "Actualités et débats consacrés aux affaires entre les deux rives du détroit de Taïwan.",
         "es": "Noticias y análisis sobre la actualidad a ambos lados del estrecho de Taiwán.",
         "it": "Notizie e approfondimenti dedicati all'attualità tra le due sponde dello stretto di Taiwan."
-      }
+      },
+      "language": "zh"
     },
     {
       "id": "tvb-news-630",
@@ -216,7 +221,8 @@
         "fr": "Le journal du soir phare de TVB couvrant Hong Kong, la Grande Chine et le monde.",
         "es": "El informativo vespertino insignia de TVB sobre Hong Kong, China y el mundo.",
         "it": "Il principale telegiornale serale di TVB su Hong Kong, Grande Cina e mondo."
-      }
+      },
+      "language": "yue"
     },
     {
       "id": "phoenix-morning",
@@ -238,7 +244,8 @@
         "fr": "Une matinale en direct relayant l'actualité internationale et financière de la nuit.",
         "es": "Informativo matinal en directo con las noticias globales y financieras de la noche.",
         "it": "Notiziario mattutino in diretta con le principali novità globali e finanziarie della notte."
-      }
+      },
+      "language": "zh"
     },
     {
       "id": "phoenix-express",
@@ -260,7 +267,8 @@
         "fr": "Un grand journal du soir en chinois reliant des correspondants à travers le monde.",
         "es": "Noticiero estelar en chino con conexiones en directo con corresponsales internacionales.",
         "it": "Telegiornale serale in lingua cinese con collegamenti in diretta da tutto il mondo."
-      }
+      },
+      "language": "zh"
     },
     {
       "id": "bbc-news-at-ten",
@@ -282,7 +290,8 @@
         "fr": "Le journal télévisé phare du soir de la BBC couvrant le Royaume-Uni et le monde.",
         "es": "El informativo nocturno insignia de la BBC sobre el Reino Unido y el mundo.",
         "it": "Il principale telegiornale serale della BBC su Regno Unito e attualità internazionale."
-      }
+      },
+      "language": "en"
     },
     {
       "id": "bbc-news-at-six",
@@ -304,7 +313,8 @@
         "fr": "Le journal de début de soirée de la BBC consacré à l'actualité britannique et mondiale.",
         "es": "Informativo vespertino de la BBC con noticias del Reino Unido y del extranjero.",
         "it": "Telegiornale preserale della BBC con servizi dal Regno Unito e dal mondo."
-      }
+      },
+      "language": "en"
     },
     {
       "id": "bbc-breakfast",
@@ -320,7 +330,8 @@
         "fr": "La matinale en direct de la BBC mêlant actualités, météo, sport et entretiens.",
         "es": "Magacín matinal en directo de la BBC con noticias, tiempo, deportes y entrevistas.",
         "it": "Programma mattutino in diretta della BBC con notizie, meteo, sport e interviste."
-      }
+      },
+      "language": "en"
     },
     {
       "id": "nhk-newsline",
@@ -342,7 +353,8 @@
         "fr": "Le journal en anglais de NHK consacré au Japon, à l'Asie et au reste du monde.",
         "es": "Informativo en inglés de NHK centrado en Japón, Asia y la actualidad mundial.",
         "it": "Notiziario in inglese di NHK dedicato a Giappone, Asia e attualità mondiale."
-      }
+      },
+      "language": "en"
     },
     {
       "id": "nhk-news-7",
@@ -365,7 +377,8 @@
         "fr": "Le grand journal de 19 h de NHK couvrant l'actualité japonaise et mondiale.",
         "es": "El informativo insignia de las 19:00 de NHK sobre Japón y el mundo.",
         "it": "Il principale telegiornale delle 19 di NHK su Giappone e notizie dal mondo."
-      }
+      },
+      "language": "ja"
     },
     {
       "id": "nhk-newswatch-9",
@@ -388,7 +401,8 @@
         "fr": "Le journal du soir de NHK mêlant décryptages, duplex et résultats sportifs.",
         "es": "Noticiero nocturno de NHK que combina análisis, conexiones en vivo y deportes.",
         "it": "Telegiornale serale di NHK con approfondimenti, collegamenti in diretta e sport."
-      }
+      },
+      "language": "ja"
     },
     {
       "id": "pbs-newshour",
@@ -410,7 +424,8 @@
         "fr": "Reportages approfondis et entretiens analysant l'actualité américaine et internationale.",
         "es": "Reportajes en profundidad y entrevistas que analizan la actualidad de EE. UU. y el mundo.",
         "it": "Approfondimenti e interviste sull'attualità statunitense e internazionale."
-      }
+      },
+      "language": "en"
     },
     {
       "id": "abc-world-news-tonight",
@@ -432,7 +447,8 @@
         "fr": "Le journal télévisé national du soir d'ABC couvrant les grands titres américains et mondiaux.",
         "es": "El informativo nocturno nacional de ABC con los principales titulares de EE. UU. y el mundo.",
         "it": "Il telegiornale serale nazionale di ABC con le principali notizie americane e globali."
-      }
+      },
+      "language": "en"
     },
     {
       "id": "nbc-nightly-news",
@@ -448,7 +464,8 @@
         "fr": "Le journal du soir d'NBC consacré aux grands événements américains et internationaux.",
         "es": "El noticiero nocturno de NBC sobre la actualidad estadounidense e internacional.",
         "it": "Il telegiornale serale di NBC con servizi dagli Stati Uniti e dal mondo."
-      }
+      },
+      "language": "en"
     },
     {
       "id": "cbs-evening-news",
@@ -464,7 +481,8 @@
         "fr": "L'un des plus anciens journaux du soir américains, alliant actualités et enquêtes.",
         "es": "Uno de los noticieros vespertinos más veteranos de EE. UU., con reportajes propios.",
         "it": "Uno dei telegiornali serali più longevi d'America, con notizie e inchieste originali."
-      }
+      },
+      "language": "en"
     },
     {
       "id": "cnn-newsroom",
@@ -480,7 +498,8 @@
         "fr": "Couverture en continu de l'actualité internationale par les rédactions de CNN.",
         "es": "Cobertura informativa continua de CNN con noticias de última hora en todo el mundo.",
         "it": "Copertura informativa continua di CNN con aggiornamenti in diretta da tutto il mondo."
-      }
+      },
+      "language": "en"
     },
     {
       "id": "tagesschau",
@@ -496,7 +515,8 @@
         "fr": "Le journal télévisé de référence de la chaîne allemande ARD.",
         "es": "El informativo alemán de referencia de ARD con noticias nacionales e internacionales.",
         "it": "Il principale telegiornale tedesco di ARD su attualità nazionale e internazionale."
-      }
+      },
+      "language": "de"
     },
     {
       "id": "heute-journal",
@@ -519,7 +539,8 @@
         "fr": "Le magazine d'information du soir de la ZDF mêlant décryptages et entretiens.",
         "es": "Magacín informativo nocturno de la ZDF alemana con análisis y entrevistas.",
         "it": "Rotocalco serale della ZDF tedesca con approfondimenti, analisi e interviste."
-      }
+      },
+      "language": "de"
     },
     {
       "id": "journal-20h",
@@ -543,7 +564,8 @@
         "fr": "Le grand journal télévisé français de 20 heures couvrant l'actualité nationale et mondiale.",
         "es": "El informativo francés estelar de las 20:00 con noticias nacionales e internacionales.",
         "it": "Il telegiornale francese delle 20 dedicato all'attualità nazionale e internazionale."
-      }
+      },
+      "language": "fr"
     },
     {
       "id": "tg1",
@@ -566,7 +588,8 @@
         "fr": "Le principal journal télévisé italien de Rai 1 couvrant l'actualité nationale et mondiale.",
         "es": "El principal telegiornale italiano de Rai 1 sobre actualidad nacional e internacional.",
         "it": "Il principale telegiornale italiano di Rai 1 con notizie dall'Italia e dal mondo."
-      }
+      },
+      "language": "it"
     },
     {
       "id": "telediario",
@@ -589,7 +612,8 @@
         "fr": "Le journal télévisé phare de la télévision publique espagnole TVE.",
         "es": "El informativo insignia de TVE con la actualidad de España, América Latina y el mundo.",
         "it": "Il principale telegiornale della TV pubblica spagnola TVE su Spagna e mondo."
-      }
+      },
+      "language": "es"
     },
     {
       "id": "kbs-news-9",
@@ -612,7 +636,8 @@
         "fr": "Le grand journal de 21 h de KBS couvrant l'actualité coréenne et internationale.",
         "es": "El informativo insignia de las 21:00 de KBS sobre Corea y el mundo.",
         "it": "Il principale telegiornale delle 21 di KBS su Corea e attualità internazionale."
-      }
+      },
+      "language": "ko"
     },
     {
       "id": "jtbc-newsroom",
@@ -634,7 +659,8 @@
         "fr": "Le journal du soir de JTBC, réputé pour ses enquêtes et sa vérification des faits.",
         "es": "Noticiero vespertino de JTBC reconocido por su verificación de datos e investigación.",
         "it": "Telegiornale serale di JTBC noto per il fact-checking e le inchieste giornalistiche."
-      }
+      },
+      "language": "ko"
     },
     {
       "id": "aljazeera-newshour",
@@ -656,7 +682,8 @@
         "fr": "Le grand journal d'une heure d'Al Jazeera consacré au Moyen-Orient et au monde.",
         "es": "Informativo global de una hora de Al Jazeera sobre Oriente Medio y la actualidad mundial.",
         "it": "Notiziario internazionale di un'ora di Al Jazeera su Medio Oriente e affari globali."
-      }
+      },
+      "language": "en"
     },
     {
       "id": "dw-news",
@@ -672,7 +699,8 @@
         "fr": "L'actualité internationale de Deutsche Welle analysée sous un angle européen.",
         "es": "Informativo internacional de Deutsche Welle con una perspectiva europea de la actualidad.",
         "it": "Notiziario internazionale di Deutsche Welle con uno sguardo europeo sui fatti globali."
-      }
+      },
+      "language": "en"
     },
     {
       "id": "jiaodian-fangtan",
@@ -688,7 +716,8 @@
         "fr": "Enquêtes de terrain et entretiens décryptent les grands sujets de société.",
         "es": "Entrevistas y reportajes de investigación sobre temas candentes de la sociedad.",
         "it": "Inchieste sul campo e interviste per approfondire i temi caldi della società."
-      }
+      },
+      "language": "zh"
     },
     {
       "id": "xinwen-1plus1",
@@ -710,7 +739,8 @@
         "fr": "Une émission d'entretien et de commentaire dédiée à un grand sujet d'actualité.",
         "es": "Programa de entrevistas y análisis centrado en un gran tema de actualidad.",
         "it": "Programma di interviste e commento dedicato a un tema centrale dell'attualità."
-      }
+      },
+      "language": "zh"
     },
     {
       "id": "huanqiu-shixian",
@@ -726,7 +756,8 @@
         "fr": "Reportages et analyses en plateau consacrés aux grands enjeux internationaux.",
         "es": "Reportajes y análisis en estudio sobre los asuntos internacionales más relevantes.",
         "it": "Servizi e analisi in studio dedicati ai principali temi di politica internazionale."
-      }
+      },
+      "language": "zh"
     },
     {
       "id": "xinwen-diaocha",
@@ -742,7 +773,8 @@
         "fr": "Un magazine d'investigation qui décrypte des affaires d'intérêt public.",
         "es": "Programa de periodismo de investigación que profundiza en hechos de interés público.",
         "it": "Programma di giornalismo investigativo che approfondisce vicende di interesse pubblico."
-      }
+      },
+      "language": "zh"
     },
     {
       "id": "shijie-zhoukan",
@@ -758,7 +790,8 @@
         "fr": "Un rendez-vous hebdomadaire revenant sur les grands événements internationaux.",
         "es": "Repaso semanal a la actualidad internacional con reportajes y análisis.",
         "it": "Approfondimento settimanale sui grandi eventi internazionali della settimana."
-      }
+      },
+      "language": "zh"
     },
     {
       "id": "xinwen-zhoukan",
@@ -774,7 +807,8 @@
         "fr": "Un magazine hebdomadaire revenant sur les faits marquants et les personnalités de la semaine.",
         "es": "Revista informativa semanal que repasa las noticias y protagonistas de la semana.",
         "it": "Settimanale di informazione che ripercorre i fatti e i protagonisti della settimana."
-      }
+      },
+      "language": "zh"
     },
     {
       "id": "60-minutes",
@@ -796,7 +830,8 @@
         "fr": "Le célèbre magazine d'investigation de CBS mêlant grandes interviews et enquêtes.",
         "es": "El célebre magacín de periodismo de investigación de CBS con grandes entrevistas.",
         "it": "Il celebre rotocalco investigativo di CBS con grandi interviste e inchieste."
-      }
+      },
+      "language": "en"
     },
     {
       "id": "bbc-newsnight",
@@ -818,7 +853,8 @@
         "fr": "Le magazine d'actualité nocturne de la BBC, réputé pour ses entretiens incisifs.",
         "es": "Programa nocturno de actualidad de la BBC célebre por sus entrevistas y debates.",
         "it": "Programma di approfondimento notturno della BBC noto per interviste e dibattiti incisivi."
-      }
+      },
+      "language": "en"
     },
     {
       "id": "bbc-hardtalk",
@@ -840,7 +876,8 @@
         "fr": "Des entretiens en tête-à-tête sans concession avec des personnalités internationales.",
         "es": "Entrevistas cara a cara en profundidad con líderes y figuras internacionales.",
         "it": "Interviste faccia a faccia serrate con leader e protagonisti della scena mondiale."
-      }
+      },
+      "language": "en"
     },
     {
       "id": "bbc-question-time",
@@ -856,7 +893,8 @@
         "fr": "Un débat public de la BBC où le public interroge responsables politiques et experts.",
         "es": "Programa de debate de la BBC en el que el público pregunta a políticos y analistas.",
         "it": "Dibattito televisivo della BBC in cui il pubblico in studio interroga politici ed esperti."
-      }
+      },
+      "language": "en"
     },
     {
       "id": "fareed-zakaria-gps",
@@ -878,7 +916,8 @@
         "fr": "L'émission hebdomadaire de CNN dédiée à la géopolitique et à l'économie mondiale.",
         "es": "Programa semanal de CNN que analiza la geopolítica y la economía global.",
         "it": "Programma settimanale di CNN dedicato a geopolitica ed economia globale."
-      }
+      },
+      "language": "en"
     },
     {
       "id": "anderson-cooper-360",
@@ -901,7 +940,8 @@
         "fr": "Le rendez-vous en prime time de CNN mêlant enquêtes et interviews en direct.",
         "es": "Informativo estelar de CNN con reportajes en profundidad y entrevistas en directo.",
         "it": "Programma serale di punta di CNN con approfondimenti e interviste in diretta."
-      }
+      },
+      "language": "en"
     },
     {
       "id": "meet-the-press",
@@ -917,7 +957,8 @@
         "fr": "L'émission politique dominicale de référence sur NBC consacrée aux décideurs américains.",
         "es": "El veterano programa dominical de política y entrevistas de NBC.",
         "it": "Lo storico programma domenicale di politica e interviste di NBC."
-      }
+      },
+      "language": "en"
     },
     {
       "id": "pbs-frontline",
@@ -940,7 +981,8 @@
         "fr": "La série documentaire d'investigation de PBS consacrée aux grands enjeux contemporains.",
         "es": "Serie documental de investigación de PBS sobre grandes asuntos políticos y sociales.",
         "it": "Serie di documentari investigativi di PBS sui grandi temi politici e internazionali."
-      }
+      },
+      "language": "en"
     },
     {
       "id": "closeup-gendai",
@@ -963,7 +1005,8 @@
         "fr": "Un magazine d'actualité de NHK explorant les mutations sociales et économiques.",
         "es": "Programa de actualidad de NHK que analiza tendencias sociales, económicas y globales.",
         "it": "Approfondimento di NHK dedicato alle tendenze sociali, economiche e internazionali."
-      }
+      },
+      "language": "ja"
     },
     {
       "id": "sissy-world-weekly",
@@ -985,7 +1028,8 @@
         "fr": "Une émission hebdomadaire en chinois analysant la politique, l'économie et le climat mondiaux.",
         "es": "Programa semanal en chino sobre política internacional, economía y cambio climático.",
         "it": "Programma settimanale in cinese su politica internazionale, economia e clima."
-      }
+      },
+      "language": "zh"
     },
     {
       "id": "jingji-banxiaoshi",
@@ -1001,7 +1045,8 @@
         "fr": "Des reportages sur le terrain analysant l'impact des mutations économiques sur les secteurs et les ménages.",
         "es": "Reportajes sobre el terreno que analizan el impacto de los cambios económicos.",
         "it": "Servizi sul campo per osservare come i cambiamenti economici influenzano imprese e cittadini."
-      }
+      },
+      "language": "zh"
     },
     {
       "id": "jingji-xinxi",
@@ -1017,7 +1062,8 @@
         "fr": "Un journal économique quotidien résumant l'actualité des marchés et des industries.",
         "es": "Resumen diario de la actualidad económica, industrial y de los mercados financieros.",
         "it": "Notiziario economico serale su mercati finanziari, industria e congiuntura globale."
-      }
+      },
+      "language": "zh"
     },
     {
       "id": "diyi-shijian",
@@ -1033,7 +1079,8 @@
         "fr": "La matinale économique de CCTV-2 dédiée à la consommation et aux marchés mondiaux.",
         "es": "Informativo económico matutino de CCTV-2 sobre consumo y mercados globales.",
         "it": "Programma economico mattutino di CCTV-2 dedicato a consumi e mercati globali."
-      }
+      },
+      "language": "zh"
     },
     {
       "id": "tianxia-caijing",
@@ -1049,7 +1096,8 @@
         "fr": "Un rendez-vous financier de la mi-journée suivant les marchés chinois et internationaux.",
         "es": "Informativo financiero del mediodía sobre las bolsas chinas e internacionales.",
         "it": "Notiziario finanziario di mezzogiorno dedicato ai mercati cinesi e internazionali."
-      }
+      },
+      "language": "zh"
     },
     {
       "id": "squawk-box",
@@ -1071,7 +1119,8 @@
         "fr": "La matinale financière phare de CNBC réunissant dirigeants d'entreprise et analystes.",
         "es": "El programa financiero matinal insignia de CNBC con líderes de Wall Street y empresas.",
         "it": "Il celebre programma finanziario mattutino di CNBC con ospiti di Wall Street e analisi dei mercati."
-      }
+      },
+      "language": "en"
     },
     {
       "id": "closing-bell",
@@ -1093,7 +1142,8 @@
         "fr": "Suivi en direct de la clôture de Wall Street et des résultats d'entreprises.",
         "es": "Cobertura en directo del cierre de Wall Street y análisis de resultados empresariales.",
         "it": "Diretta dedicata alla chiusura di Wall Street con analisi di mercato e trimestrali."
-      }
+      },
+      "language": "en"
     },
     {
       "id": "mad-money",
@@ -1115,7 +1165,8 @@
         "fr": "L'émission boursière rythmée de CNBC consacrée aux actions, secteurs et résultats.",
         "es": "Programa bursátil de CNBC que analiza acciones, sectores y resultados financieros.",
         "it": "Programma di finanza di CNBC dedicato all'analisi di titoli, settori e bilanci."
-      }
+      },
+      "language": "en"
     },
     {
       "id": "bloomberg-surveillance",
@@ -1131,7 +1182,8 @@
         "fr": "La matinale de Bloomberg consacrée à la macroéconomie, aux banques centrales et aux marchés.",
         "es": "Programa matinal de Bloomberg centrado en macroeconomía, bancos centrales y mercados.",
         "it": "Programma mattutino di Bloomberg su macroeconomia, banche centrali e mercati globali."
-      }
+      },
+      "language": "en"
     },
     {
       "id": "wbs-tvtokyo",
@@ -1154,7 +1206,8 @@
         "fr": "Le journal économique du soir de TV Tokyo dédié à l'innovation et aux marchés mondiaux.",
         "es": "Informativo económico nocturno de TV Tokyo sobre tecnología, industria y mercados.",
         "it": "Telegiornale economico serale di TV Tokyo su tecnologia, industria ed economia globale."
-      }
+      },
+      "language": "en"
     },
     {
       "id": "baijia-jiangtan",
@@ -1170,7 +1223,8 @@
         "fr": "Des conférences accessibles sur l'histoire, la littérature classique et la culture chinoise.",
         "es": "Conferencias divulgativas sobre personajes históricos, literatura clásica y cultura.",
         "it": "Lezioni divulgative su personaggi storici, letteratura classica e cultura cinese."
-      }
+      },
+      "language": "zh"
     },
     {
       "id": "zhongguo-shici",
@@ -1186,7 +1240,8 @@
         "fr": "Un jeu télévisé culturel dédié à la poésie classique chinoise et à son commentaire.",
         "es": "Concurso cultural y coloquio en torno a la poesía clásica china.",
         "it": "Quiz culturale e approfondimento dedicato alla poesia classica cinese."
-      }
+      },
+      "language": "zh"
     },
     {
       "id": "guojia-baocang",
@@ -1202,7 +1257,8 @@
         "fr": "Les trésors des grands musées racontés à travers leur histoire et leurs figures marquantes.",
         "es": "Un recorrido por tesoros de museos y las historias humanas que encierran.",
         "it": "I tesori dei musei raccontati attraverso la storia e le persone che li hanno resi celebri."
-      }
+      },
+      "language": "zh"
     },
     {
       "id": "langduzhe",
@@ -1218,7 +1274,8 @@
         "fr": "Une émission culturelle mêlant entretiens intimistes et lectures de textes littéraires.",
         "es": "Programa cultural que combina entrevistas personales con la lectura de textos literarios.",
         "it": "Programma culturale che unisce interviste personali alla lettura di testi letterari."
-      }
+      },
+      "language": "zh"
     },
     {
       "id": "dianji-zhongguo",
@@ -1234,7 +1291,8 @@
         "fr": "Mises en scène et commentaires retraçant la naissance et l'héritage des grands classiques chinois.",
         "es": "Dramatizaciones y coloquios sobre el origen y legado de los clásicos chinos.",
         "it": "Ricostruzioni sceniche e commenti dedicati alla nascita e all'eredità dei classici cinesi."
-      }
+      },
+      "language": "zh"
     },
     {
       "id": "guobao-shuohua",
@@ -1250,7 +1308,8 @@
         "fr": "Des micro-documentaires de cinq minutes donnant vie à de grands trésors archéologiques.",
         "es": "Microdocumentales de cinco minutos que acercan tesoros históricos de los museos chinos.",
         "it": "Micro-documentari di cinque minuti che raccontano capolavori dei musei cinesi."
-      }
+      },
+      "language": "zh"
     },
     {
       "id": "jinri-shuofa",
@@ -1266,7 +1325,8 @@
         "fr": "Des questions juridiques du quotidien expliquées à partir de cas concrets.",
         "es": "Cuestiones legales cotidianas explicadas a través de casos reales.",
         "it": "Questioni legali di tutti i giorni spiegate attraverso casi concreti."
-      }
+      },
+      "language": "zh"
     },
     {
       "id": "dengzhe-wo",
@@ -1282,7 +1342,8 @@
         "fr": "Des récits émouvants de personnes à la recherche de proches disparus.",
         "es": "Historias conmovedoras de personas que buscan reencontrarse con sus familiares.",
         "it": "Storie toccanti di persone alla ricerca di familiari lontani o scomparsi."
-      }
+      },
+      "language": "zh"
     },
     {
       "id": "yixian",
@@ -1298,7 +1359,8 @@
         "fr": "Une série documentaire judiciaire suivant des enquêtes policières et leurs enseignements.",
         "es": "Serie documental policial y jurídica que reconstruye investigaciones reales.",
         "it": "Serie documentaria giudiziaria che segue indagini reali e i loro risvolti legali."
-      }
+      },
+      "language": "zh"
     },
     {
       "id": "dongwu-shijie",
@@ -1314,7 +1376,8 @@
         "fr": "Des images animalières explorant les comportements et habitats de la faune sauvage.",
         "es": "Imágenes de naturaleza que exploran el comportamiento y hábitats de la fauna salvaje.",
         "it": "Immagini naturalistiche dedicate al comportamento e agli habitat degli animali selvatici."
-      }
+      },
+      "language": "zh"
     },
     {
       "id": "ren-yu-ziran",
@@ -1330,7 +1393,8 @@
         "fr": "Une exploration des écosystèmes et de la relation entre l'humain et la nature.",
         "es": "Una mirada a los ecosistemas y a la relación entre el ser humano y la naturaleza.",
         "it": "Un viaggio negli ecosistemi e nel rapporto tra l'uomo e il mondo naturale."
-      }
+      },
+      "language": "zh"
     },
     {
       "id": "tansuo-faxian",
@@ -1352,7 +1416,8 @@
         "fr": "Une série d'exploration dédiée à l'archéologie, l'histoire, la géographie et la science.",
         "es": "Serie divulgativa que explora misterios de la arqueología, la historia y la ciencia.",
         "it": "Serie divulgativa dedicata ad archeologia, storia, geografia e scienza."
-      }
+      },
+      "language": "zh"
     },
     {
       "id": "dili-zhongguo",
@@ -1374,7 +1439,8 @@
         "fr": "Des expéditions scientifiques expliquant la géologie des paysages remarquables de Chine.",
         "es": "Expediciones de campo que explican la geología detrás de los paisajes de China.",
         "it": "Spedizioni sul campo alla scoperta della geologia e dei paesaggi naturali della Cina."
-      }
+      },
+      "language": "zh"
     },
     {
       "id": "bbc-horizon",
@@ -1396,7 +1462,8 @@
         "fr": "La célèbre série documentaire scientifique de la BBC dédiée aux grandes avancées.",
         "es": "La emblemática serie documental científica de la BBC sobre avances e investigación.",
         "it": "La storica serie di documentari scientifici della BBC dedicata a ricerca e innovazione."
-      }
+      },
+      "language": "en"
     },
     {
       "id": "pbs-nova",
@@ -1418,7 +1485,8 @@
         "fr": "La grande série documentaire scientifique de PBS sur l'espace, l'ingénierie et la découverte.",
         "es": "La principal serie documental científica de PBS sobre ciencia, ingeniería y espacio.",
         "it": "La principale serie scientifica di PBS dedicata a spazio, ingegneria e scoperte."
-      }
+      },
+      "language": "en"
     },
     {
       "id": "pbs-nature",
@@ -1440,7 +1508,8 @@
         "fr": "La série d'histoire naturelle de PBS consacrée à la vie sauvage à travers le monde.",
         "es": "La aclamada serie de historia natural de PBS sobre la vida salvaje en todo el mundo.",
         "it": "L'acclamata serie naturalistica di PBS dedicata alla fauna selvatica di tutto il mondo."
-      }
+      },
+      "language": "en"
     },
     {
       "id": "shejian",
@@ -1456,7 +1525,8 @@
         "fr": "Une série documentaire explorant les traditions culinaires et le quotidien en Chine.",
         "es": "Serie documental sobre la gastronomía regional china, sus oficios y la vida cotidiana.",
         "it": "Serie documentaria dedicata alle tradizioni gastronomiche regionali e alla vita quotidiana in Cina."
-      }
+      },
+      "language": "zh"
     },
     {
       "id": "hangpai-zhongguo",
@@ -1472,7 +1542,8 @@
         "fr": "Une série documentaire entièrement filmée du ciel dévoilant les paysages et villes de Chine.",
         "es": "Serie documental aérea que recorre los paisajes, ciudades y patrimonio de China.",
         "it": "Serie documentaria interamente girata dall'alto sui paesaggi e le città della Cina."
-      }
+      },
+      "language": "zh"
     },
     {
       "id": "hexi-zoulang",
@@ -1488,7 +1559,8 @@
         "fr": "Une fresque documentaire retraçant deux millénaires d'histoire sur la route de la Soie.",
         "es": "Documental histórico sobre dos milenios de historia de la Ruta de la Seda en el corredor de Hexi.",
         "it": "Documentario storico su duemila anni di storia lungo la Via della Seta nel corridoio di Hexi."
-      }
+      },
+      "language": "zh"
     },
     {
       "id": "fengwei-renjian",
@@ -1510,7 +1582,8 @@
         "fr": "Une série documentaire gastronomique suivant les saveurs et savoir-faire à travers le monde.",
         "es": "Documental gastronómico global que rastrea el viaje de sabores e ingredientes entre culturas.",
         "it": "Documentario gastronomico globale sul viaggio di ingredienti, sapori e tradizioni culinarie."
-      }
+      },
+      "language": "zh"
     },
     {
       "id": "planet-earth",
@@ -1534,7 +1607,8 @@
         "fr": "La série documentaire culte de la BBC dévoilant la beauté des grands écosystèmes terrestres.",
         "es": "La emblemática serie de naturaleza de la BBC sobre los grandes ecosistemas del planeta.",
         "it": "La celebre serie naturalistica della BBC sugli habitat più straordinari della Terra."
-      }
+      },
+      "language": "en"
     },
     {
       "id": "blue-planet",
@@ -1557,7 +1631,8 @@
         "fr": "La grande série documentaire de la BBC plongeant au cœur des océans et de leur faune.",
         "es": "Serie documental de la BBC que explora la fascinante vida en las profundidades marinas.",
         "it": "Serie documentaria della BBC dedicata alla straordinaria vita negli oceani della Terra."
-      }
+      },
+      "language": "en"
     },
     {
       "id": "nhk-special",
@@ -1580,7 +1655,8 @@
         "fr": "La grande case documentaire de NHK consacrée à la science, l'histoire et la société.",
         "es": "El espacio documental insignia de NHK sobre ciencia, historia, naturaleza y sociedad.",
         "it": "La principale collana di documentari di NHK su scienza, storia, natura e società."
-      }
+      },
+      "language": "ja"
     },
     {
       "id": "chunwan",
@@ -1604,7 +1680,8 @@
         "fr": "Le grand gala annuel du Nouvel An lunaire mêlant musique, danse, opéra et humour.",
         "es": "La gran gala anual del Año Nuevo lunar con música, danza, ópera y comedia.",
         "it": "Il grande gala annuale del Capodanno lunare tra musica, danza, opera e comicità."
-      }
+      },
+      "language": "zh"
     },
     {
       "id": "kaimen-daji",
@@ -1620,7 +1697,8 @@
         "fr": "Un jeu musical familial rythmé par des blind tests et des prestations sur scène.",
         "es": "Concurso musical familiar centrado en adivinar canciones y actuaciones en vivo.",
         "it": "Gioco musicale per tutta la famiglia basato sul riconoscimento di brani e performance dal vivo."
-      }
+      },
+      "language": "zh"
     },
     {
       "id": "singer-cn",
@@ -1642,7 +1720,8 @@
         "fr": "Une compétition musicale en direct réunissant des chanteurs confirmés sur scène.",
         "es": "Concurso musical en directo que reúne a reconocidos vocalistas sobre un mismo escenario.",
         "it": "Competizione musicale dal vivo che mette a confronto interpreti affermati sul palco."
-      }
+      },
+      "language": "zh"
     },
     {
       "id": "running-man",
@@ -1664,7 +1743,8 @@
         "fr": "La célèbre émission de divertissement coréenne de SBS rythmée par des défis ludiques.",
         "es": "El exitoso programa surcoreano de variedades de SBS lleno de pruebas y humor.",
         "it": "Il celebre varietà sudcoreano di SBS ricco di sfide divertenti e ospiti."
-      }
+      },
+      "language": "ko"
     },
     {
       "id": "nhk-kohaku",
@@ -1688,7 +1768,8 @@
         "fr": "Le célèbre gala musical du réveillon du Nouvel An sur NHK réunissant les plus grandes stars japonaises.",
         "es": "La emblemática gala musical de Nochevieja de NHK con los artistas más populares de Japón.",
         "it": "Lo storico gala musicale di Capodanno di NHK con i più grandi artisti del Giappone."
-      }
+      },
+      "language": "zh"
     },
     {
       "id": "snl",
@@ -1710,7 +1791,8 @@
         "fr": "La célèbre émission américaine de sketchs comiques et de musique en direct sur NBC.",
         "es": "El mítico programa nocturno en directo de comedia de sketches y música de NBC.",
         "it": "Lo storico show comico e musicale dal vivo del sabato sera in onda su NBC."
-      }
+      },
+      "language": "en"
     },
     {
       "id": "top-gear",
@@ -1732,7 +1814,8 @@
         "fr": "La célèbre émission automobile britannique mêlant essais spectaculaires, humour et défis.",
         "es": "El famoso programa británico del motor de la BBC con pruebas, humor y retos en carretera.",
         "it": "Il celebre programma automobilistico della BBC tra prove su pista, ironia e grandi viaggi."
-      }
+      },
+      "language": "en"
     },
     {
       "id": "mianduimian",
@@ -1748,7 +1831,8 @@
         "fr": "Des entretiens approfondis en tête-à-tête avec des témoins et acteurs de l'actualité.",
         "es": "Entrevistas extensas cara a cara con protagonistas de la actualidad y expertos.",
         "it": "Lunghe interviste faccia a faccia con protagonisti dell'attualità e personalità di rilievo."
-      }
+      },
+      "language": "zh"
     },
     {
       "id": "yuanzhuopai",
@@ -1770,7 +1854,8 @@
         "fr": "Une table ronde culturelle décontractée réunissant écrivains et penseurs autour de sujets de société.",
         "es": "Tertulia cultural distendida donde escritores e invitados debaten sobre sociedad y cultura.",
         "it": "Salotto culturale informale in cui scrittori e ospiti discutono di società e costume."
-      }
+      },
+      "language": "zh"
     },
     {
       "id": "tonight-show",
@@ -1792,7 +1877,8 @@
         "fr": "Le célèbre late-night show de NBC mêlant humour, interviews de célébrités et musique.",
         "es": "El clásico programa nocturno de NBC con monólogos de humor, celebridades y música.",
         "it": "Lo storico late-night show di NBC tra monologhi comici, ospiti famosi e musica."
-      }
+      },
+      "language": "en"
     },
     {
       "id": "late-show",
@@ -1814,7 +1900,8 @@
         "fr": "Le late-night show de CBS associant satire politique et grands entretiens.",
         "es": "Programa nocturno de entrevistas de CBS con sátira de actualidad e invitados destacados.",
         "it": "Il late-night show di CBS celebre per la satira sull'attualità e i grandi ospiti."
-      }
+      },
+      "language": "en"
     },
     {
       "id": "last-week-tonight",
@@ -1836,7 +1923,8 @@
         "fr": "L'émission satirique de HBO proposant des enquêtes fouillées et mordantes sur l'actualité.",
         "es": "Programa satírico de HBO con investigaciones profundas y mordaces sobre temas públicos.",
         "it": "Programma satirico di HBO noto per inchieste approfondite e ironiche su temi pubblici."
-      }
+      },
+      "language": "en"
     },
     {
       "id": "daily-show",
@@ -1852,7 +1940,8 @@
         "fr": "L'émission satirique américaine décryptant avec humour la politique et les médias.",
         "es": "Programa satírico nocturno que comenta con humor la política y los medios.",
         "it": "Storico show satirico americano che commenta con ironia politica e informazione."
-      }
+      },
+      "language": "en"
     },
     {
       "id": "graham-norton",
@@ -1868,7 +1957,8 @@
         "fr": "Le talk-show britannique culte de la BBC mêlant humour et stars internationales sur le même canapé.",
         "es": "El popular programa británico de entrevistas de la BBC famoso por su humor y grandes estrellas.",
         "it": "Il celebre talk show britannico della BBC noto per la verve e gli ospiti internazionali."
-      }
+      },
+      "language": "en"
     },
     {
       "id": "tiyu-shijie",
@@ -1884,7 +1974,8 @@
         "fr": "Un magazine sportif quotidien couvrant les grandes compétitions nationales et mondiales.",
         "es": "Magacín deportivo nocturno con la actualidad de las competiciones nacionales e internacionales.",
         "it": "Rotocalco sportivo serale dedicato ai principali eventi sportivi nazionali e internazionali."
-      }
+      },
+      "language": "zh"
     },
     {
       "id": "sportscenter",
@@ -1906,7 +1997,8 @@
         "fr": "Le journal sportif phare d'ESPN réunissant résumés, scores et analyses.",
         "es": "El informativo deportivo insignia de ESPN con resúmenes, resultados y análisis.",
         "it": "Il principale notiziario sportivo di ESPN con highlights, risultati e commenti."
-      }
+      },
+      "language": "en"
     },
     {
       "id": "ufc-event",
@@ -1970,7 +2062,8 @@
         "fr": "Un magazine hebdomadaire de football mêlant résumés, portraits de joueurs et rétrospectives.",
         "es": "Magacín semanal de fútbol con resúmenes, perfiles de jugadores y reportajes clásicos.",
         "it": "Settimanale calcistico dedicato a highlights, ritratti di campioni e grandi storie di calcio."
-      }
+      },
+      "language": "zh"
     },
     {
       "id": "zuqiu-zhiye",
@@ -1986,7 +2079,8 @@
         "fr": "Un rendez-vous hebdomadaire consacré au football chinois, ses championnats et sélections.",
         "es": "Programa semanal dedicado a las ligas chinas de fútbol y a sus selecciones.",
         "it": "Approfondimento settimanale sul calcio cinese, i suoi campionati e le nazionali."
-      }
+      },
+      "language": "zh"
     },
     {
       "id": "match-of-the-day",
@@ -2009,7 +2103,8 @@
         "fr": "L'émission culte de la BBC dédiée aux résumés et analyses de la Premier League.",
         "es": "El emblemático programa de la BBC con resúmenes y análisis de la Premier League.",
         "it": "Lo storico programma della BBC con gli highlights e le analisi della Premier League."
-      }
+      },
+      "language": "en"
     },
     {
       "id": "premier-league",
@@ -2178,7 +2273,8 @@
         "fr": "L'émission de plateau culte sur la NBA, réputée pour son humour et ses analyses franches.",
         "es": "El premiado programa de estudio de la NBA famoso por su humor y análisis directo.",
         "it": "Il premiato programma da studio sulla NBA celebre per ironia e analisi schiette."
-      }
+      },
+      "language": "en"
     },
     {
       "id": "cba-live",

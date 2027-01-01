@@ -377,12 +377,20 @@ final class OnnxAsrEngine {
 
         void close() {
             if (session != null) {
-                session.close();
+                ParakeetSession s = session;
                 session = null;
+                if (!SpeechModelWarmup.returnOnnx(pack.id, s)) {
+                    s.close();
+                }
             }
         }
 
         void prepare() throws Exception {
+            ParakeetSession warm = SpeechModelWarmup.borrowOnnx(pack.id);
+            if (warm != null) {
+                session = warm;
+                return;
+            }
             session = new ParakeetSession(pack.dir(context));
         }
 

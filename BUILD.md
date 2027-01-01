@@ -1,12 +1,12 @@
-# Build HulTV 1.0.62 from source
+# Build HulTV 1.1.0 from source
 
 This source distribution contains Apple TV and Android TV together. Review
 [the HulTV license](LICENSE) and [the separate TVEngine license](Vendor/TVEngine/LICENSE)
 before redistributing either component.
 
-`Vendor/TVEngine` contains the exact local TVEngine 0.1.31 release snapshot,
-including the Rust sources and Android FFmpeg corresponding source. The
-TVEngine source revision is recorded in [VERSION.json](VERSION.json).
+`Vendor/TVEngine` contains the bundled TVEngine 0.1.34 integration and
+Rust source snapshot. The optional Android FFmpeg decoders and corresponding
+source are retained from the previously published upstream build.
 
 ## Apple TV
 

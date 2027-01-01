@@ -18,6 +18,7 @@ struct ProgrammeGuideView: View {
     private static let posterSize = CGSize(width: 500, height: 280)
     private static let selectedRowHeight: CGFloat = 118
     @State private var timelineIndex = 0
+    @State private var timelineEndToken: UInt64?
     @State private var showsCandidates = false
     @State private var candidateIndex = 0
     @State private var correction: ProgrammeSummary.Choice?
@@ -187,7 +188,10 @@ struct ProgrammeGuideView: View {
         .animation(reduceMotion ? nil : AppTheme.Motion.hierarchy, value: showsCandidates)
         .onChange(of: model.guidePage?.token) { _, _ in
             let matched = model.guidePage?.programmes ?? []
-            if let page = model.guidePage, let currentID = page.restored,
+            if let page = model.guidePage, page.token == timelineEndToken {
+                timelineEndToken = nil
+                timelineIndex = max(0, matched.count - 1)
+            } else if let page = model.guidePage, let currentID = page.restored,
                let idx = matched.firstIndex(where: { $0.id == currentID }) {
                 timelineIndex = idx
             } else {
@@ -337,7 +341,13 @@ struct ProgrammeGuideView: View {
         model.schedule.input()
         if let page = model.guidePage, next < 0 || next >= count {
             let offset = page.offset + (next < 0 ? -page.size : page.size)
-            guard offset >= 0, offset < page.total else { return }
+            guard offset >= 0, offset < page.total else {
+                let target = window + (next < 0 ? -1 : 1)
+                if (0..<page.window_count).contains(target) {
+                    loadTimelineWindow(target, reference: page.reference, backward: next < 0)
+                }
+                return
+            }
             model.showProgrammePage(offset: offset) { newPage in
                 timelineIndex = next < 0 ? max(0, newPage.programmes.count - 1) : 0
             }
@@ -408,8 +418,7 @@ struct ProgrammeGuideView: View {
             return left > 0 ? left : nil
         }()
         let subtitleLine: String = {
-            let category = item.recognition?.target.category ?? ""
-            return category
+            item.recognition?.target.categoryWithLanguage ?? ""
         }()
         let channelCount = item.channel_count ?? item.choice_total ?? item.channels.count
         return HStack(spacing: 16) {
@@ -511,7 +520,11 @@ struct ProgrammeGuideView: View {
         let scale = size.width / Self.posterSize.width
         let title = item.poster?.title ?? (item.subtitle.isEmpty ? item.title : item.subtitle)
         let intro = item.poster?.summary ?? (item.description.isEmpty ? item.editorial_description ?? "" : item.description)
-        let category = item.poster?.category ?? item.recognition?.target.category ?? ""
+        let baseCategory = item.poster?.category ?? item.recognition?.target.category ?? ""
+        let category: String = {
+            guard let lang = item.recognition?.target.localizedLanguage else { return baseCategory }
+            return baseCategory.isEmpty ? lang : "\(baseCategory) · \(lang)"
+        }()
         return ZStack(alignment: .bottomTrailing) {
             if let image = posterImage(for: item) {
                 Image(uiImage: image)
@@ -1121,7 +1134,40 @@ struct ProgrammeGuideView: View {
 
     private func reload() {
         selectedProgramme = nil
-        model.openProgrammes(filter, window: window)
+        if showsFullLibrary {
+            model.openProgrammes(filter, window: window)
+        } else {
+            loadTimelineWindow(0)
+        }
+    }
+
+    private func loadTimelineWindow(_ target: Int, reference: Int64? = nil, backward: Bool = false) {
+        guard model.pendingWindow == nil else { return }
+        var request = filter
+        request.progressiveSchedule = true
+        request.previousScheduleWindow = backward
+        model.openProgrammes(request, window: target, reference: reference) { page in
+            let nextWindow = page.schedule_window ?? target
+            let changedWindow = nextWindow != window
+            window = nextWindow
+            if !changedWindow, target != nextWindow {
+                timelineIndex = backward ? 0 : max(0, page.programmes.count - 1)
+                return
+            }
+            guard backward else { return }
+            let lastOffset = max(0, (page.total - 1) / page.size * page.size)
+            if lastOffset > 0 {
+                Task { @MainActor in
+                    await Task.yield()
+                    guard model.guidePage?.token == page.token else { return }
+                    model.showProgrammePage(offset: lastOffset) { lastPage in
+                        timelineIndex = max(0, lastPage.programmes.count - 1)
+                    }
+                }
+            } else {
+                timelineEndToken = page.token
+            }
+        }
     }
 }
 

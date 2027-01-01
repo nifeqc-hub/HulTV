@@ -73,6 +73,20 @@ CF_RETURNS_RETAINED CMFormatDescriptionRef _Nullable tve_owned_copy_eac3_format(
     int32_t channels
 );
 
+CF_RETURNS_RETAINED CMFormatDescriptionRef _Nullable tve_owned_copy_flac_format(
+    const uint8_t * _Nullable config,
+    int32_t size,
+    int32_t sample_rate,
+    int32_t channels
+);
+
+CF_RETURNS_RETAINED CMFormatDescriptionRef _Nullable tve_owned_copy_pcm_format(
+    const uint8_t * _Nullable config,
+    int32_t size,
+    int32_t sample_rate,
+    int32_t channels
+);
+
 CF_RETURNS_RETAINED CMFormatDescriptionRef _Nullable tve_owned_copy_video_format_with_color(
     CMFormatDescriptionRef _Nonnull base_format,
     uint16_t primaries,

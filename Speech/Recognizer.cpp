@@ -327,7 +327,7 @@ struct SpeechSummary {
 };
 
 // Serial acoustic adapter. Timing comes from the first render PTS plus integer
-// sample counts. A gap discards both the resampler history and the partial.
+// sample counts. A discontinuity discards the resampler history and partial.
 struct TVSpeech {
     whisper_context *ctx = nullptr;
     bool external = false;
@@ -964,8 +964,10 @@ struct TVSpeech {
             const int count = whisper_full_n_tokens(ctx, seg);
             for (int i = 0; i < count; ++i) {
                 const auto token = whisper_full_get_token_data(ctx, seg, i);
-                if (token.id >= whisper_token_eot(ctx)) continue;
-                const std::string_view part = whisper_token_to_str(ctx, token.id);
+                if (token.id < 0 || token.id >= whisper_token_eot(ctx)) continue;
+                const char *piece = whisper_token_to_str(ctx, token.id);
+                if (!piece) continue;
+                const std::string_view part = piece;
                 if (part.size() > recognizedBytes - hypothesis.size()) break;
                 if (part.empty()) continue;
                 hypothesis += part;
@@ -2821,23 +2823,40 @@ const char *tv_speech_decode_external_window(
     return s->text.c_str();
 }
 
+static constexpr int64_t packetJitterUs = 32000;
+// Leave room for a short burst of missing AAC packets at an HLS boundary.
+static constexpr int64_t maxBridgedGapUs = 200000;
+
+int tv_speech_packet_requires_reanchor(int64_t gap_us) {
+    return gap_us < -packetJitterUs || gap_us > maxBridgedGapUs;
+}
+
 const char *tv_speech_push(TVSpeech *s, const void *pcm, int frames, int rate,
         int channels, int float_pcm, int64_t first_us, int64_t backlog_us, int64_t result[4]) {
     if (!s || !pcm || !result || rate < 8000 || rate > 192000 || channels < 1 ||
         channels > 8 || first_us < 0 || first_us > INT64_MAX / 2 || frames <= 0 || frames > rate / 4) return nullptr;
     // Compare adjacent packets. Fractional AAC frames at HLS boundaries
     // otherwise accumulate until a continuous utterance looks like a seek.
+    const auto gapUs = first_us - s->expectedPacketUs;
+    int missingFrames = 0;
     if (s->rate != rate || s->channels != channels || s->encoding != float_pcm ||
-        std::abs(first_us - s->expectedPacketUs) > 32000) {
+        tv_speech_packet_requires_reanchor(gapUs)) {
         s->begin(rate, channels, float_pcm, first_us);
-    } else if (s->anchoredStart != s->start && !s->revision && !s->committedEnd
+    } else {
+        if (gapUs > packetJitterUs) {
+            // A small forward hole can occur between valid HLS audio packets.
+            // Fill that time without moving speech across the media clock.
+            missingFrames = static_cast<int>((gapUs * rate + 500000) / 1000000);
+        }
+        if (s->anchoredStart != s->start && !s->revision && !s->committedEnd
 #ifdef TVS_ANDROID_DECODER
                && !s->pendingPreview.end
 #endif
-    ) {
-        // Keep the time base stable across revisions of the same phrase.
-        s->origin = first_us - s->input * 1000000 / rate;
-        s->anchoredStart = s->start;
+        ) {
+            // Keep the time base stable across revisions of the same phrase.
+            s->origin = first_us - (s->input + missingFrames) * 1000000 / rate;
+            s->anchoredStart = s->start;
+        }
     }
     s->expectedPacketUs = first_us + (int64_t(frames) * 1000000 + rate / 2) / rate;
     s->backlogUs = backlog_us;
@@ -2848,8 +2867,9 @@ const char *tv_speech_push(TVSpeech *s, const void *pcm, int frames, int rate,
 #ifdef TVS_ANDROID_DECODER
     if (!emitted && s->previewFrozen) emitted = s->beginPreviewPacket(result);
 #endif
-    for (int i=0; i<frames; ++i) {
-        s->history[s->input++ % 32] = s->acousticGate.downmixSample(pcm, i, channels, float_pcm != 0);
+    for (int i = -missingFrames; i < frames; ++i) {
+        const float sample = i < 0 ? 0.0f : s->acousticGate.downmixSample(pcm, i, channels, float_pcm != 0);
+        s->history[s->input++ % 32] = sample;
         while ((s->output+1)*rate <= s->input*16000) {
             float y = 0;
             for (int j=0;j<32;++j) y += s->history[(s->input+j)%32]*s->taps[j];

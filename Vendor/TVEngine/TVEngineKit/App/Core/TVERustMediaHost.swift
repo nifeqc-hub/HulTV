@@ -113,6 +113,25 @@ final class TVERustMediaHost: @unchecked Sendable {
     private var startup: MediaStartupReceipt?
     private var translationTailReported = false
     private let liveAudioDelay: TVELiveAudioDelay
+    private let captionStartupLock = NSLock()
+    private var waitingForCaptionStartup: Bool
+
+    var canStartPlayback: Bool { captionStartupLock.withLock { !waitingForCaptionStartup } }
+
+    func captionStartupReady() {
+        control.async { [weak self] in
+            guard let self, !self.isCancelled, !self.canStartPlayback else { return }
+            if case .translation = self.liveAudioDelay {
+                guard tve_rust_translation_preroll(1, self.scopeHandle, 0) == 0 else {
+                    self.beginStop(CoreError.InvalidState)
+                    return
+                }
+            }
+            self.captionStartupLock.withLock { self.waitingForCaptionStartup = false }
+            self.observe()
+            self.pump()
+        }
+    }
     private let inPlaceLock = NSLock()
     private var _inPlacePrerollActive = false
     private var inPlaceHoldDeadlineNs: UInt64?
@@ -139,9 +158,10 @@ final class TVERustMediaHost: @unchecked Sendable {
     init(renderer: TVEPlaybackRenderer, headers: TVERequestHeaders = .init(), requiresVideo: Bool = true, requiresAudio: Bool = true, generation: UInt64 = 1,
          hint: TVERustMediaTransport.PlaylistHint? = nil, liveCaptionPreroll: Bool = false,
          liveAudioDelay: TVELiveAudioDelay? = nil, recoveringPlayback: Bool = false,
-         translationCacheBytes: UInt64 = 500 * 1024 * 1024) throws {
+         translationCacheBytes: UInt64 = 500 * 1024 * 1024, requiresCaptionStartup: Bool = false) throws {
         try Self.verifyABI()
         self.renderer = renderer
+        self.waitingForCaptionStartup = requiresCaptionStartup
         self.liveAudioDelay = liveAudioDelay ?? (liveCaptionPreroll ? .fixed(milliseconds: 4_000) : .off)
         self.transport = TVERustMediaTransport(headers: headers, hint: hint, recoveringPlayback: recoveringPlayback)
         let key = ScopeKey(
@@ -695,7 +715,11 @@ final class TVERustMediaHost: @unchecked Sendable {
             do {
                 for kind in kinds {
                     let rustKind: TveRustMediaKind = kind == .video ? .video : .audio
-                    if let packet = try scope.reserveMediaPacket(kind: rustKind, nowNs: clockNowNs()) {
+                    let burst = kind == .video ? 4 : 1
+                    for _ in 0..<burst {
+                        guard let packet = try scope.reserveMediaPacket(kind: rustKind, nowNs: clockNowNs()) else {
+                            break
+                        }
                         do {
                             let timing = try scope.mediaRenderTiming(key: key, token: packet.token, nowNs: clockNowNs())
                             renderer.enqueueRust(packet: packet, timing: timing, kind: kind, host: self)

@@ -117,6 +117,10 @@ fun main(args: Array<String>) {
         check(!EngineSession.isDefinitiveSourceError("http-503"))
         check(EngineSession.bypassCaptionRetry("http-503"))
         check(EngineSession.bypassCaptionRetry("rtsp-429"))
+        for (code in listOf("network-dns", "network-route", "network-timeout", "network-socket",
+                            "network-io", "network-eof", "network-interrupted-io")) {
+            check(EngineSession.bypassCaptionRetry(code)) { code }
+        }
         check(!EngineSession.bypassCaptionRetry("http-4040"))
         check(!EngineSession.bypassCaptionRetry("status=403"))
         check(TVEPlaybackHttp.redirect(URI("http://127.0.0.1:8080/live/ch.m3u8?a=1"), "  http://127.0.0.1:8080/live/new ch.m3u8?k=a|b  ").toString() ==

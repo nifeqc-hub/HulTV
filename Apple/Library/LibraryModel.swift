@@ -34,6 +34,7 @@ final class LibraryModel {
     var activeEngine: PlaybackEngine { playback.activeEngine }
     var status: PlaybackSession.Status { playback.status }
     var playbackActivity: PlaybackSession.Activity? { playback.activity }
+    var speechModelNoticeKey: String? { playback.speechModelNoticeKey }
     var captionDelayFollowsChannelLoad: Bool { playback.captionDelayFollowsChannelLoad }
     var playbackEngineDescription: String? { playback.engineDescription }
     var media: MediaAdapter { playback.media }
@@ -42,6 +43,7 @@ final class LibraryModel {
     private(set) var importing = false
     func switchEngine() { playback.switchEngine() }
     func switchEngine(to engine: PlaybackEngine) { playback.switchEngine(to: engine) }
+    func skipSpeechModelWait() { playback.skipSpeechModelWait() }
     func useAutomaticEngine() {
         do { try playback.useAutomaticEngine() }
         catch { showError(error) }
@@ -334,7 +336,12 @@ final class LibraryModel {
             if url.isFileURL {
                 data = try Self.readPlaylist(url)
             } else {
-                let (file, response) = try await URLSession.shared.download(from: url)
+                let cfg = URLSessionConfiguration.ephemeral
+                cfg.timeoutIntervalForRequest = 15
+                cfg.timeoutIntervalForResource = 45
+                let session = URLSession(configuration: cfg)
+                defer { session.invalidateAndCancel() }
+                let (file, response) = try await session.download(from: url)
                 defer { try? FileManager.default.removeItem(at: file) }
                 guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
                     throw IPTVError.importDownload
@@ -784,8 +791,18 @@ final class LibraryModel {
         ])
     }
 
+    @ObservationIgnored private var noticeDismissTask: Task<Void, Never>?
+
     func showError(_ error: Error) {
-        notice = (error as? IPTVError)?.message ?? "Action unavailable."
+        let message = (error as? IPTVError)?.message ?? "Action unavailable."
+        notice = message
+        noticeDismissTask?.cancel()
+        noticeDismissTask = Task { @MainActor [weak self] in
+            do { try await Task.sleep(for: .seconds(5)) } catch { return }
+            guard !Task.isCancelled, let self, self.notice == message else { return }
+            self.notice = nil
+            self.noticeDismissTask = nil
+        }
     }
 
     func isProgrammeFavorited(_ title: String) -> Bool {

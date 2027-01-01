@@ -34,6 +34,8 @@ pub(super) struct Config {
     #[serde(default)]
     eager: bool,
     #[serde(default)]
+    require_speech_translation: bool,
+    #[serde(default)]
     joined_speech: bool,
     #[serde(default)]
     readonly_speech: bool,
@@ -185,19 +187,62 @@ impl Overlay {
     }
 
     pub(super) fn can_present(&self, frame: &Frame) -> bool {
-        if frame.stage != Stage::Final || !self.eager() {
-            return true;
-        }
-        let Some(config) = self.config.as_ref() else {
+        let Some(config) = self.config.as_ref().filter(|config| config.eager) else {
             return true;
         };
-        config.fallback
-            || !matches!(config.layout, Layout::TranslatedOnly)
+        if frame.stage == Stage::Track || (frame.stage != Stage::Final && !config.require_speech_translation) {
+            return true;
+        }
+        (!config.require_speech_translation
+            && (config.fallback || matches!(config.layout, Layout::Bilingual)))
             || config
                 .target
                 .as_ref()
                 .is_some_and(|target| crate::translation::same_language(&frame.language, target))
             || self.has_eager_translation(frame)
+    }
+
+    pub(super) fn startup_ready(&self, slots: &[Slot]) -> bool {
+        if !self.eager() {
+            return false;
+        }
+        for slot in slots.iter().filter(|slot| slot.latest.stage != Stage::Track) {
+            let Some(frame) = slot.frame.as_deref() else {
+                return false;
+            };
+            match self.startup_frame_state(frame) {
+                super::startup::FrameState::Ready => return true,
+                super::startup::FrameState::Rejected => continue,
+                super::startup::FrameState::Pending => return false,
+            }
+        }
+        false
+    }
+
+    pub(super) fn startup_frame_state(&self, frame: &Frame) -> super::startup::FrameState {
+        if self.ready_startup_frame(frame) {
+            return super::startup::FrameState::Ready;
+        }
+        let key = Identity::Cue(frame.id, frame.revision, frame.start_us);
+        if self.ahead.iter().any(|(id, work)| {
+            id == &key
+                && work.offered
+                && work.pending.is_none()
+                && work.staged.is_none()
+                && work.held_until_us.is_none()
+                && work.joined.is_none()
+        }) {
+            return super::startup::FrameState::Rejected;
+        }
+        super::startup::FrameState::Pending
+    }
+
+    pub(super) fn ready_startup_frame(&self, frame: &Frame) -> bool {
+        frame.stage == Stage::Final
+            && self.config.as_ref().and_then(|config| config.target.as_deref()).is_some_and(|target| {
+                crate::translation::same_language(&frame.language, target)
+                    || self.has_eager_translation(frame)
+            })
     }
 
     pub fn has_eager_translation(&self, frame: &Frame) -> bool {
@@ -313,41 +358,15 @@ impl Overlay {
             self.ahead[i - 1].1.offered = true;
             self.ahead[i].1.pending = Some(req);
             self.ahead[i].1.joined = Some(joined::Pair::pre_merged(first_id, fb_a, fb_b));
-            // Re-evaluate the merged text: if two windows still form an incomplete fragment
-            // and the original first-cue deadline still has budget, keep holding.
-            let lang = if language_code(&a.language) == "auto" {
-                &b.language
-            } else {
-                &a.language
-            };
-            if let (Some(cur_now), Some(deadline)) = (now, first_deadline)
-                && cur_now < deadline
-                && deadline.saturating_sub(cur_now) >= 150_000
-                && let semantic::Verdict::Continue(next_reason) = semantic::assess_text(
-                    &merged_text,
-                    lang,
-                    pause_b,
-                    b.continues,
-                    b.semantic_hint.as_deref(),
-                )
-            {
-                self.ahead[i].1.held_until_us = Some(deadline);
-                self.ahead[i].1.hold_reason = Some(next_reason);
-                output["semantic_decision"] = json!({
-                    "action": "merged_hold",
-                    "reason": next_reason,
-                    "from_id": a.id,
-                    "to_id": b.id,
-                    "deadline_us": deadline
-                });
-            } else {
-                output["semantic_decision"] = json!({
-                    "action": "merged",
-                    "reason": reason,
-                    "from_id": a.id,
-                    "to_id": b.id
-                });
-            }
+            // Dispatch merged two-cue pairs immediately without a secondary hold so long
+            // merged sentences never consume the remaining headroom before audio onset.
+            let _ = (now, first_deadline, pause_b);
+            output["semantic_decision"] = json!({
+                "action": "merged",
+                "reason": reason,
+                "from_id": a.id,
+                "to_id": b.id
+            });
         }
     }
 

@@ -614,13 +614,8 @@
 				"$(PROJECT_DIR)/Speech/GgufAsr.cpp",
 				"$(PROJECT_DIR)/Speech/GgufAsr.h",
 				"$(PROJECT_DIR)/Speech/SpeechModels.json",
-				"$(PROJECT_DIR)/Core/src/speech_models.rs",
-				"$(PROJECT_DIR)/Core/src/subtitles/translation/semantic.rs",
-				"$(PROJECT_DIR)/Core/src/subtitles/semantic_boundary.json",
-				"$(PROJECT_DIR)/Core/src/subtitles/semantic_models.json",
 				"$(PROJECT_DIR)/Speech/Whisper-LICENSE.txt",
 				"$(PROJECT_DIR)/Licenses/THIRD-PARTY-NOTICES.txt",
-				"$(PROJECT_DIR)/Vendor/TVEngine/THIRD-PARTY-NOTICES.txt",
 				"$(PROJECT_DIR)/Licenses/NoticeGuides/zh-Hans.txt",
 				"$(PROJECT_DIR)/Licenses/NoticeGuides/zh-Hant.txt",
 				"$(PROJECT_DIR)/Licenses/NoticeGuides/en.txt",
@@ -632,101 +627,26 @@
 				"$(PROJECT_DIR)/Licenses/NoticeGuides/ja.txt",
 				"$(PROJECT_DIR)/Speech/whisper.cpp-LICENSE.txt",
 				"$(PROJECT_DIR)/Apple/build-core.sh",
-				"$(PROJECT_DIR)/Core/Cargo.toml",
-				"$(PROJECT_DIR)/Core/Cargo.lock",
-				"$(PROJECT_DIR)/Core/src/sources/actions.rs",
-				"$(PROJECT_DIR)/Core/src/programmes/actions.rs",
-				"$(PROJECT_DIR)/Core/src/programmes/quick.rs",
-				"$(PROJECT_DIR)/Core/src/programmes/fixtures.rs",
-				"$(PROJECT_DIR)/Core/src/guide/actions.rs",
-				"$(PROJECT_DIR)/Core/src/channels/actions.rs",
-				"$(PROJECT_DIR)/Core/src/channels/directory.rs",
-				"$(PROJECT_DIR)/Core/src/requests/mod.rs",
-				"$(PROJECT_DIR)/Core/src/requests/catalog.rs",
-				"$(PROJECT_DIR)/Core/src/requests/guide.rs",
-				"$(PROJECT_DIR)/Core/src/requests/playback.rs",
-				"$(PROJECT_DIR)/Core/src/requests/system.rs",
-				"$(PROJECT_DIR)/Core/src/programmes/resources.rs",
 				"$(PROJECT_DIR)/Rules/Builtin/programmes.json",
 				"$(PROJECT_DIR)/Rules/Builtin/curated.json",
 				"$(PROJECT_DIR)/Rules/Builtin/curated-metadata.json",
 				"$(PROJECT_DIR)/Rules/local-artwork.json",
 				"$(PROJECT_DIR)/Rules/Builtin/channel-aliases.json",
 				"$(PROJECT_DIR)/Rules/Builtin/channels-2.json",
-				"$(PROJECT_DIR)/Core/src/guide/selection.rs",
-				"$(PROJECT_DIR)/Core/src/guide/rule_usage.rs",
-				"$(PROJECT_DIR)/Core/src/guide/curated.rs",
 				"$(PROJECT_DIR)/Rules/Builtin/channels.json",
-				"$(PROJECT_DIR)/Core/build.rs",
-				"$(PROJECT_DIR)/Core/src/normalization.rs",
-				"$(PROJECT_DIR)/Core/src/language_tags.rs",
-				"$(PROJECT_DIR)/Core/src/playback/routes.rs",
 				"$(PROJECT_DIR)/VERSION.json",
 				"$(PROJECT_DIR)/scripts/version.py",
 				"$(PROJECT_DIR)/Vendor/TVEngine/TVEngineKit/App/Core/TVERustCore.swift",
 				"$(PROJECT_DIR)/Vendor/TVEngine/TVEngineKit/Vendor/TVERustCore.xcframework/tvos-arm64/libtve_owned_core.a",
 				"$(PROJECT_DIR)/Vendor/TVEngine/TVEngineKit/Vendor/TVERustCore.xcframework/tvos-arm64-simulator/libtve_owned_core.a",
-				"$(PROJECT_DIR)/Core/src/fingerprint.rs",
-				"$(PROJECT_DIR)/Core/src/builtin.rs",
-				"$(PROJECT_DIR)/Core/src/backup.rs",
-				"$(PROJECT_DIR)/Core/src/device_config.rs",
-				"$(PROJECT_DIR)/Core/src/channels/catalog.rs",
-				"$(PROJECT_DIR)/Core/src/channels/resume.rs",
-				"$(PROJECT_DIR)/Core/src/channels/collections.rs",
-				"$(PROJECT_DIR)/Core/src/programmes/discovery.rs",
-				"$(PROJECT_DIR)/Core/src/channels/display.rs",
-				"$(PROJECT_DIR)/Core/src/guide/mod.rs",
-				"$(PROJECT_DIR)/Core/src/guide/guide_events.rs",
-				"$(PROJECT_DIR)/Core/src/guide/guide_history.rs",
-				"$(PROJECT_DIR)/Core/src/guide/guide_management.rs",
-				"$(PROJECT_DIR)/Core/src/guide/guide_refresh.rs",
-				"$(PROJECT_DIR)/Core/src/guide/horizon.rs",
-				"$(PROJECT_DIR)/Core/src/lib.rs",
-				"$(PROJECT_DIR)/Core/src/translation.rs",
-				"$(PROJECT_DIR)/Core/src/translation/cloud/mod.rs",
-				"$(PROJECT_DIR)/Core/src/translation/cloud/pairing.rs",
-				"$(PROJECT_DIR)/Core/src/translation/cloud/prompts.rs",
-				"$(PROJECT_DIR)/Core/src/translation/cloud/providers.rs",
-				"$(PROJECT_DIR)/Core/src/translation/prompts.json",
-				"$(PROJECT_DIR)/Core/src/translation/spoken-rules.json",
-				"$(PROJECT_DIR)/Core/src/translation/counters-rules.json",
-				"$(PROJECT_DIR)/Core/src/translation/validation-phrases.json",
-				"$(PROJECT_DIR)/Core/src/translation/phone/index.html",
-				"$(PROJECT_DIR)/Core/src/translation/phone/nacl-fast.min.js",
 				"$(PROJECT_DIR)/Speech/llama.cpp-LICENSE.txt",
 				"$(PROJECT_DIR)/Speech/Qwen-LICENSE.txt",
 				"$(PROJECT_DIR)/Speech/TranslationModels.json",
-				"$(PROJECT_DIR)/Core/src/translation/service.rs",
-				"$(PROJECT_DIR)/Core/src/translation/delay.rs",
-				"$(PROJECT_DIR)/Core/src/subtitles/translation.rs",
-				"$(PROJECT_DIR)/Core/src/translation/spoken.rs",
-				"$(PROJECT_DIR)/Core/src/translation/counters.rs",
-				"$(PROJECT_DIR)/Core/src/subtitles/ocr.rs",
-				"$(PROJECT_DIR)/Core/src/subtitles/ocr-language.json",
-				"$(PROJECT_DIR)/Core/src/subtitles/punctuation.json",
-				"$(PROJECT_DIR)/Core/src/subtitles/translation/joined.rs",
-				"$(PROJECT_DIR)/Core/src/subtitles/translation/context.rs",
-				"$(PROJECT_DIR)/Core/src/subtitles/speech.rs",
-				"$(PROJECT_DIR)/Core/src/subtitles/hls.rs",
-				"$(PROJECT_DIR)/Core/src/subtitles/mod.rs",
-				"$(PROJECT_DIR)/Core/src/subtitles/source.rs",
-				"$(PROJECT_DIR)/Core/src/subtitles/text.rs",
-				"$(PROJECT_DIR)/Core/src/subtitles/time.rs",
-				"$(PROJECT_DIR)/Core/src/channels/personal.rs",
-				"$(PROJECT_DIR)/Core/src/playback.rs",
-				"$(PROJECT_DIR)/Core/src/runtime.rs",
-				"$(PROJECT_DIR)/Core/src/programmes/programme_frequency.rs",
-				"$(PROJECT_DIR)/Core/src/programmes/programme_library.rs",
-				"$(PROJECT_DIR)/Core/src/programmes/programme_preferences.rs",
-				"$(PROJECT_DIR)/Core/src/programmes/programme_rules.rs",
-				"$(PROJECT_DIR)/Core/src/programmes/programmes.rs",
-				"$(PROJECT_DIR)/Core/src/rules/rule_feeds.rs",
-				"$(PROJECT_DIR)/Core/src/rules/rules.rs",
-				"$(PROJECT_DIR)/Core/src/sources.rs",
-				"$(PROJECT_DIR)/Core/src/transfer.rs",
-				"$(PROJECT_DIR)/Core/src/guide/xmltv.rs",
 				"$(PROJECT_DIR)/Rules/channels.json",
 				"$(PROJECT_DIR)/Rules/programmes.json",
+			);
+			inputFileListPaths = (
+				"$(PROJECT_DIR)/IPTV.xcodeproj/RustCoreInputs.xcfilelist",
 			);
 			name = "Build Rust core";
 			outputPaths = (
@@ -741,7 +661,6 @@
 				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/TVEngineArtifact.json",
 				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/Whisper-LICENSE.txt",
 				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/THIRD-PARTY-NOTICES.txt",
-				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/TVEngine-Third-Party-Notices.txt",
 				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/NoticeGuides/zh-Hans.txt",
 				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/NoticeGuides/zh-Hant.txt",
 				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/NoticeGuides/en.txt",
@@ -915,7 +834,6 @@
 				CODE_SIGN_ENTITLEMENTS = Apple/TopShelf/Shared.entitlements;
 				"CODE_SIGN_ENTITLEMENTS[sdk=appletvsimulator*]" = Apple/Simulator.entitlements;
 				"CODE_SIGN_IDENTITY[sdk=appletvsimulator*]" = "-";
-
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				INFOPLIST_FILE = Apple/Info.plist;
 				OTHER_LDFLAGS = (
@@ -952,7 +870,6 @@
 				CODE_SIGN_ENTITLEMENTS = Apple/TopShelf/Shared.entitlements;
 				"CODE_SIGN_ENTITLEMENTS[sdk=appletvsimulator*]" = Apple/Simulator.entitlements;
 				"CODE_SIGN_IDENTITY[sdk=appletvsimulator*]" = "-";
-
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				INFOPLIST_FILE = Apple/Info.plist;
 				OTHER_LDFLAGS = (
@@ -983,7 +900,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				"CODE_SIGN_IDENTITY[sdk=appletvsimulator*]" = "-";
-
 				GENERATE_INFOPLIST_FILE = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = local.beck.iptvrebuild.remotetests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -996,7 +912,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				"CODE_SIGN_IDENTITY[sdk=appletvsimulator*]" = "-";
-
 				GENERATE_INFOPLIST_FILE = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = local.beck.iptvrebuild.remotetests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1012,7 +927,6 @@
 				CODE_SIGN_ENTITLEMENTS = Apple/TopShelf/Shared.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-
 				INFOPLIST_FILE = Apple/TopShelf/Info.plist;
 				PRODUCT_BUNDLE_IDENTIFIER = local.beck.iptvrebuild.recent;
 				PRODUCT_NAME = Recent;
@@ -1029,7 +943,6 @@
 				CODE_SIGN_ENTITLEMENTS = Apple/TopShelf/Shared.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-
 				INFOPLIST_FILE = Apple/TopShelf/Info.plist;
 				PRODUCT_BUNDLE_IDENTIFIER = local.beck.iptvrebuild.recent;
 				PRODUCT_NAME = Recent;

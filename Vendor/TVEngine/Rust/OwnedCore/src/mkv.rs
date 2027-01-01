@@ -36,6 +36,7 @@ const ID_CONTENT_COMP_SETTINGS: u32 = 0x0000_4255;
 const ID_AUDIO: u32 = 0x0000_00e1;
 const ID_SAMPLING_FREQ: u32 = 0x0000_00b5;
 const ID_CHANNELS: u32 = 0x0000_009f;
+const ID_BIT_DEPTH: u32 = 0x0000_6264;
 const ID_CLUSTER: u32 = 0x1f43_b675;
 const ID_CLUSTER_TS: u32 = 0x0000_00e7;
 const ID_SIMPLE_BLOCK: u32 = 0x0000_00a3;
@@ -107,6 +108,7 @@ struct MkvTrackMeta {
     number: u64,
     kind: MediaKind,
     codec: MediaCodec,
+    codec_id: String,
     private: Vec<u8>,
     strip_header: Vec<u8>,
     default_duration_ns: u64,
@@ -114,6 +116,7 @@ struct MkvTrackMeta {
     height: u32,
     sample_rate: u32,
     channels: u32,
+    bit_depth: u32,
     color_info: Option<VideoColorInfo>,
 }
 
@@ -130,6 +133,9 @@ fn map_codec(track_type: u64, codec_id: &str) -> Option<(MediaKind, MediaCodec)>
         (2, "A_EAC3") => Some((MediaKind::Audio, MediaCodec::Eac3)),
         (2, "A_MPEG/L3") => Some((MediaKind::Audio, MediaCodec::Mp3)),
         (2, "A_MPEG/L2") => Some((MediaKind::Audio, MediaCodec::Mp2)),
+        (2, "A_FLAC") => Some((MediaKind::Audio, MediaCodec::Flac)),
+        (2, "A_PCM/INT/LIT" | "A_PCM/INT/BIG" | "A_PCM/FLOAT/IEEE") => Some((MediaKind::Audio, MediaCodec::Pcm)),
+        (2, id) if id == "A_DTS" || id.starts_with("A_DTS/") => Some((MediaKind::Audio, MediaCodec::Dts)),
         _ => None,
     }
 }
@@ -146,6 +152,7 @@ fn parse_track_entry(bytes: &[u8]) -> Option<MkvTrackMeta> {
     let mut height = 0u32;
     let mut sample_rate = 0u32;
     let mut channels = 0u32;
+    let mut bit_depth = 0u32;
     let mut color_info: Option<VideoColorInfo> = None;
 
     while pos < bytes.len() {
@@ -271,6 +278,7 @@ fn parse_track_entry(bytes: &[u8]) -> Option<MkvTrackMeta> {
                             }
                         }
                         ID_CHANNELS => channels = read_uint(&body[astart..aend]) as u32,
+                        ID_BIT_DEPTH => bit_depth = read_uint(&body[astart..aend]) as u32,
                         _ => {}
                     }
                     apos = aend;
@@ -284,7 +292,7 @@ fn parse_track_entry(bytes: &[u8]) -> Option<MkvTrackMeta> {
     if number == 0 { return None; }
     let (kind, codec) = map_codec(track_type, &codec_id)?;
     Some(MkvTrackMeta {
-        number, kind, codec, private, strip_header, default_duration_ns, width, height, sample_rate, channels, color_info,
+        number, kind, codec, codec_id, private, strip_header, default_duration_ns, width, height, sample_rate, channels, bit_depth, color_info,
     })
 }
 
@@ -382,6 +390,37 @@ fn build_init(meta: &MkvTrackMeta, timescale: u32) -> Result<MediaInitialization
                 head.push(0);
                 config = head;
             }
+            0
+        }
+        MediaCodec::Aac => {
+            if config.is_empty() && meta.sample_rate > 0 {
+                let rates = [96000u32, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350];
+                if let Some(freq_idx) = rates.iter().position(|&r| r == meta.sample_rate) {
+                    let ch = (if meta.channels > 0 { meta.channels } else { 2 }).min(7) as u8;
+                    let aot = 2u8; // AAC-LC
+                    let fi = freq_idx as u8;
+                    config = vec![(aot << 3) | (fi >> 1), ((fi & 1) << 7) | (ch << 3)];
+                }
+            }
+            0
+        }
+        MediaCodec::Flac => {
+            if config.len() == 34 {
+                let mut hdr = Vec::with_capacity(42);
+                hdr.extend_from_slice(b"fLaC");
+                hdr.extend_from_slice(&[0x80, 0x00, 0x00, 0x22]);
+                hdr.extend_from_slice(&config);
+                config = hdr;
+            }
+            0
+        }
+        MediaCodec::Pcm => {
+            let is_float = u8::from(meta.codec_id == "A_PCM/FLOAT/IEEE");
+            let is_big_endian = u8::from(meta.codec_id == "A_PCM/INT/BIG");
+            let default_bits = if is_float == 1 { 32 } else { 16 };
+            let bits = (if meta.bit_depth > 0 { meta.bit_depth } else { default_bits }).clamp(8, 64) as u8;
+            let is_signed = u8::from(bits > 8 || is_float == 1);
+            config = vec![bits, is_big_endian, is_float, is_signed];
             0
         }
         _ => 0,

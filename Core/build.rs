@@ -123,7 +123,7 @@ fn main() {
                 programme_info.insert(
                     code,
                     json!({
-                        "category":path.join(" → "), "descriptions":row["descriptions"]
+                        "category":path.join(" → "), "descriptions":row["descriptions"], "language":row.get("language")
                     }),
                 );
             }
@@ -187,8 +187,13 @@ fn main() {
         let code = format!("{:032x}", u128::from_be_bytes(group.try_into().unwrap()));
         // The editorial fields supply display data only, never matching terms.
         let info = programme_info.entry(code.clone()).or_insert_with(||json!({
-            "category": row["category"], "descriptions":{}, "event":row["event"].as_bool().unwrap_or(false)
+            "category": row["category"], "descriptions":{}, "event":row["event"].as_bool().unwrap_or(false), "language": row.get("language")
         }));
+        if info.get("language").is_none_or(Value::is_null)
+            && let Some(lang) = row.get("language")
+        {
+            info["language"] = lang.clone();
+        }
         let card = &metadata[id];
         let poster = card["poster"].as_str().expect("missing curated poster");
         let hash = artwork[poster]["sha256"].as_str().expect("unknown poster");

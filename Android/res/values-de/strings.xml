@@ -327,6 +327,7 @@
     <string name="caption_yellow">Hellgelb</string>
     <string name="caption_blue">Hellblau</string>
     <string name="caption_green">Hellgrün</string>
+    <string name="caption_background_enabled">Untertitelhintergrund</string>
     <string name="caption_background">Hintergrundfarbe</string>
     <string name="caption_black">Schwarz</string>
     <string name="speech_local">Lokale Erkennung</string>
@@ -435,6 +436,8 @@
     <string name="playback_fail_data">Stream-Daten ungültig oder unvollständig</string>
     <string name="playback_fail_player">Playerfehler</string>
     <string name="playback_fail_output">Videoausgabe nicht verfügbar</string>
+    <string name="playback_fail_stream_progress">Die Wiedergabe konnte nicht starten. Audio- oder Videodaten kamen zu langsam an.</string>
+    <string name="playback_fail_caption_progress">Die Wiedergabe konnte nicht starten. Die übersetzten Untertitel konnten mit dem Stream nicht Schritt halten.</string>
     <string name="playback_fail_startup">Zeitüberschreitung beim ersten Bild</string>
     <string name="playback_fail_stall">Wiedergabe stockt</string>
     <string name="playback_fail_reconnect">Wiedergabe trotz Neuverbindung unterbrochen</string>
@@ -729,8 +732,19 @@
     <string name="update_downloading">Update wird heruntergeladen... %1$d%%</string>
     <string name="update_patching">Delta-Patch wird angewendet...</string>
     <string name="update_verifying">Prüfsumme und Signatur werden überprüft...</string>
-    <string name="update_installing">System-Installer wird gestartet...</string>
+    <string name="update_error_install">Das System-Installationsprogramm konnte nicht geöffnet werden. Bitte erneut versuchen.</string>
     <string name="update_permission_required">Erlaube unbekannte Apps und tippe erneut auf Herunterladen.</string>
+    <string name="update_save_apk">APK speichern</string>
+    <string name="update_try_other_installer">Anderes Installationsprogramm</string>
+    <string name="update_installer_resume">Öffne HulTV erneut und wiederhole die Installation.</string>
+    <string name="update_installer_opened">Falls keine Systemabfrage erschien, versuche ein anderes Installationsprogramm oder speichere die APK.</string>
+    <string name="update_installer_waiting">Warten auf das System-Installationsprogramm…</string>
+    <string name="update_installer_completed">Die Systeminstallation ist abgeschlossen.</string>
+    <string name="update_installer_blocked">Die Geräterichtlinie blockiert die Installation. Prüfe die Geräteeinstellungen.</string>
+    <string name="update_manual_download">Keine Dateiauswahl verfügbar. Lade die passende HulTV-APK auf einem anderen Gerät von der ursprünglichen Quelle herunter.</string>
+    <string name="update_apk_saved">APK gespeichert. Öffne sie zum Installieren in der Dateiverwaltung.</string>
+    <string name="update_apk_saved_location">APK gespeichert. Öffne sie in der Dateiverwaltung. %1$s</string>
+    <string name="update_apk_save_failed">APK konnte nicht gespeichert werden. Lade das passende Paket von der ursprünglichen Quelle herunter.</string>
     <string name="update_error_url">Gib eine gültige LAN-http://- oder https://-URL ein.</string>
     <string name="update_error_network">Update fehlgeschlagen: %1$s</string>
     <string name="update_error_signature">Signaturprüfung fehlgeschlagen. Update abgebrochen.</string>
@@ -747,4 +761,10 @@
     <string name="about_privacy_title">Datenschutzerklärung</string>
     <string name="speech_section_semantic">Semantische Grenzmodelle (Optional)</string>
     <string name="speech_semantic_hint">Optionale lokale Satzprüfung (aus = nur Regeln) · RAM &gt;= %1$d GB</string>
+    <string name="audio_channel">Audiokanal</string>
+    <string name="audio_channel_stereo">Stereo</string>
+    <string name="audio_channel_left">Linker Kanal</string>
+    <string name="audio_channel_right">Rechter Kanal</string>
+    <string name="audio_channel_switch">Audiokanalwechsel</string>
+    <string name="audio_channel_switch_hint">Manuell ermöglicht das Umschalten von Stereo oder linkem/rechtem Kanal in der Wiedergabesteuerung</string>
 </resources>

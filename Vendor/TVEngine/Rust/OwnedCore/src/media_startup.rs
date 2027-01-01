@@ -51,7 +51,8 @@ impl VideoCoverage {
         self.intervals[0]
     }
 
-    fn accept(&mut self, pts: RationalTime, duration: RationalTime, independent: bool, token: u64) -> Result<(), CoreError> {
+    fn accept(&mut self, pts: RationalTime, duration: RationalTime, timescale: u32,
+              independent: bool, token: u64) -> Result<(), CoreError> {
         let through = map_programme(pts, duration)?;
         if compare_time(pts, through)? >= 0 { return Err(CoreError::InvalidTime); }
         if let Some(floor) = self.discarded_before {
@@ -63,20 +64,26 @@ impl VideoCoverage {
         let mut start = 0;
         while start < self.count {
             let existing = self.intervals[start].unwrap();
-            if compare_time(existing.through, pts)? >= 0 { break; }
+            if compare_video_boundary(existing.through, pts, timescale)? >= 0 { break; }
             start += 1;
         }
         let mut end = start;
         if let Some(left) = self.intervals.get(end).copied().flatten() {
-            if compare_time(left.through, pts)? == 0 {
+            if compare_video_boundary(left.through, pts, timescale)? == 0 {
+                if compare_time(left.from, pts)? >= 0 || compare_time(left.through, through)? >= 0 {
+                    return Err(CoreError::InvalidTime);
+                }
                 interval = left.join(interval)?;
                 end += 1;
             }
         }
         if let Some(right) = self.intervals.get(end).copied().flatten() {
-            match compare_time(through, right.from)? {
+            match compare_video_boundary(through, right.from, timescale)? {
                 1 => return Err(CoreError::InvalidTime),
                 0 => {
+                    if compare_time(pts, right.from)? >= 0 || compare_time(through, right.through)? >= 0 {
+                        return Err(CoreError::InvalidTime);
+                    }
                     interval = interval.join(right)?;
                     end += 1;
                 }
@@ -101,6 +108,16 @@ impl VideoCoverage {
         self.count = count;
         Ok(())
     }
+}
+
+// Compare coverage edges without changing packet times. Coarse track clocks
+// must not turn the one-tick allowance into a gap large enough to hide a frame.
+fn compare_video_boundary(end: RationalTime, start: RationalTime, timescale: u32) -> Result<i8, CoreError> {
+    let order = compare_time(end, start)?;
+    let delta = i128::from(end.ticks) * i128::from(start.scale)
+        - i128::from(start.ticks) * i128::from(end.scale);
+    let tick = u128::from(end.scale) * u128::from(start.scale) / u128::from(timescale.max(90_000));
+    Ok(if delta.unsigned_abs() <= tick { 0 } else { order })
 }
 
 #[derive(Default)]
@@ -213,6 +230,7 @@ pub(crate) fn record_output(id: u64, mut fact: MediaOutputFact, now: u64) -> Res
     let unit = m.units.iter().find(|u| u.id == token.unit).ok_or(CoreError::StaleAck)?;
     let sample = &unit.parsed.samples[token.ordinal as usize];
     let independent = sample.independent;
+    let timescale = unit.init.timescale;
     let candidate_output = m.recovery.as_ref().is_some_and(|r| r.installed && r.source_revision >= 2 && unit.binding.playlist_revision == r.source_revision);
     let bit = match fact.kind {
         MediaOutputFactKind::VideoDecoded if unit.init.kind == MediaKind::Video => 1,
@@ -227,7 +245,7 @@ pub(crate) fn record_output(id: u64, mut fact: MediaOutputFact, now: u64) -> Res
         match fact.kind {
             MediaOutputFactKind::VideoDecoded => {},
             MediaOutputFactKind::VideoBackendAccepted => {
-                m.startup.video.accept(fact.actual_pts, fact.actual_duration, independent, fact.token)?;
+                m.startup.video.accept(fact.actual_pts, fact.actual_duration, timescale, independent, fact.token)?;
                 m.startup.video.backend_deadline = Some(backend_deadline);
             }
             MediaOutputFactKind::AudioBackendAccepted => {
@@ -467,6 +485,10 @@ pub(super) fn applied(m: &MediaState) -> bool {
 pub(super) fn backend_deadline(m: &MediaState, kind: MediaKind) -> Option<u64> {
     if kind == MediaKind::Video { m.startup.video.backend_deadline } else { m.startup.audio.backend_deadline }
 }
+#[cfg(test)]
+pub(super) fn set_audio_backend_deadline(m: &mut MediaState, deadline: u64) {
+    m.startup.audio.backend_deadline = Some(deadline);
+}
 pub(super) fn last_output_sequence(m: &MediaState) -> Option<u64> {
     m.startup.last_fact.as_ref().map(|fact| fact.sequence)
 }
@@ -486,7 +508,6 @@ mod m3_deadline_tests {
     use crate::tests::v1_scope::*;
 
     #[test]
-#[ignore = "requires independently pinned private QA fixtures"]
     fn m3_health_and_withdrawal_use_original_track_deadlines() {
         idle();
         let assets = read_inputs(); // Same pinned reader, before acquiring a scope.
@@ -622,30 +643,48 @@ mod video_coverage_tests {
     fn reordered_video_only_extends_the_contiguous_range() {
         let mut coverage = VideoCoverage::default();
         for (time, token) in [(0, 10), (4, 11), (2, 12)] {
-            coverage.accept(frame(time), frame(1), time == 0, token).unwrap();
+            coverage.accept(frame(time), frame(1), 25, time == 0, token).unwrap();
         }
         let span = coverage.contiguous().unwrap();
         assert_eq!((span.through, span.samples), (frame(1), 1));
 
-        coverage.accept(frame(1), frame(1), false, 13).unwrap();
+        coverage.accept(frame(1), frame(1), 25, false, 13).unwrap();
         let span = coverage.contiguous().unwrap();
         assert_eq!((span.through, span.samples), (frame(3), 3));
         assert!(span.independent);
         assert_eq!(span.first_token, 10);
 
-        coverage.accept(frame(3), frame(1), false, 14).unwrap();
+        coverage.accept(frame(3), frame(1), 25, false, 14).unwrap();
         assert_eq!(coverage.count, 1);
         assert_eq!(compare_time(coverage.contiguous().unwrap().through, frame(5)), Ok(0));
-        assert!(matches!(coverage.accept(frame(2), frame(1), false, 15), Err(CoreError::InvalidTime)));
+        assert!(matches!(coverage.accept(frame(2), frame(1), 25, false, 15), Err(CoreError::InvalidTime)));
+    }
+
+    #[test]
+    fn video_coverage_accepts_one_tick_rounding_in_either_output_order() {
+        let time = |ticks| RationalTime { ticks, scale: 90_000, epoch: 0 };
+        let samples = [(0, 1502), (1502, 1502), (3004, 1501),
+                       (4505, 1501), (6007, 1502), (7508, 1502)];
+        for order in [[0, 1, 2, 3, 4, 5], [0, 4, 2, 1, 3, 5], [0, 5, 4, 3, 2, 1]] {
+            let mut coverage = VideoCoverage::default();
+            for index in order {
+                let (pts, duration) = samples[index];
+                coverage.accept(time(pts), time(duration), 90_000, index == 0, index as u64 + 1).unwrap();
+            }
+            let span = coverage.contiguous().unwrap();
+            assert_eq!((coverage.count, span.samples, span.from), (1, 6, time(0)));
+            assert_eq!(compare_time(span.through, time(9010)), Ok(0));
+            assert!(matches!(coverage.accept(time(9008), time(1501), 90_000, false, 7), Err(CoreError::InvalidTime)));
+        }
     }
 
     #[test]
     fn a_new_independent_span_can_restart_without_bridging_a_gap() {
         let mut coverage = VideoCoverage::default();
-        coverage.accept(frame(0), frame(1), true, 10).unwrap();
-        coverage.accept(frame(6), frame(1), false, 11).unwrap();
-        coverage.accept(frame(5), frame(1), true, 12).unwrap();
-        coverage.accept(frame(2), frame(1), false, 13).unwrap();
+        coverage.accept(frame(0), frame(1), 25, true, 10).unwrap();
+        coverage.accept(frame(6), frame(1), 25, false, 11).unwrap();
+        coverage.accept(frame(5), frame(1), 25, true, 12).unwrap();
+        coverage.accept(frame(2), frame(1), 25, false, 13).unwrap();
         let span = coverage.contiguous().unwrap();
         assert_eq!((span.from, span.through, span.samples), (frame(5), frame(7), 2));
         assert_eq!(span.first_token, 12);

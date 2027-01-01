@@ -2,7 +2,7 @@
 
 **English** | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) | [Español](README.es.md)
 
-**TVEngine (TVE)** (`v0.1.31`) is a cross-platform live TV playback engine for **Apple TV (tvOS)** and **Android TV**.
+**TVEngine (TVE)** (`v0.1.34`) is a cross-platform live TV playback engine for **Apple TV (tvOS)** and **Android TV**.
 
 TVEngine is released under the **[MIT License](LICENSE)** and **permits commercial use**. (The companion HulTV IPTV app is published separately under a non-commercial license.)
 

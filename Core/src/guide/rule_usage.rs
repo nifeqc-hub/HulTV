@@ -232,6 +232,7 @@ impl Core {
                 editorial,
                 false,
                 true,
+                &[],
                 |_, _, row, target, manual| {
                     let Some(target) = target else { return Ok(()) };
                     if manual {

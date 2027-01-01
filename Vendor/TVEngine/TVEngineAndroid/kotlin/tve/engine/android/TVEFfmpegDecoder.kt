@@ -20,6 +20,7 @@ internal object TVEFfmpegDecoder {
     const val CODEC_MP2 = 104
     const val CODEC_MP3 = 105
     const val CODEC_OPUS = 106
+    const val CODEC_DTS = 107
 
     val isAvailable: Boolean by lazy {
         try {
@@ -42,6 +43,7 @@ internal object TVEFfmpegDecoder {
         RustCodec.MP2 -> CODEC_MP2
         RustCodec.MP3 -> CODEC_MP3
         RustCodec.OPUS -> CODEC_OPUS
+        RustCodec.DTS -> CODEC_DTS
         else -> 0
     }
 

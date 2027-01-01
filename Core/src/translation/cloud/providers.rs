@@ -1,6 +1,6 @@
 use super::{ALI, BAD, Input, LIMIT, LINGDONG_URL, Profile, Result, prompts::build_ai_prompt};
 use crate::translation::{
-    service::{Backend, Service, code},
+    service::{Backend, Service, code, source_code},
     valid_text,
 };
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD as B64};
@@ -111,14 +111,18 @@ fn ident(s: &str) -> bool {
 
 pub(super) fn configured_https(value: &str) -> Result<String> {
     if value.len() > 1536
-        || !value.starts_with("https://")
+        || !(value.starts_with("https://") || value.starts_with("http://"))
         || value.contains(['@', '\\', '#'])
         || value.chars().any(|c| c.is_control() || c.is_whitespace())
     {
         return Err(BAD);
     }
     let url = url::Url::parse(value).map_err(|_| BAD)?;
-    if url.scheme() != "https"
+    let local_http = url.scheme() == "http"
+        && url
+            .host_str()
+            .is_some_and(super::super::service::is_lan_host);
+    if !(url.scheme() == "https" || local_http)
         || !url.has_host()
         || url.port() == Some(0)
         || !url.username().is_empty()
@@ -465,7 +469,7 @@ fn baidu(lang: &str, tag: &str) -> &'static str {
 }
 
 pub(super) fn encode_ai(name: &str, spec: AiSpec, p: &Profile, i: &Input) -> Result<Value> {
-    let src = code(&i.source)?;
+    let src = source_code(&i.source)?;
     let dst = code(&i.target)?;
     let model = if p.model.is_empty() {
         spec.default_model
@@ -545,7 +549,7 @@ pub(super) fn encode_ai(name: &str, spec: AiSpec, p: &Profile, i: &Input) -> Res
 }
 
 pub(super) fn encode(name: &str, p: &Profile, i: &Input) -> Result<Value> {
-    let src = code(&i.source)?;
+    let src = source_code(&i.source)?;
     let dst = code(&i.target)?;
     let mut headers = json!({"Content-Type": "application/json"});
     let (url, body) = match name {
@@ -594,7 +598,7 @@ pub(super) fn encode(name: &str, p: &Profile, i: &Input) -> Result<Value> {
                     ("appid", &p.id),
                     ("salt", &salt),
                     ("sign", &sign),
-                    ("from", baidu(src, &i.source)),
+                    ("from", src.map(|s| baidu(s, &i.source)).unwrap_or("auto")),
                     ("to", baidu(dst, &i.target)),
                     ("q", &i.text),
                 ]),
@@ -603,7 +607,7 @@ pub(super) fn encode(name: &str, p: &Profile, i: &Input) -> Result<Value> {
         "aliyun" => {
             let body = form(&[
                 ("FormatType", "text"),
-                ("SourceLanguage", src),
+                ("SourceLanguage", src.unwrap_or("auto")),
                 ("TargetLanguage", dst),
                 ("SourceText", &i.text),
                 ("Scene", "general"),
@@ -649,14 +653,16 @@ pub(super) fn encode(name: &str, p: &Profile, i: &Input) -> Result<Value> {
                 dst.to_ascii_uppercase()
             };
             headers["Authorization"] = json!(format!("DeepL-Auth-Key {}", p.key));
+            let mut payload = json!({
+                "text": [i.text],
+                "target_lang": target
+            });
+            if let Some(s) = src {
+                payload["source_lang"] = json!(s.to_ascii_uppercase());
+            }
             (
                 "https://api-free.deepl.com/v2/translate".into(),
-                json!({
-                    "text": [i.text],
-                    "source_lang": src.to_ascii_uppercase(),
-                    "target_lang": target
-                })
-                .to_string(),
+                payload.to_string(),
             )
         }
         _ => return Err(BAD),
